@@ -2,14 +2,41 @@
 
 All notable changes to PhoenixKitComments will be documented in this file.
 
-## Unreleased
+## 0.8.0 - 2026-11-29
+
+No migration, no core floor change (still `>= 3.5.0 and < 4.0.0`). Hosts that select the composer's DOM ids, or rely on `on_comment_published/3` firing only on approval, should read **Changed**.
+
+### Added
+
+- **`composer_start_open`** on `CommentsComponent`: the editor shows at the main position from the first render instead of a "Write comment" button. It stays open after a post; while a reply box is open the reply has it. The always-open box has no Cancel. A box opened at the other position of `:both` still has one.
+- **`:thumb_style`** in a handler's `resolve_comment_resources/1` answer: the moderation list draws that thumbnail as an `<img>` placed by the style (a person's avatar crop) instead of a CSS background, which no crop can place.
+- **More attachment types.** Spreadsheets, presentations, OpenDocument, RTF, CSV and ZIP files are accepted alongside PDF and text. Audio and video are also accepted by extension, so a recording a browser sends with no type is no longer refused. An untyped or generic upload gets its MIME type from its extension (`PhoenixKitComments.Attachments`).
+- Deleting a comment asks core to stop quoting it in the mention notifications it sent (`Mentions.forget_source/2`, used when the installed core has it).
+
+### Changed
+
+- **`on_comment_published/3` fires on a comment's FIRST publication, whatever the path:** approval from pending, pending → hidden → approved, a restore that publishes, or a server-side `update_comment/3` with `status: "published"`. It never fires on a re-approval. The comment records this in a server-owned `metadata["published_once"]` (`Comment.published_key/0`, `Comment.first_publication?/1`). The key is restored from the stored row whatever metadata a client sends, and `update_metadata/2` / `merge_metadata/3` drop it from a patch. A comment from before the key counts as first only while pending, and its first status change writes the key.
+- **Mentions ping only for a published comment.** A comment held for moderation pinged and quoted its mentions at once. It now pings nobody until it is published, then pings as its author, and a comment never approved never pings. Delivery re-reads the comment under its row lock, so a comment hidden or deleted meanwhile is not quoted. `PhoenixKitComments.sync_comment_mentions/2` is the one place this happens.
+- **`update_comment/3` works on the stored row**, read under `FOR UPDATE`, rather than on the caller's struct, so a stale struct cannot write back an obsolete status. A row that is gone returns `{:error, :not_found}`, which the component answers by refreshing the thread.
+- **DOM ids are built from the component id, not its CID.** These are the composer form, paste wrapper, GIF search, edit and decoration forms, and audio recorder. A CID restarts at 1 in every LiveView, so a page and a popup LiveView both rendered `comment-composer-1-top`, and one form was dropped. The ids are now `comment-composer-<component id>-<position>` and so on. The plain textarea's id changes after each post.
+- A mention is drawn with core's `UserInfo.person_chip/1` where core has it, with the viewer's scope, so staff see a person's picture as they do elsewhere in core. An older core keeps this module's chip.
+- The composer's discard button is "Cancel" (it was "Hide"), and the attach menu reads "Upload a file" and "Record audio".
+- Dependencies updated (PhoenixKit 3.10.0 in the lock, Leaf 0.13.5, MDEx 0.14.9, Etcher 0.29.3, db_connection 2.10.3 and others).
 
 ### Fixed
 
-- **The comment thread and the admin pages work under a nonce-based `Content-Security-Policy`** (`script-src 'self' 'nonce-…'`, no `'unsafe-inline'`; see core's `guides/content-security-policy.md`). No core floor change: everything below works on core 3.5.0 too.
+- **The comment thread and the admin pages work under a nonce-based `Content-Security-Policy`** (`script-src 'self' 'nonce-…'`, no `'unsafe-inline'`; see core's `guides/content-security-policy.md`). Everything here also works on core 3.5.0.
   - The comment's action menu (Edit, Delete) closed after a choice with an inline `onclick`, and the GIF search field ignored Enter with an inline `onkeydown`. No nonce can cover an attribute, so both are now attributes (`data-pkc-blur`, `data-pkc-no-enter`) handled by two delegated listeners in `phoenix_kit_comments.js`, the module's own bundle. A host must serve the regenerated `phoenix_kit_modules.js` (a recompile does it).
   - The two inline `<style>` blocks (the component's, and `comment_markdown_styles/1`) carry the host's style nonce through the new `PhoenixKitComments.Web.CSP.nonce/1`, which asks core's `PhoenixKitWeb.CSP` when the installed core has it and renders no attribute otherwise.
 - New `test/csp_inline_tags_test.exs` fails on an inline handler or an inline `<script>`/`<style>` without the nonce in `lib/`, and on handler markup, an unstamped `<style>`/`<script>` or `eval` in the bundle.
+- The posted text stayed in an always-open composer, so Post could be pressed again. The Leaf editor is now emptied and the plain textarea re-keyed after a post.
+- Cancel on a reply dropped the text and the GIF but kept the staged files, and a later comment could carry them.
+- A staged file on a reply box appeared only after the next click (the box read a snapshot of the uploads).
+- A comment link to a record whose path already ends in a fragment (`#task-…`) had two fragments and never jumped to the comment.
+- Switching an always-open composer to another resource left the old draft in the editor.
+- The audio recorder's id is safe in a CSS selector when the component id holds a colon.
+- An uncropped moderation-list thumbnail stays a CSS background, with no broken-image glyph on the core floor.
+- A failed mention delivery is logged (by error type, never the comment) instead of swallowed.
 
 ## 0.7.0 - 2026-11-23
 
