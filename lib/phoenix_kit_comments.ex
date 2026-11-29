@@ -974,19 +974,29 @@ defmodule PhoenixKitComments do
   - `opts` - `:broadcast` (default `true`) — send `{:comments_updated,
     %{action: :updated}}` on the resource's topic, the same message
     create/delete send, so a host rendering a preview or count of this
-    resource's comments refreshes. A caller that broadcasts its own,
-    more specific action (`delete_comment/2`) passes `broadcast: false`.
-    `:log` and the actor keys are forwarded to the activity log.
+    resource's comments refreshes; a caller that broadcasts its own pass
+    `broadcast: false`. `:log` and the actor keys are forwarded to the
+    activity log.
+
+  The change is made on the stored row, read under `FOR UPDATE`, not on
+  `comment` (only its uuid and its loaded associations are used), so a
+  stale struct cannot write back an obsolete status. A `:status` that
+  publishes the comment runs what `approve_comment/2` runs: the
+  `on_comment_published/3` callback on its first publication, and its
+  mention pings. A row that no longer exists is `{:error, :not_found}`.
   """
   @spec update_comment(Comment.t(), map(), keyword()) ::
           {:ok, Comment.t()} | {:error, :not_found | Ecto.Changeset.t()}
   def update_comment(%Comment{} = comment, attrs, opts \\ []) do
     with {:ok, {:changed, updated, previous}} <-
            transition_locked(comment.uuid, fn _ -> {:change, attrs} end) do
+      # The caller's loaded associations come back loaded, except those
+      # the update itself read (`:media`): those are the current ones.
       preloads =
         Enum.filter(
           Comment.__schema__(:associations),
-          &Ecto.assoc_loaded?(Map.fetch!(comment, &1))
+          &(Ecto.assoc_loaded?(Map.fetch!(comment, &1)) and
+              not Ecto.assoc_loaded?(Map.fetch!(updated, &1)))
         )
 
       updated = Map.merge(updated, Map.take(comment, preloads))
@@ -2894,8 +2904,13 @@ defmodule PhoenixKitComments do
 
     :ok
   rescue
-    _ -> :ok
+    # Named, never rendered: the exception's message can carry the comment.
+    error ->
+      Logger.warning("Comment mention sync skipped: #{inspect(error.__struct__)}")
+      :ok
   catch
-    :exit, _ -> :ok
+    :exit, reason ->
+      Logger.warning("Comment mention sync skipped: #{exit_summary(reason)}")
+      :ok
   end
 end

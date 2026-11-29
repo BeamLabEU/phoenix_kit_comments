@@ -440,6 +440,38 @@ defmodule PhoenixKitComments.ComponentHardeningTest do
       })
     end
 
+    # `:both` with the always-open box on top: the bottom box, opened by a
+    # click, had no Cancel either, and only the top box's button closed it.
+    test "the box opened at the other position of :both can be cancelled",
+         %{conn: conn, r: r} = ctx do
+      {:ok, view, _html} =
+        isolated(conn, ctx, %{
+          "resource_uuid" => r,
+          "composer_start_open" => true,
+          "composer_position" => :both
+        })
+
+      assert has_element?(view, "#comment-composer-hardening-thread-top")
+      refute has_element?(view, "button[phx-click='cancel_new_comment']")
+
+      view
+      |> element("button[phx-click='open_composer'][phx-value-position='bottom']")
+      |> render_click()
+
+      assert has_element?(view, "#comment-composer-hardening-thread-bottom")
+
+      assert has_element?(
+               view,
+               "#comment-composer-hardening-thread-bottom button[phx-click='cancel_new_comment']"
+             )
+
+      view |> element("button[phx-click='cancel_new_comment']") |> render_click()
+
+      # The editor is back in the always-open box.
+      assert has_element?(view, "#comment-composer-hardening-thread-top")
+      refute has_element?(view, "#comment-composer-hardening-thread-bottom")
+    end
+
     # A host that keeps the component id and points it at another record.
     # The reply box for the old record's comment survived, was looked up in
     # the new tree, was not there — and neither composer rendered.

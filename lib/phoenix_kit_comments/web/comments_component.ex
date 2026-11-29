@@ -2019,6 +2019,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
                   token.uuid,
                   info,
                   people[token.uuid],
+                  assigns[:pk_scope],
                   PhoenixKitWeb.Components.Core.UserInfo
                 ),
               plain: name |> Phoenix.HTML.html_escape() |> Phoenix.HTML.safe_to_string(),
@@ -2050,10 +2051,15 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
   # and a task's assignee look the same and the name sits on the text's
   # baseline (Max, 2026-11-25). Called through a module variable: an older core has
   # no such function, and this module's own chip stands in.
-  defp mention_chip_html(uuid, info, person, user_info) do
+  #
+  # The viewer's scope goes with it: core shows an email-derived picture
+  # (Gravatar) only to a viewer whose scope may see people's emails, and
+  # without one every chip fell back to initials for every viewer.
+  defp mention_chip_html(uuid, info, person, scope, user_info) do
     if Code.ensure_loaded?(user_info) and function_exported?(user_info, :person_chip, 1) do
       chip_assigns = %{
         __changed__: nil,
+        scope: scope,
         person: person,
         name: info[:title] || "",
         uuid: uuid,
@@ -3869,9 +3875,12 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
         </div>
 
         <div class="flex items-center gap-2">
-          <%!-- An always-open top-level composer cannot be dismissed. --%>
+          <%!-- The always-open box (`composer_start_open`, at the primary  --%>
+          <%!-- position) cannot be dismissed. One opened by a click at the  --%>
+          <%!-- other position of `:both` can: Cancel hands the editor back  --%>
+          <%!-- to the primary box.                                          --%>
           <button
-            :if={not (@ctx[:composer_start_open] == true and is_nil(@ctx[:reply_to]))}
+            :if={not always_open_box?(@ctx, @suffix)}
             type="button"
             phx-click="cancel_new_comment"
             phx-target={@ctx.myself}
@@ -3954,6 +3963,14 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     ctx.composer_open_at == position or
       (is_nil(ctx.composer_open_at) and ctx[:composer_start_open] == true and
          position == primary_composer_position(ctx.composer_position))
+  end
+
+  # The top-level box `composer_start_open` keeps open: the primary position,
+  # not a reply (whose suffix is the parent's uuid) and not the other box of
+  # `:both`, which a reader opened by a click.
+  defp always_open_box?(ctx, suffix) do
+    ctx[:composer_start_open] == true and is_nil(ctx[:reply_to]) and
+      suffix == primary_composer_position(ctx.composer_position)
   end
 
   # The single position that shows the "sign in to post" notice when the

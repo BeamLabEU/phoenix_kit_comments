@@ -57,6 +57,31 @@ defmodule PhoenixKitComments.Integration.MentionChipsTest do
     refute chip =~ "<div"
   end
 
+  # Core draws an email-derived picture (Gravatar) only for a viewer whose
+  # scope may see people's emails; the chip was built without the scope, so
+  # every viewer got the initials.
+  test "the chip takes the viewer's scope for an email-derived picture",
+       %{conn: conn, viewer: viewer, anna: anna, r: r} do
+    comment_fixture(viewer, %{
+      resource_type: "test_resource",
+      resource_uuid: r,
+      content: "Ping @[user:#{anna.uuid}|Anna Kask]"
+    })
+
+    # The chip alone: the comment's author line has an avatar of its own.
+    chip = fn scope ->
+      {:ok, view, _html} = live(put_test_scope(conn, scope), "/en/test/thread/#{r}")
+      html = view |> element("#first-thread") |> render()
+      [chip] = Regex.run(~r/data-mention-user="#{anna.uuid}".*?Anna Kask/s, html)
+      chip
+    end
+
+    assert chip.(fake_scope(user: viewer, permissions: ["*"])) =~ "gravatar.com/avatar/"
+
+    refute chip.(fake_scope(user: viewer, roles: [], permissions: [])) =~
+             "gravatar.com/avatar/"
+  end
+
   test "the resolved display name is escaped inside the chip",
        %{conn: conn, viewer: viewer, r: r} do
     anna = user_fixture(%{first_name: "<display-name>", last_name: "Kask"})
