@@ -5,3 +5,4 @@
 - The mention test checks the inline chip and initials across supported core renderers. The separate stored-avatar test still checks for the person's own image.
 - A moderation LiveView test exercises both thumbnail branches through a registered resource handler.
 - The reply renderer now reads the current upload assign. The cancellation regression also checks that the filename appears immediately after upload.
+- Mistral Vibe review (2026-12-01): the cropped thumbnail's `<img>` no longer uses core's `data-pk-img-error` (absent at the core floor 3.5.0, so a broken cropped thumbnail showed the broken-image glyph there). It carries `data-pkc-img-error="remove"`, handled by a new capture-phase `error` listener in the bundle's DECLARATIVE HANDLERS (`hide`/`remove`, mirroring core's semantics); the CSP source test's pinned attribute set, the moderation LiveView test and the JS hook tests cover it.

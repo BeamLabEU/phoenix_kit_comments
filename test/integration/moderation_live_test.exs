@@ -100,7 +100,12 @@ defmodule PhoenixKitComments.Web.ModerationLiveTest do
     end
 
     {:ok, view, _} = live(put_test_scope(conn, scope), @path)
-    assert has_element?(view, "img[src='/thumb/#{cropped}'][style='position:absolute;left:-10%']")
+
+    assert has_element?(
+             view,
+             "img[src='/thumb/#{cropped}'][style='position:absolute;left:-10%'][data-pkc-img-error='remove']"
+           )
+
     assert has_element?(view, "span.bg-cover[style*='/thumb/#{plain}']")
   end
 

@@ -256,7 +256,7 @@ defmodule PhoenixKitComments.CSPInlineTagsTest do
           uniq: true,
           do: name
 
-    assert Enum.sort(used) == ["data-pkc-blur", "data-pkc-no-enter"]
+    assert Enum.sort(used) == ["data-pkc-blur", "data-pkc-img-error", "data-pkc-no-enter"]
     assert Enum.sort(handled) == Enum.sort(used)
   end
 

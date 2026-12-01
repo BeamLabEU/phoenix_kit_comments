@@ -377,10 +377,36 @@ test("Enter in a data-pkc-no-enter field does nothing; other keys and fields are
   assert.ok(!page.fire("keydown", page.inside("data-pkc-blur"), { key: "Enter" }).prevented);
 });
 
+test("a broken data-pkc-img-error <img> is hidden or removed; anything else is left alone", () => {
+  const page = declared();
+  const img = (attribute) => {
+    const el = {
+      tagName: "IMG",
+      removed: 0,
+      style: {},
+      getAttribute: (name) => (name === "data-pkc-img-error" ? attribute : null),
+      remove() { this.removed += 1; },
+      closest: (selector) => (selector === "[data-pkc-img-error]" ? el : null)
+    };
+    return el;
+  };
+  const removed = img("remove");
+  const hidden = img("hide");
+  page.fire("error", removed);
+  page.fire("error", hidden);
+  assert.equal(removed.removed, 1);
+  assert.equal(hidden.style.display, "none");
+  // An <img> without the attribute, a non-<img> target, and no target at all.
+  page.fire("error", { tagName: "IMG", closest: () => null });
+  page.fire("error", { tagName: "SCRIPT", closest: () => img("remove") });
+  page.fire("error", null);
+  assert.equal(removed.removed, 1);
+});
+
 test("the delegated listeners run in the capture phase and are installed once", () => {
   const page = declared();
-  assert.deepEqual(page.listeners.map((l) => [l.type, l.capture]), [["click", true], ["keydown", true]]);
+  assert.deepEqual(page.listeners.map((l) => [l.type, l.capture]), [["click", true], ["keydown", true], ["error", true]]);
   // The bundle evaluated a second time on the same page.
   vm.runInNewContext(bundle, page.context);
-  assert.equal(page.listeners.length, 2);
+  assert.equal(page.listeners.length, 3);
 });

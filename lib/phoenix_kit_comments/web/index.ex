@@ -666,11 +666,12 @@ defmodule PhoenixKitComments.Web.Index do
   # The chip's inner content. An uncropped thumbnail is a CSS background,
   # which needs no handler: a picture that fails simply leaves the
   # placeholder colour (an `<img onerror=…>` is blocked by a strict
-  # `script-src` CSP, and core's declarative `data-pk-img-error` listener is
-  # newer than this module's core floor). A cropped one (`:thumb_style`, a
-  # person's avatar crop; Max, 2026-11-26) is an `<img>` placed in a round
-  # frame, since no background can follow the crop's geometry; that one
-  # loses its broken-image glyph only on a core with the listener.
+  # `script-src` CSP). A cropped one (`:thumb_style`, a person's avatar crop;
+  # Max, 2026-11-26) is an `<img>` placed in a round frame, since no
+  # background can follow the crop's geometry; a broken one is removed by
+  # this module's own `data-pkc-img-error` listener in the bundle (core's
+  # `data-pk-img-error` is newer than this module's core floor), leaving the
+  # frame's placeholder colour.
   attr(:comment, :map, required: true)
   attr(:info, :map, required: true)
 
@@ -679,7 +680,7 @@ defmodule PhoenixKitComments.Web.Index do
     <span
       :if={@info[:thumb_url] && @info[:thumb_style]}
       class="relative w-5 h-5 overflow-hidden rounded-full bg-base-300 shrink-0"
-    ><img src={@info.thumb_url} alt="" style={@info.thumb_style} data-pk-img-error="remove" /></span>
+    ><img src={@info.thumb_url} alt="" style={@info.thumb_style} data-pkc-img-error="remove" /></span>
     <span
       :if={@info[:thumb_url] && !@info[:thumb_style]}
       class="w-5 h-5 rounded-full bg-base-300 bg-cover bg-center shrink-0"

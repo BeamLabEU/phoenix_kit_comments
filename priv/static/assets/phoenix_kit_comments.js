@@ -424,9 +424,14 @@
   //   data-pkc-blur       a click inside drops the focus (closes the comment's
   //                       daisyUI action menu once Edit or Delete is chosen)
   //   data-pkc-no-enter   Enter in this field does nothing (the GIF search)
+  //   data-pkc-img-error="hide|remove"
+  //                       what a broken <img> does (a thumbnail that failed to
+  //                       load); "remove" drops it, leaving the frame's
+  //                       placeholder colour
   //
   // Capture phase, so they run before LiveView's own click handling (the
-  // data-confirm dialog included), as the inline handlers did.
+  // data-confirm dialog included), as the inline handlers did — and capture
+  // on `error` because that event does not bubble.
   // ---------------------------------------------------------------------------
   (function() {
     if (typeof document === "undefined" || !document.addEventListener) return;
@@ -447,6 +452,21 @@
 
     document.addEventListener("keydown", function(e) {
       if (e.key === "Enter" && closest(e.target, "[data-pkc-no-enter]")) e.preventDefault();
+    }, true);
+
+    document.addEventListener("error", function(e) {
+      var img = e.target;
+      if (!img || img.tagName !== "IMG") return;
+      var el = closest(img, "[data-pkc-img-error]");
+      if (!el) return;
+      switch (el.getAttribute("data-pkc-img-error")) {
+        case "hide":
+          el.style.display = "none";
+          break;
+        case "remove":
+          el.remove();
+          break;
+      }
     }, true);
   })();
 })();
