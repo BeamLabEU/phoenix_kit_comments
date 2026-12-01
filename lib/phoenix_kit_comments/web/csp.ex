@@ -1,6 +1,7 @@
 defmodule PhoenixKitComments.Web.CSP do
   @moduledoc """
-  The host's Content-Security-Policy nonce for the inline `<style>` tags this module renders.
+  The host's Content-Security-Policy nonce for the inline `<style>` tags this module renders,
+  and for those of the Leaf editor.
 
       <style nonce={PhoenixKitComments.Web.CSP.nonce(:style)}>
 
@@ -8,6 +9,30 @@ defmodule PhoenixKitComments.Web.CSP do
   it does not have: there this answers `nil`, and `nonce={nil}` renders no attribute, as
   before. Inline event handlers cannot take a nonce at all; `phoenix_kit_comments.js`
   ("DECLARATIVE HANDLERS") does their work. `test/csp_inline_tags_test.exs` enforces both.
+
+  ## The Leaf editor
+
+  Leaf renders an inline stylesheet. Releases with the bundle check also render an inline
+  diagnostic script. Pass their nonces as live component attributes:
+
+      <.live_component
+        module={Leaf}
+        script_nonce={PhoenixKitComments.Web.CSP.nonce(:script) || ""}
+        style_nonce={PhoenixKitComments.Web.CSP.nonce(:style)}
+      />
+
+  `script_nonce` is a string to Leaf, `""` for none; `style_nonce` is `nil` for none. Leaf
+  before 0.13.5 has no `style_nonce`: through `<.live_component module={Leaf}>` it ignores
+  it, without a warning, and puts `script_nonce` on the `<style>` too. Only through that
+  form: `<.leaf_editor>` declares its attributes and warns on such a Leaf.
+
+  ## The live session
+
+  The nonces are in the process that renders. Core's plug covers a dead render and core's
+  live sessions the connected one. The component is also embedded in a host's own pages: one
+  in a `live_session` outside core's needs `session: {PhoenixKitWeb.CSP, :live_session, []}`
+  and `on_mount: [PhoenixKitWeb.CSP]` (core 3.10 and later), or the nonces are `nil` once
+  connected.
   """
 
   @core PhoenixKitWeb.CSP

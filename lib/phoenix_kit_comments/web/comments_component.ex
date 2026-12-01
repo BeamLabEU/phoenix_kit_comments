@@ -2674,6 +2674,8 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
                 sync_input_name="content"
                 loading_preset={:random}
                 loading_text={nil}
+                script_nonce={PhoenixKitComments.Web.CSP.nonce(:script) || ""}
+                style_nonce={PhoenixKitComments.Web.CSP.nonce(:style)}
               />
             <% else %>
               <textarea
@@ -3556,6 +3558,8 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
           sync_input_name="comment"
           loading_preset={:random}
           loading_text={nil}
+          script_nonce={PhoenixKitComments.Web.CSP.nonce(:script) || ""}
+          style_nonce={PhoenixKitComments.Web.CSP.nonce(:style)}
         />
         <p :if={@ctx.leaf_notify? and @ctx.mentions_on} class="text-xs opacity-50">
           {gettext("Type @ to mention someone, # to link a record.")}
