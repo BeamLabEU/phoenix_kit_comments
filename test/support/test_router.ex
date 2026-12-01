@@ -52,13 +52,26 @@ defmodule PhoenixKitComments.Test.Router do
     end
   end
 
+  # A real host's endpoint parses the query string (`Plug.Parsers`); without it
+  # the host page's dead render would not see `?open=1` and its siblings.
+  pipeline :host_page do
+    plug(:fetch_query_params)
+  end
+
+  # A host's own live session hands the page's CSP nonces to the connected
+  # view (core 3.10 and later); `HostLive` restores them `on_mount`.
+  @csp_session if Code.ensure_loaded?(PhoenixKitWeb.CSP),
+                 do: {PhoenixKitWeb.CSP, :live_session, []},
+                 else: %{}
+
   # A consuming application's page, embedding the component. See
   # `PhoenixKitComments.Test.HostLive` for why the admin routes above cannot
   # stand in for it.
   scope "/en/test", PhoenixKitComments.Test do
-    pipe_through(:browser)
+    pipe_through([:browser, :host_page])
 
     live_session :comments_test_host,
+      session: @csp_session,
       layout: {PhoenixKitComments.Test.Layouts, :app},
       on_mount: {PhoenixKitComments.Test.Hooks, :assign_scope} do
       live("/thread/:resource_uuid", HostLive, :index, as: :test_host)

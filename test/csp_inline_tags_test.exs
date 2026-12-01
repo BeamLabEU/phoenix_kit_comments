@@ -2,9 +2,13 @@ defmodule PhoenixKitComments.CSPInlineTagsTest do
   @moduledoc """
   The component and the admin pages of this module work under a host Content-Security-Policy
   that allows inline code by nonce only (`script-src 'self' 'nonce-…'`): every inline
-  `<style>` / `<script>` carries the nonce (`PhoenixKitComments.Web.CSP.nonce/1`), and there
-  is no inline event handler (no nonce can cover an attribute; `data-pkc-*` attributes and
-  the listeners in `phoenix_kit_comments.js` do that work).
+  `<style>` / `<script>` carries the nonce (`PhoenixKitComments.Web.CSP.nonce/1`), the Leaf
+  editor, which renders its own, is given both nonces, and there is no inline event handler
+  (no nonce can cover an attribute; `data-pkc-*` attributes and the listeners in
+  `phoenix_kit_comments.js` do that work).
+
+  Source checks only; what a rendered editor carries is
+  `PhoenixKitComments.Web.LeafCSPTest`.
 
   Modelled on core's `test/phoenix_kit_web/csp_inline_tags_test.exs`.
   """
@@ -38,6 +42,91 @@ defmodule PhoenixKitComments.CSPInlineTagsTest do
       assert [{opening, _line}] = tag_openings(path)
       assert opening =~ "<style nonce={PhoenixKitComments.Web.CSP.nonce(:style)}>"
     end
+  end
+
+  # The opening tag of a component that may render Leaf, up to its own `>`: a value in `{…}`
+  # (braces nested) or in quotes may hold a `>`, and a render with an inner block must not
+  # borrow the attributes of what is inside it.
+  @component_tag ~r/<(?:\.live_component|(?:Leaf)?\.leaf_editor)(?![\w.])(?:(\{(?:[^{}]++|(?1))*+\})|"[^"]*+"|[^>{}"])*+>/
+
+  # What names a Leaf render, however its tag reads.
+  @leaf_mention ~r/\smodule=\{Leaf\}|<(?:Leaf)?\.leaf_editor(?![\w?])/
+
+  # Leaf renders an inline `<style>` and `<script>` of its own, which the check above cannot
+  # see (they are in the dependency): each render of it hands over both nonces.
+  test "every Leaf editor rendered in lib/ is given both nonces" do
+    sources =
+      for path <- Path.wildcard("lib/**/*.{ex,heex}"),
+          do: {path, path |> File.read!() |> markup_source()}
+
+    renders = for {path, source} <- sources, tag <- leaf_renders(source), do: {path, tag}
+
+    assert renders != [], "no Leaf render found: the pattern no longer matches the sources"
+
+    # A tag the pattern cannot read (a brace inside a string) would be skipped silently.
+    mentions =
+      Enum.sum(for {_, source} <- sources, do: length(Regex.scan(@leaf_mention, source)))
+
+    assert length(renders) == mentions
+
+    offenders = for {path, tag} <- renders, not both_nonces?(tag), do: path
+
+    assert offenders == [],
+           "Leaf without `script_nonce` and `style_nonce`: " <> inspect(offenders)
+  end
+
+  test "the Leaf pattern matches what it is meant to" do
+    assert [_] = leaf_renders(~s(<.live_component\n  id="a"\n  module={Leaf}\n/>))
+    assert [_] = leaf_renders(~s(<.leaf_editor id="a" />))
+    assert [_] = leaf_renders(~s(<Leaf.leaf_editor id="a" />))
+    assert [] = leaf_renders(~s(<.live_component module={Other} id="a" />))
+    assert [] = leaf_renders(~s(<.live_component module={Other} />\n<p module={Leaf} />))
+
+    # A `>` inside a value does not end the tag.
+    assert [tag] =
+             leaf_renders(~s|<.live_component a={fn x -> %{y: x} end} b=">" module={Leaf} />|)
+
+    assert String.ends_with?(tag, "module={Leaf} />")
+  end
+
+  # A render with an inner block ends at its own `>`, whatever the elements inside carry.
+  test "only the render's own attributes count" do
+    nonces =
+      "script_nonce={PhoenixKitComments.Web.CSP.nonce(:script)} " <>
+        "style_nonce={PhoenixKitComments.Web.CSP.nonce(:style)}"
+
+    block = "<.live_component module={Leaf}>\n  <x #{nonces} />\n</.live_component>"
+
+    assert [tag] = leaf_renders(block)
+    refute both_nonces?(tag)
+    assert [tag] = leaf_renders("<.live_component module={Leaf} #{nonces}>x</.live_component>")
+    assert both_nonces?(tag)
+  end
+
+  # Only the helper names core's module: it is newer than the core floor, and a direct call
+  # anywhere else would not compile against the floor.
+  test "PhoenixKitWeb.CSP is called through the feature-detecting helper only" do
+    offenders =
+      for path <- Path.wildcard("lib/**/*.{ex,heex}"),
+          path != "lib/phoenix_kit_comments/web/csp.ex",
+          {line, number} <- path |> File.read!() |> code_lines(),
+          not (line =~ ~r/^\s*#/),
+          line =~ ~r/PhoenixKitWeb\.CSP\.[a-z_]+\(/ or
+            line =~ ~r/on_mount\(?\s*PhoenixKitWeb\.CSP\b/,
+          do: "#{path}:#{number}"
+
+    assert offenders == [], Enum.join(offenders, "\n")
+  end
+
+  defp leaf_renders(source) do
+    for [tag | _] <- Regex.scan(@component_tag, source),
+        tag =~ "leaf_editor" or tag =~ ~r/\smodule=\{Leaf\}/,
+        do: tag
+  end
+
+  defp both_nonces?(tag) do
+    tag =~ ~r/\sscript_nonce=\{[^\n]*CSP\.nonce\(:script\)/ and
+      tag =~ ~r/\sstyle_nonce=\{[^\n]*CSP\.nonce\(:style\)/
   end
 
   # `nonce={…}` is HEEx. In a plain string it is rendered as written, a literal attribute

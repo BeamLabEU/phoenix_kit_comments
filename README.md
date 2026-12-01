@@ -335,6 +335,14 @@ let liveSocket = new LiveSocket("/live", Socket, {
 })
 ```
 
+Under a nonce-based Content-Security-Policy the editor is given the page's
+nonces (core 3.10 and later, `config :phoenix_kit, csp_nonce_assign_key: …`).
+A page in a `live_session` of your own, outside core's, also needs
+`session: {PhoenixKitWeb.CSP, :live_session, []}` and
+`on_mount: [PhoenixKitWeb.CSP]`, or an editor opened after the page connected
+gets none. A `style-src` that allows nonced styles only needs `leaf` 0.13.5 or
+later, in the Hex package and in the JavaScript the page serves.
+
 If you don't want rich text — or can't wire the JS — set `comments_rich_text` to
 `false` in settings, or pass `rich_text={false}` to the component. The composer
 then falls back to a plain `<textarea>`, which needs no JS and always works:
