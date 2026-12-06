@@ -20,10 +20,8 @@ defmodule PhoenixKitComments.Test.HostLive do
   alias PhoenixKitComments.Web.CommentsComponent
 
   # What a host's own live session does under a nonce Content-Security-Policy:
-  # the page's nonces, restored in the connected process (core 3.10 and later).
-  if Code.ensure_loaded?(PhoenixKitWeb.CSP) do
-    on_mount(PhoenixKitWeb.CSP)
-  end
+  # the page's nonces, restored in the connected process.
+  on_mount(PhoenixKitWeb.CSP)
 
   @impl true
   def mount(params, _session, socket) do

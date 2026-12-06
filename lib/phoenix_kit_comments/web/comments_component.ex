@@ -165,6 +165,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
   alias PhoenixKit.Utils.Routes
   alias PhoenixKitComments.Web.Markdown
   alias PhoenixKitWeb.Components.Core.AudioRecorder
+  alias PhoenixKitWeb.Components.Core.UserInfo
 
   require Logger
 
@@ -2014,14 +2015,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
             name = "@" <> to_string(info[:title] || "")
 
             versions = %{
-              chip:
-                mention_chip_html(
-                  token.uuid,
-                  info,
-                  people[token.uuid],
-                  assigns[:pk_scope],
-                  PhoenixKitWeb.Components.Core.UserInfo
-                ),
+              chip: mention_chip_html(token.uuid, info, people[token.uuid], assigns[:pk_scope]),
               plain: name |> Phoenix.HTML.html_escape() |> Phoenix.HTML.safe_to_string(),
               url: URI.encode(name, &URI.char_unreserved?/1)
             }
@@ -2046,104 +2040,27 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     if String.contains?(content, nonce), do: chip_nonce(content), else: nonce
   end
 
-  # Core's one person chip (`UserInfo.person_chip/1`) where the
-  # installed core has it, so a tag in a comment, a tag in a description
-  # and a task's assignee look the same and the name sits on the text's
-  # baseline (Max, 2026-11-25). Called through a module variable: an older core has
-  # no such function, and this module's own chip stands in.
+  # Core's one person chip (`UserInfo.person_chip/1`), so a tag in a
+  # comment, a tag in a description and a task's assignee look the same and
+  # the name sits on the text's baseline (Max, 2026-11-25).
   #
   # The viewer's scope goes with it: core shows an email-derived picture
   # (Gravatar) only to a viewer whose scope may see people's emails, and
   # without one every chip fell back to initials for every viewer.
-  defp mention_chip_html(uuid, info, person, scope, user_info) do
-    if Code.ensure_loaded?(user_info) and function_exported?(user_info, :person_chip, 1) do
-      chip_assigns = %{
-        __changed__: nil,
-        scope: scope,
-        person: person,
-        name: info[:title] || "",
-        uuid: uuid,
-        href: info[:path] && Routes.path(info[:path]),
-        class: nil,
-        rest: %{}
-      }
-
-      chip_assigns
-      |> user_info.person_chip()
-      |> Safe.to_iodata()
-      |> IO.iodata_to_binary()
-    else
-      own_mention_chip_html(uuid, info, person)
-    end
-  end
-
-  defp own_mention_chip_html(uuid, info, person) do
-    assigns = %{
+  defp mention_chip_html(uuid, info, person, scope) do
+    %{
       __changed__: nil,
+      scope: scope,
+      person: person,
+      name: info[:title] || "",
       uuid: uuid,
-      title: info[:title] || "",
-      path: info[:path] && Routes.path(info[:path]),
-      avatar: inline_avatar(person, info[:title])
+      href: info[:path] && Routes.path(info[:path]),
+      class: nil,
+      rest: %{}
     }
-
-    assigns |> mention_chip() |> Safe.to_iodata() |> IO.iodata_to_binary()
-  end
-
-  # Core's avatar, as spans: its `<div>`s inside a comment's paragraph
-  # make the browser close the paragraph and push the chip onto a line of
-  # its own. Every element's layout is in its classes (`avatar`, `flex`), so
-  # the spans look the same. The markup is core's own, built from escaped
-  # values; no text a writer typed is in it.
-  defp inline_avatar(%{custom_fields: %{"avatar_file_uuid" => file}} = person, _title)
-       when is_binary(file) and file != "" do
-    %{__changed__: nil, person: person}
-    |> chip_avatar()
+    |> UserInfo.person_chip()
     |> Safe.to_iodata()
     |> IO.iodata_to_binary()
-    |> String.replace("<div", "<span")
-    |> String.replace("</div>", "</span>")
-  end
-
-  # A mention must not make readers contact an OAuth provider or Gravatar.
-  # On cores without name-based avatar initials, use the resolved name here too.
-  defp inline_avatar(_person, title) do
-    words = String.split(title || "")
-    ends = if length(words) > 1, do: [hd(words), List.last(words)], else: words
-    assigns = %{initials: ends |> Enum.map_join(&String.first/1) |> String.upcase()}
-
-    ~H"""
-    <span aria-hidden="true" class="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-neutral text-neutral-content text-[10px] font-bold">
-      {@initials}
-    </span>
-    """
-    |> Safe.to_iodata()
-    |> IO.iodata_to_binary()
-  end
-
-  defp chip_avatar(assigns) do
-    ~H"""
-    <.user_avatar user={@person} size="xs" />
-    """
-  end
-
-  # The same chip as core's `<.mention_text>`: a face and the name, a link
-  # when the mention resolves to a page (never underlined by the comment's
-  # link style).
-  defp mention_chip(assigns) do
-    ~H"""
-    <a
-      :if={@path}
-      href={@path}
-      data-phx-link="redirect"
-      data-phx-link-state="push"
-      class="inline-flex items-center gap-1 align-middle rounded-full bg-base-200 hover:bg-base-300 py-0 pl-0 pr-2 font-medium no-underline!"
-      data-mention-user={@uuid}
-    >{Phoenix.HTML.raw(@avatar)}{@title}</a><span
-      :if={is_nil(@path)}
-      class="inline-flex items-center gap-1 align-middle rounded-full bg-base-200 py-0 pl-0 pr-2 font-medium"
-      data-mention-user={@uuid}
-    >{Phoenix.HTML.raw(@avatar)}{@title}</span>
-    """
   end
 
   # A `[removed]` placeholder keeps its text in the row; it is never shown.

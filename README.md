@@ -24,7 +24,7 @@ Add `phoenix_kit_comments` to your dependencies in `mix.exs`:
 ```elixir
 def deps do
   [
-    {:phoenix_kit_comments, "~> 0.6"}
+    {:phoenix_kit_comments, "~> 0.9"}
   ]
 end
 ```
@@ -163,9 +163,7 @@ and the media browser refuses to trash or delete a file a comment shows, and
 says so. Core takes one guard module, so a host with its own calls
 `PhoenixKitComments.RemovalGuard.places/2` from it and appends the result.
 The dialog names only resources the viewer may moderate; other uses still block
-removal with a private label. This integration requires a core version providing
-`PhoenixKit.Modules.Storage.RemovalGuard`. Older cores can compile the comments
-module and hosts can call `places/2` directly.
+removal with a private label.
 
 ### Live updates across sessions
 
@@ -336,14 +334,14 @@ let liveSocket = new LiveSocket("/live", Socket, {
 ```
 
 Under a nonce-based Content-Security-Policy the editor is given the page's
-nonces (core 3.10 and later, `config :phoenix_kit, csp_nonce_assign_key: …`).
+nonces (`config :phoenix_kit, csp_nonce_assign_key: …`).
 For the initial render, run the plug that assigns the nonces before
 `PhoenixKitWeb.Plugs.Integration` in the browser pipeline. A page in a
 `live_session` of your own, outside core's, also needs
 `session: {PhoenixKitWeb.CSP, :live_session, []}` and
 `on_mount: [PhoenixKitWeb.CSP]`, or an editor opened after the page connected
-gets none. A `style-src` that allows nonced styles only needs `leaf` 0.13.5 or
-later, in the Hex package and in the JavaScript the page serves.
+gets none. With a style nonce Leaf moves its inline `style` attributes to its
+hook, so the `leaf.js` the page serves must match the Leaf in your lock.
 
 If you don't want rich text — or can't wire the JS — set `comments_rich_text` to
 `false` in settings, or pass `rich_text={false}` to the component. The composer

@@ -1038,7 +1038,7 @@ defmodule PhoenixKitComments do
       )
 
       broadcast_change(deleted.resource_type, deleted.resource_uuid, :deleted)
-      forget_mentions(deleted, PhoenixKit.Mentions)
+      forget_mentions(deleted)
 
       Activity.log_comment({:ok, deleted}, "comments.comment_deleted", opts)
     end
@@ -2877,16 +2877,12 @@ defmodule PhoenixKitComments do
   end
 
   # A deleted comment stops being quoted in the notifications its mentions
-  # sent (core's `Mentions.forget_source/2`, probed: older cores lack it).
-  # Never fails the delete.
-  defp forget_mentions(%Comment{uuid: uuid}, mod) do
-    if Code.ensure_loaded?(mod) and function_exported?(mod, :forget_source, 2) do
-      # Through a variable: an older core has no such function to compile against.
-      with_locked_comment(uuid, fn
-        %Comment{status: "deleted"} -> mod.forget_source("comment", uuid)
-        _ -> :ok
-      end)
-    end
+  # sent (core's `Mentions.forget_source/2`). Never fails the delete.
+  defp forget_mentions(%Comment{uuid: uuid}) do
+    with_locked_comment(uuid, fn
+      %Comment{status: "deleted"} -> PhoenixKit.Mentions.forget_source("comment", uuid)
+      _ -> :ok
+    end)
 
     :ok
   end

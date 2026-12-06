@@ -100,6 +100,39 @@ defmodule PhoenixKitComments.Web.MarkdownTest do
       assert html =~ "noopener"
     end
 
+    # The composer's `:advanced` toolbar writes these; plain MDEx drew them
+    # as the literal tildes and pipes the writer never saw.
+    test "what the composer's toolbar writes is drawn as the composer showed it" do
+      assert Markdown.render_markdown("~~gone~~") =~ "<del>gone</del>"
+
+      table = Markdown.render_markdown("| a | b |\n|---|---|\n| 1 | 2 |")
+      assert table =~ "<table>"
+      assert table =~ "<td>2</td>"
+      refute table =~ "|"
+    end
+
+    test "a single tilde stays a tilde" do
+      html = Markdown.render_markdown("about ~5 minutes, ~maybe~")
+
+      assert html =~ "about ~5 minutes, ~maybe~"
+      refute html =~ "<del>"
+    end
+
+    test "an empty line the writer left is kept" do
+      assert Markdown.render_markdown("A\n\n\nB") =~ ~r{<p>A</p>\s*<p><br></p>\s*<p>B</p>}
+      refute Markdown.render_markdown("A\n\nB") =~ "<br>"
+    end
+
+    test "the extensions open no way around the sanitiser" do
+      html =
+        Markdown.render_markdown(
+          "| a |\n|---|\n| <img src=x onerror=alert(1)> ~~<script>x</script>~~ |"
+        )
+
+      refute html =~ "onerror"
+      refute html =~ "<script"
+    end
+
     test "blank and non-binary input are empty, not a crash" do
       assert Markdown.render_markdown(nil) == ""
       assert Markdown.render_markdown("") == ""

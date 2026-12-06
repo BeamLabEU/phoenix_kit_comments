@@ -669,9 +669,8 @@ defmodule PhoenixKitComments.Web.Index do
   # `script-src` CSP). A cropped one (`:thumb_style`, a person's avatar crop;
   # Max, 2026-11-26) is an `<img>` placed in a round frame, since no
   # background can follow the crop's geometry; a broken one is removed by
-  # this module's own `data-pkc-img-error` listener in the bundle (core's
-  # `data-pk-img-error` is newer than this module's core floor), leaving the
-  # frame's placeholder colour.
+  # this module's own `data-pkc-img-error` listener in the bundle, leaving
+  # the frame's placeholder colour.
   attr(:comment, :map, required: true)
   attr(:info, :map, required: true)
 

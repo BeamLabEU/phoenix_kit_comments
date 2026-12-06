@@ -74,15 +74,19 @@ defmodule PhoenixKitComments.MixProject do
   defp deps do
     [
       # PhoenixKit provides the Module behaviour and Settings API.
-      # Floor 3.5.0: the first core whose `AudioRecorder` takes the page's
-      # upload (`upload=`, `start_button=`, `start/2`), which voice notes are
-      # built on. It also carries the `file_references/0` and
-      # `expected_schema/0` callbacks (2.65.0), `Storage.ResourceFolders`,
+      # Floor 3.11.0: the first core that requires Leaf 0.14 (`~> 0.14`), so
+      # every Leaf this module meets has `notify`, `style_nonce` and
+      # `Leaf.Markdown.to_html/2`, which comments are drawn with. It also
+      # carries `PhoenixKitWeb.CSP` (3.10: the page's nonces, the live-session
+      # hooks), `Mentions.forget_source/2`, `UserInfo.person_chip/1`, and
+      # everything the earlier floor (3.5.0) was for: the `AudioRecorder`
+      # taking the page's upload (voice notes), the `file_references/0` and
+      # `expected_schema/0` callbacks, `Storage.ResourceFolders`,
       # `PhoenixKitWeb.Actor`, `PhoenixKit.Activity.log/3` and V166's
       # attribution columns.
       # Patch-precise floor in the compound form, so the ceiling stays open
       # through every core 3.x (see test/core_pin_conformance_test.exs).
-      pk_dep(:phoenix_kit, ">= 3.5.0 and < 4.0.0"),
+      pk_dep(:phoenix_kit, ">= 3.11.0 and < 4.0.0"),
 
       # LiveView is needed for the admin pages.
       {:phoenix_live_view, "~> 1.1"},

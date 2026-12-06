@@ -30,7 +30,7 @@ defmodule PhoenixKitComments.CSPInlineTagsTest do
           do: "#{path}:#{number}"
 
     assert offenders == [],
-           "inline tags without a nonce (feature-detect `PhoenixKitWeb.CSP.nonce/1`, " <>
+           "inline tags without a nonce (`PhoenixKitComments.Web.CSP.nonce/1`, " <>
              "see AGENTS.md):\n" <> Enum.join(offenders, "\n")
   end
 
@@ -104,9 +104,9 @@ defmodule PhoenixKitComments.CSPInlineTagsTest do
     refute both_nonces?(String.replace(tag, "script_nonce={", "script_nonce={nil} other={"))
   end
 
-  # Only the helper names core's module: it is newer than the core floor, and a direct call
-  # anywhere else would not compile against the floor.
-  test "PhoenixKitWeb.CSP is called through the feature-detecting helper only" do
+  # Only the helper names core's module: one seam, which normalises an empty nonce to `nil`
+  # (no attribute) for every caller.
+  test "PhoenixKitWeb.CSP is called through the helper only" do
     offenders =
       for path <- Path.wildcard("lib/**/*.{ex,heex}"),
           path != "lib/phoenix_kit_comments/web/csp.ex",

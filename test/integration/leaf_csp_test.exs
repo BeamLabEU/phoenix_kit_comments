@@ -10,9 +10,7 @@ defmodule PhoenixKitComments.Web.LeafCSPTest do
   """
   use PhoenixKitComments.LiveCase
 
-  @compile {:no_warn_undefined, PhoenixKitWeb.CSP}
   @leaf_attrs Enum.map(Leaf.__components__().leaf_editor.attrs, & &1.name)
-  @leaf_style_nonce? :style_nonce in @leaf_attrs
   @leaf_bundle_check? :bundle_check in @leaf_attrs
 
   setup do
@@ -78,13 +76,6 @@ defmodule PhoenixKitComments.Web.LeafCSPTest do
   end
 
   describe "with the host's nonces" do
-    unless Code.ensure_loaded?(PhoenixKitWeb.CSP) do
-      @describetag skip: "the installed core has no PhoenixKitWeb.CSP"
-    end
-
-    # Older Leaf uses its script nonce for the loading stylesheet too.
-    @expected_style if(@leaf_style_nonce?, do: "style-n0nce", else: "script-n0nce")
-
     # The host's plug assigns the nonces; its live session hands them over.
     defp live_with_nonces(conn, scope, path) do
       {:ok, view, _html} = conn |> put_test_scope(scope) |> assign_nonces() |> live(path)
@@ -99,12 +90,10 @@ defmodule PhoenixKitComments.Web.LeafCSPTest do
       view = live_with_nonces(conn, scope, "/en/test/thread/#{r}")
       {html, editor_id} = open_composer(view)
 
-      assert_leaf_nonces(html, editor_id, @expected_style, "script-n0nce")
+      assert_leaf_nonces(html, editor_id, "style-n0nce", "script-n0nce")
       # Leaf's `style="…"` attributes, which such a policy blocks, moved aside.
-      assert html |> leaf(editor_id) |> LazyHTML.attribute("data-leaf-style") != [] ==
-               @leaf_style_nonce?
-
-      assert html |> leaf(editor_id) |> LazyHTML.attribute("style") == [] == @leaf_style_nonce?
+      assert html |> leaf(editor_id) |> LazyHTML.attribute("data-leaf-style") != []
+      assert html |> leaf(editor_id) |> LazyHTML.attribute("style") == []
     end
 
     test "an edit form's editor carries them", %{
@@ -117,7 +106,7 @@ defmodule PhoenixKitComments.Web.LeafCSPTest do
       view = live_with_nonces(conn, scope, "/en/test/thread/#{r}")
       {html, editor_id} = open_edit(view, comment)
 
-      assert_leaf_nonces(html, editor_id, @expected_style, "script-n0nce")
+      assert_leaf_nonces(html, editor_id, "style-n0nce", "script-n0nce")
     end
 
     test "the first render of a thread that starts open carries them", %{
@@ -137,7 +126,7 @@ defmodule PhoenixKitComments.Web.LeafCSPTest do
       assert_leaf_nonces(
         html,
         "pk-comments:test-thread:draft:top",
-        @expected_style,
+        "style-n0nce",
         "script-n0nce"
       )
     end

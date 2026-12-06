@@ -58,12 +58,6 @@ defmodule PhoenixKitComments.Test.Router do
     plug(:fetch_query_params)
   end
 
-  # A host's own live session hands the page's CSP nonces to the connected
-  # view (core 3.10 and later); `HostLive` restores them `on_mount`.
-  @csp_session if Code.ensure_loaded?(PhoenixKitWeb.CSP),
-                 do: {PhoenixKitWeb.CSP, :live_session, []},
-                 else: %{}
-
   # A consuming application's page, embedding the component. See
   # `PhoenixKitComments.Test.HostLive` for why the admin routes above cannot
   # stand in for it.
@@ -71,7 +65,9 @@ defmodule PhoenixKitComments.Test.Router do
     pipe_through([:browser, :host_page])
 
     live_session :comments_test_host,
-      session: @csp_session,
+      # A host's own live session hands the page's CSP nonces to the connected
+      # view; `HostLive` restores them `on_mount`.
+      session: {PhoenixKitWeb.CSP, :live_session, []},
       layout: {PhoenixKitComments.Test.Layouts, :app},
       on_mount: {PhoenixKitComments.Test.Hooks, :assign_scope} do
       live("/thread/:resource_uuid", HostLive, :index, as: :test_host)

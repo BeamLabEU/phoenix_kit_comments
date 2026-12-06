@@ -2,9 +2,10 @@ defmodule PhoenixKitComments.Web.Markdown do
   @moduledoc """
   Shared markdown rendering for comment content.
 
-  Comments are authored as markdown in the Leaf composer (which renders with
-  MDEx); rendering with the same engine and `render` options on display keeps
-  the two consistent. Output is sanitised by MDEx's allow-list for XSS
+  Comments are authored as markdown in the Leaf composer; they are drawn with
+  Leaf's own renderer (`Leaf.Markdown.to_html/2`: MDEx with the strikethrough
+  and table extensions the composer's toolbar writes, a single tilde kept a
+  tilde, an empty line kept), so a comment shows as its writer saw it. Output is sanitised by MDEx's allow-list for XSS
   protection. Used by both the public comments component and the admin
   moderation page so bold/italics/lists/etc. show formatted instead of raw.
   """
@@ -91,6 +92,9 @@ defmodule PhoenixKitComments.Web.Markdown do
       .pk-comment-md code { background: oklch(var(--bc) / 0.1); padding: 0.1rem 0.3rem; border-radius: 0.25rem; font-size: 0.875em; }
       .pk-comment-md pre { background: oklch(var(--bc) / 0.08); overflow-x: auto; padding: 0.5rem 0.75rem; border-radius: 0.375rem; margin: 0.5rem 0; }
       .pk-comment-md pre code { background: none; padding: 0; font-size: inherit; }
+      .pk-comment-md table { border-collapse: collapse; margin: 0.5rem 0; display: block; overflow-x: auto; max-width: 100%; }
+      .pk-comment-md :is(th, td) { border: 1px solid oklch(var(--bc) / 0.2); padding: 0.25rem 0.5rem; }
+      .pk-comment-md th { font-weight: 600; background: oklch(var(--bc) / 0.05); }
     </style>
     """
   end
@@ -120,7 +124,7 @@ defmodule PhoenixKitComments.Web.Markdown do
   def render_markdown(content) when content in [nil, ""], do: ""
 
   def render_markdown(content) when is_binary(content) do
-    case MDEx.to_html(content, @render_opts) do
+    case Leaf.Markdown.to_html(content, @render_opts) do
       {:ok, html} -> restrict_images(html)
       {:error, _reason} -> content |> Phoenix.HTML.html_escape() |> Phoenix.HTML.safe_to_string()
     end

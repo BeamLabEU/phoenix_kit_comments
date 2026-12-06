@@ -417,9 +417,9 @@
   // (`onclick="…"`, `onkeydown="…"`). A Content-Security-Policy without
   // 'unsafe-inline' blocks those and no nonce can be put on an attribute, so
   // the markup names what it wants and one listener per event, on the
-  // document, does it. Delegated, not a hook: nothing to mount, and it works
-  // on any core (core's own `data-pk-*` listeners are newer than this
-  // module's core floor).
+  // document, does it. Delegated, not a hook: nothing to mount. The module's
+  // own, not core's `data-pk-*` listeners: what the markup asks for stays
+  // this bundle's to define, whatever a later core does with its names.
   //
   //   data-pkc-blur       a click inside drops the focus (closes the comment's
   //                       daisyUI action menu once Edit or Delete is chosen)
