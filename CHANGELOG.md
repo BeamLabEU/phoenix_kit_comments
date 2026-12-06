@@ -2,6 +2,21 @@
 
 All notable changes to PhoenixKitComments will be documented in this file.
 
+## 0.9.0 - 2026-12-06
+
+No migration. **Requires PhoenixKit 3.11.0** (`>= 3.11.0 and < 4.0.0`; it was `>= 3.5.0`): update core and Leaf together with this release (`mix deps.update phoenix_kit leaf phoenix_kit_comments`). Leaf comes from core and must be 0.14 or later. The `leaf.js` the page serves must match the Leaf in your lock.
+
+### Changed
+
+- **Comments are drawn as the composer showed them.** The body is rendered by Leaf's own renderer (`Leaf.Markdown.to_html/2`). Struck text (`~~…~~`) and tables, which the composer's toolbar writes, show as struck text and tables instead of literal tildes and pipes. A single tilde stays a tilde. An empty line the writer left is kept. The sanitiser and the image rule run on the result exactly as before. `comment_markdown_styles/1` gains rules for tables.
+- **The core floor is 3.11.0.** The fallbacks for older cores are gone. The page's CSP nonces are read from `PhoenixKitWeb.CSP` directly. A deleted comment always stops being quoted in its mention notifications (`Mentions.forget_source/2`). Every mention is core's person chip, and this module's own chip is removed.
+- Dependencies updated (PhoenixKit 3.11.0 and Leaf 0.14.1 in the lock).
+
+### Fixed
+
+- **The Leaf editor works under a nonce-based Content-Security-Policy.** Every Leaf the thread renders (the composer for a new comment or a reply, and the edit form) is given the page's script and style nonces. Without them, a policy without `'unsafe-inline'` blocked the editor's inline stylesheet and diagnostic script. This covers the first (dead) render as well as an editor opened after the page connected. A host page in a `live_session` of its own, outside core's, needs `session: {PhoenixKitWeb.CSP, :live_session, []}` and `on_mount: [PhoenixKitWeb.CSP]` (README → "Embedding the composer").
+- A broken cropped thumbnail on the moderation page is removed by this module's own `data-pkc-img-error` listener, so its frame's placeholder colour shows. It relied on core's `data-pk-img-error`, which older cores lacked.
+
 ## 0.8.0 - 2026-11-29
 
 No migration, no core floor change (still `>= 3.5.0 and < 4.0.0`). Hosts that select the composer's DOM ids, or rely on `on_comment_published/3` firing only on approval, should read **Changed**.
