@@ -17,21 +17,6 @@
 # it: V1 adopts the comments tables where an older core created them and
 # creates them where core 3.x no longer does.
 
-support_dir = Path.expand("support", __DIR__)
-
-for file <- [
-      "test_repo.ex",
-      "data_case.ex",
-      "activity_log_assertions.ex",
-      "test_layouts.ex",
-      "hooks.ex",
-      "test_router.ex",
-      "test_endpoint.ex",
-      "live_case.ex"
-    ] do
-  Code.require_file(Path.join(support_dir, file))
-end
-
 alias PhoenixKitComments.Test.Repo, as: TestRepo
 
 db_name = Application.get_env(:phoenix_kit_comments, TestRepo)[:database]

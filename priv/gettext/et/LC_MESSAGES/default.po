@@ -50,18 +50,18 @@ msgstr "Kõik tüübid"
 msgid "Approve"
 msgstr "Kinnita"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2515
+#: lib/phoenix_kit_comments/web/comments_component.ex:2528
 #, elixir-autogen, elixir-format
 msgid "Are you sure you want to delete this comment?"
 msgstr "Kas oled kindel, et soovid selle kommentaari kustutada?"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3738
-#: lib/phoenix_kit_comments/web/comments_component.ex:3739
+#: lib/phoenix_kit_comments/web/comments_component.ex:3749
+#: lib/phoenix_kit_comments/web/comments_component.ex:3750
 #, elixir-autogen, elixir-format
 msgid "Attach media"
 msgstr "Lisa meedia"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3755
+#: lib/phoenix_kit_comments/web/comments_component.ex:3766
 #, elixir-autogen, elixir-format
 msgid "Attach media options"
 msgstr "Meedia lisamise valikud"
@@ -71,8 +71,8 @@ msgstr "Meedia lisamise valikud"
 msgid "Attachment"
 msgstr "Manus"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:1518
-#: lib/phoenix_kit_comments/web/comments_component.ex:3543
+#: lib/phoenix_kit_comments/web/comments_component.ex:1521
+#: lib/phoenix_kit_comments/web/comments_component.ex:3559
 #, elixir-autogen, elixir-format
 msgid "Attachments are disabled"
 msgstr "Manused on keelatud"
@@ -83,15 +83,15 @@ msgstr "Manused on keelatud"
 msgid "Author"
 msgstr "Autor"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2692
-#: lib/phoenix_kit_comments/web/comments_component.ex:3903
+#: lib/phoenix_kit_comments/web/comments_component.ex:2705
+#: lib/phoenix_kit_comments/web/comments_component.ex:3914
 #: lib/phoenix_kit_comments/web/settings.html.heex:427
 #: lib/phoenix_kit_comments/web/settings.html.heex:551
 #, elixir-autogen, elixir-format
 msgid "Cancel"
 msgstr "Tühista"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:1245
+#: lib/phoenix_kit_comments/web/comments_component.ex:1248
 #, elixir-autogen, elixir-format
 msgid "Cannot react to a deleted comment"
 msgstr "Kustutatud kommentaarile ei saa reageerida"
@@ -124,13 +124,13 @@ msgstr "Sulge"
 msgid "Comment"
 msgstr "Kommentaar"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2482
+#: lib/phoenix_kit_comments/web/comments_component.ex:2495
 #: lib/phoenix_kit_comments/web/index.ex:865
 #, elixir-autogen, elixir-format
 msgid "Comment actions"
 msgstr "Kommentaari toimingud"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:1298
+#: lib/phoenix_kit_comments/web/comments_component.ex:1301
 #, elixir-autogen, elixir-format
 msgid "Comment added"
 msgstr "Kommentaar lisatud"
@@ -140,14 +140,14 @@ msgstr "Kommentaar lisatud"
 msgid "Comment approved"
 msgstr "Kommentaar kinnitatud"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:1517
-#: lib/phoenix_kit_comments/web/comments_component.ex:1614
-#: lib/phoenix_kit_comments/web/comments_component.ex:3067
+#: lib/phoenix_kit_comments/web/comments_component.ex:1520
+#: lib/phoenix_kit_comments/web/comments_component.ex:1617
+#: lib/phoenix_kit_comments/web/comments_component.ex:3093
 #, elixir-autogen, elixir-format
 msgid "Comment can't be empty"
 msgstr "Kommentaar ei saa olla tühi"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:1711
+#: lib/phoenix_kit_comments/web/comments_component.ex:1714
 #: lib/phoenix_kit_comments/web/index.ex:190
 #, elixir-autogen, elixir-format
 msgid "Comment deleted"
@@ -158,12 +158,12 @@ msgstr "Kommentaar kustutatud"
 msgid "Comment hidden"
 msgstr "Kommentaar peidetud"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:868
-#: lib/phoenix_kit_comments/web/comments_component.ex:941
-#: lib/phoenix_kit_comments/web/comments_component.ex:1016
-#: lib/phoenix_kit_comments/web/comments_component.ex:1236
-#: lib/phoenix_kit_comments/web/comments_component.ex:1684
-#: lib/phoenix_kit_comments/web/comments_component.ex:1722
+#: lib/phoenix_kit_comments/web/comments_component.ex:871
+#: lib/phoenix_kit_comments/web/comments_component.ex:944
+#: lib/phoenix_kit_comments/web/comments_component.ex:1019
+#: lib/phoenix_kit_comments/web/comments_component.ex:1239
+#: lib/phoenix_kit_comments/web/comments_component.ex:1687
+#: lib/phoenix_kit_comments/web/comments_component.ex:1725
 #: lib/phoenix_kit_comments/web/index.ex:310
 #, elixir-autogen, elixir-format
 msgid "Comment not found"
@@ -174,7 +174,7 @@ msgstr "Kommentaari ei leitud"
 msgid "Comment restored"
 msgstr "Kommentaar taastatud"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:1675
+#: lib/phoenix_kit_comments/web/comments_component.ex:1678
 #, elixir-autogen, elixir-format
 msgid "Comment updated"
 msgstr "Kommentaar uuendatud"
@@ -205,7 +205,7 @@ msgstr "Sisu"
 msgid "Date"
 msgstr "Kuupäev"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2518
+#: lib/phoenix_kit_comments/web/comments_component.ex:2531
 #: lib/phoenix_kit_comments/web/index.ex:901
 #: lib/phoenix_kit_comments/web/index.html.heex:220
 #, elixir-autogen, elixir-format
@@ -235,66 +235,66 @@ msgstr "Kustutatud"
 msgid "Deleted user"
 msgstr "Kustutatud kasutaja"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2457
+#: lib/phoenix_kit_comments/web/comments_component.ex:2470
 #, elixir-autogen, elixir-format
 msgid "Dislike"
 msgstr "Ei meeldi"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2661
+#: lib/phoenix_kit_comments/web/comments_component.ex:2674
 #, elixir-autogen, elixir-format
 msgid "Edit your comment..."
 msgstr "Muuda oma kommentaari..."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:1350
-#: lib/phoenix_kit_comments/web/comments_component.ex:1546
+#: lib/phoenix_kit_comments/web/comments_component.ex:1353
+#: lib/phoenix_kit_comments/web/comments_component.ex:1549
 #, elixir-autogen, elixir-format
 msgid "Failed to add comment"
 msgstr "Kommentaari lisamine ebaõnnestus"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:1726
+#: lib/phoenix_kit_comments/web/comments_component.ex:1729
 #, elixir-autogen, elixir-format
 msgid "Failed to delete comment"
 msgstr "Kommentaari kustutamine ebaõnnestus"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:1687
+#: lib/phoenix_kit_comments/web/comments_component.ex:1690
 #, elixir-autogen, elixir-format
 msgid "Failed to update comment"
 msgstr "Kommentaari uuendamine ebaõnnestus"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:1265
+#: lib/phoenix_kit_comments/web/comments_component.ex:1268
 #, elixir-autogen, elixir-format
 msgid "Failed to update reaction"
 msgstr "Reaktsiooni uuendamine ebaõnnestus"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3081
+#: lib/phoenix_kit_comments/web/comments_component.ex:3107
 #, elixir-autogen, elixir-format
 msgid "File too large"
 msgstr "Fail on liiga suur"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3083
+#: lib/phoenix_kit_comments/web/comments_component.ex:3109
 #, elixir-autogen, elixir-format
 msgid "File type not allowed"
 msgstr "Failitüüp pole lubatud"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2737
-#: lib/phoenix_kit_comments/web/comments_component.ex:3675
-#: lib/phoenix_kit_comments/web/comments_component.ex:3767
+#: lib/phoenix_kit_comments/web/comments_component.ex:2750
+#: lib/phoenix_kit_comments/web/comments_component.ex:3686
+#: lib/phoenix_kit_comments/web/comments_component.ex:3778
 #: lib/phoenix_kit_comments/web/index.ex:849
 #, elixir-autogen, elixir-format
 msgid "GIF"
 msgstr "GIF"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3851
+#: lib/phoenix_kit_comments/web/comments_component.ex:3862
 #, elixir-autogen, elixir-format
 msgid "GIF results"
 msgstr "GIF-tulemused"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3824
+#: lib/phoenix_kit_comments/web/comments_component.ex:3835
 #, elixir-autogen, elixir-format
 msgid "Giphy picker"
 msgstr "Giphy valija"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:1778
+#: lib/phoenix_kit_comments/web/comments_component.ex:1781
 #, elixir-autogen, elixir-format
 msgid "Giphy search failed. Check the API key in settings."
 msgstr "Giphy otsing ebaõnnestus. Kontrolli API võtit seadetes."
@@ -313,25 +313,25 @@ msgstr "Peidetud"
 msgid "Hide"
 msgstr "Peida"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:1542
-#: lib/phoenix_kit_comments/web/comments_component.ex:1566
-#: lib/phoenix_kit_comments/web/comments_component.ex:1802
+#: lib/phoenix_kit_comments/web/comments_component.ex:1545
+#: lib/phoenix_kit_comments/web/comments_component.ex:1569
+#: lib/phoenix_kit_comments/web/comments_component.ex:1805
 #, elixir-autogen, elixir-format
 msgid "Invalid comment for this resource"
 msgstr "Sellele ressursile sobimatu kommentaar"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:1539
+#: lib/phoenix_kit_comments/web/comments_component.ex:1542
 #, elixir-autogen, elixir-format
 msgid "Invalid file attachment"
 msgstr "Sobimatu failimanus"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:1536
-#: lib/phoenix_kit_comments/web/comments_component.ex:1538
+#: lib/phoenix_kit_comments/web/comments_component.ex:1539
+#: lib/phoenix_kit_comments/web/comments_component.ex:1541
 #, elixir-autogen, elixir-format
 msgid "Invalid user"
 msgstr "Sobimatu kasutaja"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2447
+#: lib/phoenix_kit_comments/web/comments_component.ex:2460
 #, elixir-autogen, elixir-format
 msgid "Like"
 msgstr "Meeldib"
@@ -352,7 +352,7 @@ msgstr "Kommentaare ei leitud"
 msgid "No comments selected"
 msgstr "Ühtegi kommentaari pole valitud"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3880
+#: lib/phoenix_kit_comments/web/comments_component.ex:3891
 #, elixir-autogen, elixir-format
 msgid "No results."
 msgstr "Tulemusi pole."
@@ -373,12 +373,12 @@ msgstr "Puuduvad õigused"
 msgid "Pending"
 msgstr "Ootel"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3952
+#: lib/phoenix_kit_comments/web/comments_component.ex:3963
 #, elixir-autogen, elixir-format
 msgid "Post Comment"
 msgstr "Postita kommentaar"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2799
+#: lib/phoenix_kit_comments/web/comments_component.ex:2812
 #, elixir-autogen, elixir-format
 msgid "Post Reply"
 msgstr "Postita vastus"
@@ -392,35 +392,35 @@ msgstr "Postita vastus"
 msgid "Published"
 msgstr "Avaldatud"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2725
+#: lib/phoenix_kit_comments/web/comments_component.ex:2738
 #: lib/phoenix_kit_comments/web/index.ex:817
 #, elixir-autogen, elixir-format
 msgid "Read more"
 msgstr "Loe edasi"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3709
+#: lib/phoenix_kit_comments/web/comments_component.ex:3720
 #, elixir-autogen, elixir-format
 msgid "Remove %{name}"
 msgstr "Eemalda %{name}"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3681
+#: lib/phoenix_kit_comments/web/comments_component.ex:3692
 #, elixir-autogen, elixir-format
 msgid "Remove GIF"
 msgstr "Eemalda GIF"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2437
-#: lib/phoenix_kit_comments/web/comments_component.ex:2438
+#: lib/phoenix_kit_comments/web/comments_component.ex:2450
+#: lib/phoenix_kit_comments/web/comments_component.ex:2451
 #: lib/phoenix_kit_comments/web/index.ex:752
 #, elixir-autogen, elixir-format
 msgid "Reply"
 msgstr "Vasta"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:1531
+#: lib/phoenix_kit_comments/web/comments_component.ex:1534
 #, elixir-autogen, elixir-format
 msgid "Reply nesting is too deep"
 msgstr "Vastuste pesastus on liiga sügav"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2789
+#: lib/phoenix_kit_comments/web/comments_component.ex:2802
 #, elixir-autogen, elixir-format
 msgid "Replying here"
 msgstr "Vastus sellele kommentaarile"
@@ -444,7 +444,7 @@ msgstr "Ressursi tüüp"
 msgid "Restore"
 msgstr "Taasta"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2699
+#: lib/phoenix_kit_comments/web/comments_component.ex:2712
 #: lib/phoenix_kit_comments/web/settings.html.heex:431
 #: lib/phoenix_kit_comments/web/settings.html.heex:555
 #, elixir-autogen, elixir-format
@@ -457,13 +457,13 @@ msgstr "Salvesta"
 msgid "Search"
 msgstr "Otsi"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3828
-#: lib/phoenix_kit_comments/web/comments_component.ex:3836
+#: lib/phoenix_kit_comments/web/comments_component.ex:3839
+#: lib/phoenix_kit_comments/web/comments_component.ex:3847
 #, elixir-autogen, elixir-format
 msgid "Search GIFs"
 msgstr "Otsi GIF-e"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3835
+#: lib/phoenix_kit_comments/web/comments_component.ex:3846
 #, elixir-autogen, elixir-format
 msgid "Search GIFs..."
 msgstr "Otsi GIF-e..."
@@ -474,7 +474,7 @@ msgstr "Otsi GIF-e..."
 msgid "Search comment content..."
 msgstr "Otsi kommentaaride sisust..."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3858
+#: lib/phoenix_kit_comments/web/comments_component.ex:3869
 #, elixir-autogen, elixir-format
 msgid "Select GIF %{id}"
 msgstr "Vali GIF %{id}"
@@ -485,7 +485,7 @@ msgstr "Vali GIF %{id}"
 msgid "Settings"
 msgstr "Seaded"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2725
+#: lib/phoenix_kit_comments/web/comments_component.ex:2738
 #, elixir-autogen, elixir-format
 msgid "Show less"
 msgstr "Näita vähem"
@@ -495,17 +495,17 @@ msgstr "Näita vähem"
 msgid "Show the original comment"
 msgstr "Näita algset kommentaari"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:635
+#: lib/phoenix_kit_comments/web/comments_component.ex:638
 #, elixir-autogen, elixir-format
 msgid "Sign in to post a comment"
 msgstr "Kommentaari lisamiseks logi sisse"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3942
+#: lib/phoenix_kit_comments/web/comments_component.ex:3953
 #, elixir-autogen, elixir-format
 msgid "Sign in to post a comment."
 msgstr "Kommentaari lisamiseks logi sisse."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:1230
+#: lib/phoenix_kit_comments/web/comments_component.ex:1233
 #, elixir-autogen, elixir-format
 msgid "Sign in to react to comments"
 msgstr "Kommentaaridele reageerimiseks logi sisse"
@@ -518,12 +518,12 @@ msgstr "Kommentaaridele reageerimiseks logi sisse"
 msgid "Status"
 msgstr "Staatus"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2630
+#: lib/phoenix_kit_comments/web/comments_component.ex:2643
 #, elixir-autogen, elixir-format
 msgid "Title"
 msgstr "Pealkiri"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3082
+#: lib/phoenix_kit_comments/web/comments_component.ex:3108
 #, elixir-autogen, elixir-format
 msgid "Too many files"
 msgstr "Liiga palju faile"
@@ -534,54 +534,54 @@ msgstr "Liiga palju faile"
 msgid "Total"
 msgstr "Kokku"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3876
+#: lib/phoenix_kit_comments/web/comments_component.ex:3887
 #, elixir-autogen, elixir-format
 msgid "Type a search term to find GIFs."
 msgstr "Sisesta otsingusõna GIF-ide leidmiseks."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4058
-#: lib/phoenix_kit_comments/web/comments_component.ex:4113
+#: lib/phoenix_kit_comments/web/comments_component.ex:4069
+#: lib/phoenix_kit_comments/web/comments_component.ex:4124
 #, elixir-autogen, elixir-format
 msgid "Unknown"
 msgstr "Tundmatu"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3086
+#: lib/phoenix_kit_comments/web/comments_component.ex:3112
 #, elixir-autogen, elixir-format
 msgid "Upload error: %{reason}"
 msgstr "Üleslaadimise viga: %{reason}"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3951
+#: lib/phoenix_kit_comments/web/comments_component.ex:3962
 #, elixir-autogen, elixir-format
 msgid "Write a comment..."
 msgstr "Kirjuta kommentaar..."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2798
+#: lib/phoenix_kit_comments/web/comments_component.ex:2811
 #, elixir-autogen, elixir-format
 msgid "Write a reply..."
 msgstr "Kirjuta vastus..."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3966
+#: lib/phoenix_kit_comments/web/comments_component.ex:3977
 #, elixir-autogen, elixir-format
 msgid "Write comment"
 msgstr "Kirjuta kommentaar"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:1574
+#: lib/phoenix_kit_comments/web/comments_component.ex:1577
 #, elixir-autogen, elixir-format
 msgid "You don't have permission to delete this comment"
 msgstr "Sul pole õigust seda kommentaari kustutada"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:900
-#: lib/phoenix_kit_comments/web/comments_component.ex:1625
+#: lib/phoenix_kit_comments/web/comments_component.ex:903
+#: lib/phoenix_kit_comments/web/comments_component.ex:1628
 #, elixir-autogen, elixir-format
 msgid "You don't have permission to edit this comment"
 msgstr "Sul pole õigust seda kommentaari muuta"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2931
+#: lib/phoenix_kit_comments/web/comments_component.ex:2957
 #, elixir-autogen, elixir-format
 msgid "Your browser does not support audio playback."
 msgstr "Sinu brauser ei toeta heli esitamist."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2920
+#: lib/phoenix_kit_comments/web/comments_component.ex:2946
 #, elixir-autogen, elixir-format
 msgid "Your browser does not support video playback."
 msgstr "Sinu brauser ei toeta video esitamist."
@@ -591,7 +591,7 @@ msgstr "Sinu brauser ei toeta video esitamist."
 msgid "[no text]"
 msgstr "[tekst puudub]"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2404
+#: lib/phoenix_kit_comments/web/comments_component.ex:2407
 #, elixir-autogen, elixir-format
 msgid "[removed]"
 msgstr "[eemaldatud]"
@@ -918,24 +918,24 @@ msgstr "või lisa käsitsi"
 msgid "Approving…"
 msgstr "Kinnitamine…"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:624
+#: lib/phoenix_kit_comments/web/comments_component.ex:627
 #, elixir-autogen, elixir-format
 msgid "Comments are turned off here."
 msgstr "Kommentaarid on siin välja lülitatud."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2511
+#: lib/phoenix_kit_comments/web/comments_component.ex:2524
 #: lib/phoenix_kit_comments/web/index.ex:898
 #, elixir-autogen, elixir-format
 msgid "Deleting…"
 msgstr "Kustutamine…"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:1775
+#: lib/phoenix_kit_comments/web/comments_component.ex:1778
 #, elixir-autogen, elixir-format
 msgid "GIFs are turned off here."
 msgstr "GIF-id on siin välja lülitatud."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:1772
-#: lib/phoenix_kit_comments/web/comments_component.ex:1780
+#: lib/phoenix_kit_comments/web/comments_component.ex:1775
+#: lib/phoenix_kit_comments/web/comments_component.ex:1783
 #, elixir-autogen, elixir-format
 msgid "Giphy search failed. Please try again."
 msgstr "Giphy otsing ebaõnnestus. Proovi uuesti."
@@ -965,12 +965,12 @@ msgstr "Raja mall peab sisaldama kohatäidet :uuid või :metadata.KEY"
 msgid "Path template must start with / or :prefix"
 msgstr "Raja mall peab algama märgiga / või :prefix"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3636
+#: lib/phoenix_kit_comments/web/comments_component.ex:3647
 #, elixir-autogen, elixir-format
 msgid "Post as %{project}"
 msgstr "Postita %{project} nimel"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3911
+#: lib/phoenix_kit_comments/web/comments_component.ex:3922
 #, elixir-autogen, elixir-format
 msgid "Posting…"
 msgstr "Postitamine…"
@@ -985,8 +985,8 @@ msgstr "Ressursi tüüp on kohustuslik"
 msgid "Restoring…"
 msgstr "Taastamine…"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2566
-#: lib/phoenix_kit_comments/web/comments_component.ex:2696
+#: lib/phoenix_kit_comments/web/comments_component.ex:2579
+#: lib/phoenix_kit_comments/web/comments_component.ex:2709
 #: lib/phoenix_kit_comments/web/settings.html.heex:295
 #: lib/phoenix_kit_comments/web/settings.html.heex:430
 #: lib/phoenix_kit_comments/web/settings.html.heex:554
@@ -1001,23 +1001,23 @@ msgstr "Salvestamine…"
 msgid "Select all comments"
 msgstr "Vali kõik kommentaarid"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3575
-#: lib/phoenix_kit_comments/web/comments_component.ex:3588
+#: lib/phoenix_kit_comments/web/comments_component.ex:3586
+#: lib/phoenix_kit_comments/web/comments_component.ex:3599
 #, elixir-autogen, elixir-format
 msgid "Type @ to mention someone, # to link a record."
 msgstr "Kirjuta @, et kedagi mainida, # et kirjele viidata."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:1931
+#: lib/phoenix_kit_comments/web/comments_component.ex:1934
 #, elixir-autogen, elixir-format
 msgid "Upload failed. Please try again."
 msgstr "Üleslaadimine ebaõnnestus. Proovi uuesti."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:1464
+#: lib/phoenix_kit_comments/web/comments_component.ex:1467
 #, elixir-autogen, elixir-format
 msgid "Wait for uploads to finish."
 msgstr "Oota, kuni üleslaadimine lõpeb."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:1812
+#: lib/phoenix_kit_comments/web/comments_component.ex:1815
 #, elixir-autogen, elixir-format
 msgid "You cannot edit this comment"
 msgstr "Sa ei saa seda kommentaari muuta"
@@ -1047,7 +1047,7 @@ msgstr "Näide: %{simple} või %{prefixed}"
 msgid "Use %{uuid} for the resource ID, %{metadata} for values from comment metadata, and %{prefix} to include the site URL prefix."
 msgstr "Kasuta %{uuid} ressursi ID jaoks, %{metadata} kommentaari metaandmete väärtuste jaoks ja %{prefix}, et lisada saidi URL-i eesliide."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2505
+#: lib/phoenix_kit_comments/web/comments_component.ex:2518
 #, elixir-autogen, elixir-format
 msgid "Edit"
 msgstr "Muuda"
@@ -1082,32 +1082,32 @@ msgstr "Modereeri sinu hallatavate kirjete kommentaare"
 msgid "This page shows comments on records you manage."
 msgstr "Sellel lehel on sinu hallatavate kirjete kommentaarid."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:1497
+#: lib/phoenix_kit_comments/web/comments_component.ex:1500
 #, elixir-autogen, elixir-format
 msgid "Files can't be added while editing a comment. Add them to a new comment."
 msgstr "Kommentaari muutmisel ei saa faile lisada. Lisa need uude kommentaari."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:1503
+#: lib/phoenix_kit_comments/web/comments_component.ex:1506
 #, elixir-autogen, elixir-format
 msgid "Files can't be attached to comments here."
 msgstr "Siin ei saa kommentaaridele faile lisada."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:1515
+#: lib/phoenix_kit_comments/web/comments_component.ex:1518
 #, elixir-autogen, elixir-format
 msgid "Images can't be pasted into the text. Paste the image again to attach it."
 msgstr "Pilte ei saa teksti sisse kleepida. Kleebi pilt uuesti, et see manusena lisada."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:1500
+#: lib/phoenix_kit_comments/web/comments_component.ex:1503
 #, elixir-autogen, elixir-format
 msgid "The pasted file could not be attached. Try the attach button."
 msgstr "Kleebitud faili ei õnnestunud lisada. Proovi manuse nuppu."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3452
+#: lib/phoenix_kit_comments/web/comments_component.ex:3468
 #, elixir-autogen, elixir-format
 msgid "Dismiss"
 msgstr "Sulge"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3542
+#: lib/phoenix_kit_comments/web/comments_component.ex:3558
 #, elixir-autogen, elixir-format
 msgid "Drop files to attach"
 msgstr "Lohista failid siia, et need lisada"
@@ -1179,7 +1179,7 @@ msgstr "Kustutatud: %{ok}, ebaõnnestus: %{failed}"
 msgid "%{ok} hidden, %{failed} failed"
 msgstr "Peidetud: %{ok}, ebaõnnestus: %{failed}"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2952
+#: lib/phoenix_kit_comments/web/comments_component.ex:2978
 #, elixir-autogen, elixir-format
 msgid "%{size} KB"
 msgstr "%{size} KB"
@@ -1189,7 +1189,7 @@ msgstr "%{size} KB"
 msgid "Change the comments settings"
 msgstr "Muuda kommentaaride seadeid"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:1554
+#: lib/phoenix_kit_comments/web/comments_component.ex:1557
 #, elixir-autogen, elixir-format
 msgid "Comment exceeds maximum length of %{count} character"
 msgid_plural "Comment exceeds maximum length of %{count} characters"
@@ -1212,46 +1212,46 @@ msgstr "Eemaldamine…"
 msgid "Resetting…"
 msgstr "Lähtestamine…"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:1523
+#: lib/phoenix_kit_comments/web/comments_component.ex:1526
 #, elixir-autogen, elixir-format
 msgid "Up to %{count} attachment per comment"
 msgid_plural "Up to %{count} attachments per comment"
 msgstr[0] "Kuni %{count} manus kommentaari kohta"
 msgstr[1] "Kuni %{count} manust kommentaari kohta"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3781
+#: lib/phoenix_kit_comments/web/comments_component.ex:3792
 #, elixir-autogen, elixir-format
 msgid "Up to %{count} file, max %{size} MB"
 msgid_plural "Up to %{count} files, max %{size} MB each"
 msgstr[0] "Kuni %{count} fail, kuni %{size} MB"
 msgstr[1] "Kuni %{count} faili, igaüks kuni %{size} MB"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:1371
+#: lib/phoenix_kit_comments/web/comments_component.ex:1374
 #, elixir-autogen, elixir-format
 msgid "Remove the files that can't be attached, then post again."
 msgstr "Eemalda failid, mida ei saa lisada, ja postita uuesti."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:1383
+#: lib/phoenix_kit_comments/web/comments_component.ex:1386
 #, elixir-autogen, elixir-format
 msgid "The comment you were replying to is no longer available."
 msgstr "Kommentaar, millele vastasid, pole enam saadaval."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:1549
+#: lib/phoenix_kit_comments/web/comments_component.ex:1552
 #, elixir-autogen, elixir-format
 msgid "The text contains a character that can't be saved. Remove it and try again."
 msgstr "Tekstis on märk, mida ei saa salvestada. Eemalda see ja proovi uuesti."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:1595
+#: lib/phoenix_kit_comments/web/comments_component.ex:1598
 #, elixir-autogen, elixir-format
 msgid "This comment had already been deleted."
 msgstr "See kommentaar oli juba kustutatud."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:1829
+#: lib/phoenix_kit_comments/web/comments_component.ex:1832
 #, elixir-autogen, elixir-format
 msgid "This comment is no longer available."
 msgstr "See kommentaar pole enam saadaval."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:1297
+#: lib/phoenix_kit_comments/web/comments_component.ex:1300
 #, elixir-autogen, elixir-format
 msgid "Your comment is awaiting approval."
 msgstr "Sinu kommentaar ootab kinnitamist."
@@ -1261,29 +1261,29 @@ msgstr "Sinu kommentaar ootab kinnitamist."
 msgid "e.g. %{path}"
 msgstr "nt %{path}"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3305
+#: lib/phoenix_kit_comments/web/comments_component.ex:3321
 #, elixir-autogen, elixir-format
 msgctxt "mentions"
 msgid "People"
 msgstr "Inimesed"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3315
+#: lib/phoenix_kit_comments/web/comments_component.ex:3331
 #, elixir-autogen, elixir-format
 msgctxt "mentions"
 msgid "Records"
 msgstr "Kirjed"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3804
+#: lib/phoenix_kit_comments/web/comments_component.ex:3815
 #, elixir-autogen, elixir-format
 msgid "Record audio"
 msgstr "Salvesta heli"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3790
+#: lib/phoenix_kit_comments/web/comments_component.ex:3801
 #, elixir-autogen, elixir-format
 msgid "Upload a file"
 msgstr "Laadi fail üles"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4122
+#: lib/phoenix_kit_comments/web/comments_component.ex:4133
 #, elixir-autogen, elixir-format
 msgid "%{organization} · via %{person}"
 msgstr "%{organization} · kasutaja %{person} kaudu"

@@ -10,8 +10,7 @@ defmodule PhoenixKitComments.Integration.FileReferencesTest do
   alias PhoenixKit.Modules.Storage
   alias PhoenixKitComments.CommentMedia
 
-  # Inserted directly, as in `AttachmentsTest`: `Storage.store_file/2` writes
-  # to disk and manages buckets.
+  # Inserted directly because Storage.store_file/2 writes to disk.
   defp file_fixture!(user) do
     n = System.unique_integer([:positive])
     checksum = :crypto.strong_rand_bytes(16) |> Base.encode16(case: :lower)
@@ -54,6 +53,67 @@ defmodule PhoenixKitComments.Integration.FileReferencesTest do
   test "the registry hands core this module's references" do
     assert {:ok, [_ | _]} =
              Map.fetch!(ModuleRegistry.all_file_references(), :phoenix_kit_comments)
+  end
+
+  describe "creating a comment with attachments" do
+    setup do
+      PhoenixKit.Settings.update_boolean_setting_with_module(
+        "comments_attachments_enabled",
+        true,
+        "comments"
+      )
+
+      user = user_fixture()
+      %{user: user, attachment: file_fixture!(user), resource: Ecto.UUID.generate()}
+    end
+
+    test "an attachment-only comment keeps its signature and protects the file", ctx do
+      person = user_fixture(%{first_name: "Anna", last_name: "Tamm"})
+
+      assert {:ok, comment} =
+               PhoenixKitComments.create_comment("post", ctx.resource, ctx.user.uuid, %{
+                 acting_user: person.uuid,
+                 attribution: %{mode: "personal", label: "Oak Works"},
+                 attachment_file_uuids: [ctx.attachment.uuid]
+               })
+
+      assert comment.acting_display_name == "Anna Tamm"
+      assert comment.author_display_name == "Oak Works"
+      assert [%CommentMedia{file_uuid: uuid, position: 1}] = comment.media
+      assert uuid == ctx.attachment.uuid
+      refute Storage.file_orphaned?(uuid)
+    end
+
+    test "a missing second file rolls back the comment and the first reference", ctx do
+      assert {:error, %Ecto.Changeset{} = changeset} =
+               PhoenixKitComments.create_comment("post", ctx.resource, ctx.user.uuid, %{
+                 attachment_file_uuids: [ctx.attachment.uuid, Ecto.UUID.generate()]
+               })
+
+      assert changeset.errors[:file_uuid]
+      assert PhoenixKitComments.list_comments("post", ctx.resource) == []
+      assert Storage.file_orphaned?(ctx.attachment.uuid)
+    end
+
+    test "an attachment must be a UUID, even when the caller has the file struct", ctx do
+      assert {:error, :invalid_file_uuid} =
+               PhoenixKitComments.create_comment("post", ctx.resource, ctx.user.uuid, %{
+                 attachment_file_uuids: [ctx.attachment]
+               })
+    end
+
+    test "a changeset error is reported before uploads are consumed", ctx do
+      assert {:error, :invalid_comment} =
+               PhoenixKitComments.precheck_create(
+                 "post",
+                 ctx.resource,
+                 ctx.user.uuid,
+                 %{
+                   attribution: %{mode: "project", project_uuid: "invalid", label: "Oak"}
+                 },
+                 1
+               )
+    end
   end
 
   test "an attached file is not an orphan; an unattached one is" do

@@ -799,13 +799,14 @@ defmodule PhoenixKitComments do
   except `:attachment_file_uuids` — pass `entry_count` instead, which is
   how many uploads are currently staged on the LiveView.
 
-  Returns `:ok` or `{:error, reason}` with the same reasons
-  `create_comment/4` would surface (`:invalid_user_uuid`,
+  Returns `:ok` or `{:error, reason}` with one of `:invalid_user_uuid`,
   `:invalid_parent` (not a comment on this resource),
   `:max_depth_exceeded`, `:invalid_content` (not a string, or a U+0000 in
   it), `:content_too_long`, `:attachments_disabled`, `:too_many_attachments`,
   `:empty_comment`, `:invalid_acting_user` (an `:acting_user` that is not an
-  existing person)).
+  existing person). With staged uploads, the insert changeset also runs
+  before consuming files. A U+0000 in any field gives `:invalid_content`
+  and other changeset errors give `:invalid_comment`.
   """
   @spec precheck_create(String.t(), term(), term(), map(), non_neg_integer()) ::
           :ok | {:error, atom()}
@@ -824,8 +825,8 @@ defmodule PhoenixKitComments do
         )
 
       with :ok <- run_cheap_validators(prepared, entry_count),
-           {:ok, _acting_user} <- resolve_acting_user(prepared) do
-        :ok
+           {:ok, acting_user} <- resolve_acting_user(prepared) do
+        precheck_uploads(prepared, acting_user, entry_count)
       end
     else
       {:error, :invalid_user_uuid}
@@ -838,11 +839,6 @@ defmodule PhoenixKitComments do
 
   defp do_create_comment(resource_type, resource_uuid, user_uuid, attrs) do
     {file_uuids, attrs} = Map.pop(attrs, :attachment_file_uuids, [])
-    # Popped BEFORE cast, like the file uuids: attribution decides what the
-    # public sees and whether somebody is speaking for an organisation, so
-    # it must arrive as a computed argument rather than as a castable field
-    # a client could set.
-    {attribution, attrs} = Map.pop(attrs, :attribution)
     # Logged, never stored: who signed in as this session's user.
     {impersonated_by, attrs} = Map.pop(attrs, :impersonated_by_uuid)
     file_uuids = List.wrap(file_uuids)
@@ -851,8 +847,8 @@ defmodule PhoenixKitComments do
     with :ok <- run_cheap_validators(attrs, length(file_uuids)),
          :ok <- validate_file_uuid_format(file_uuids),
          {:ok, acting_user} <- resolve_acting_user(attrs),
-         signed = %{attribution: attribution, acting_user: acting_user},
-         {:ok, comment} <- insert_comment_with_attachments(attrs, file_uuids, signed) do
+         changeset = create_changeset(attrs, acting_user, file_uuids != []),
+         {:ok, comment} <- insert_comment_with_attachments(changeset, file_uuids) do
       notify_resource_handler(:on_comment_created, resource_type, resource_uuid, comment)
       broadcast_change(resource_type, resource_uuid, :created)
 
@@ -885,10 +881,8 @@ defmodule PhoenixKitComments do
   # `:user_uuid`. Answers `{:ok, nil}` (nobody to record) or
   # `{:ok, %{uuid: uuid, display_name: name}}` with the name to freeze.
   #
-  # The name is read here, not taken from the caller's session: the session
-  # only knows the person's uuid. A caller that already has the name (an
-  # import of old comments) gives it and no row is read; the foreign key
-  # then answers for a person that does not exist.
+  # A supplied name (e.g. an import) still needs an existing person.
+  # Waiting for the foreign key would let precheck pass before an upload.
   defp resolve_acting_user(%{acting_user: acting} = attrs) when not is_nil(acting) do
     {uuid, name} =
       case acting do
@@ -904,17 +898,20 @@ defmodule PhoenixKitComments do
       normalize_uuid(uuid) == normalize_uuid(attrs[:user_uuid]) ->
         {:ok, nil}
 
-      is_binary(name) and String.trim(name) != "" ->
-        {:ok, %{uuid: uuid, display_name: String.trim(name)}}
-
       true ->
-        acting_user_from_database(uuid)
+        acting_user_from_database(uuid, if(is_binary(name), do: String.trim(name)))
     end
   end
 
   defp resolve_acting_user(_attrs), do: {:ok, nil}
 
-  defp acting_user_from_database(uuid) do
+  defp acting_user_from_database(uuid, name) when is_binary(name) and name != "" do
+    if repo().exists?(from(u in User, where: u.uuid == ^uuid)),
+      do: {:ok, %{uuid: uuid, display_name: name}},
+      else: {:error, :invalid_acting_user}
+  end
+
+  defp acting_user_from_database(uuid, _name) do
     case repo().get(User, uuid) do
       %User{} = user -> {:ok, %{uuid: uuid, display_name: User.display_name(user)}}
       nil -> {:error, :invalid_acting_user}
@@ -939,31 +936,46 @@ defmodule PhoenixKitComments do
     end
   end
 
-  # `signed` is what the server computed about who the comment is from:
-  # `%{attribution: _, acting_user: _}`. Neither is ever cast from `attrs`.
-  defp insert_comment_with_attachments(attrs, [], signed) do
+  # Skip the extra changeset when there are no files to lose. In particular,
+  # a NUL in metadata or a supplied name must fail before storage is touched.
+  defp precheck_uploads(_attrs, _acting_user, 0), do: :ok
+
+  defp precheck_uploads(attrs, acting_user, _count) do
+    changeset = create_changeset(attrs, acting_user, true)
+
+    cond do
+      changeset.valid? ->
+        :ok
+
+      Enum.any?(changeset.errors, fn {_, {_, opts}} -> opts[:validation] == :null_byte end) ->
+        {:error, :invalid_content}
+
+      true ->
+        {:error, :invalid_comment}
+    end
+  end
+
+  defp create_changeset(attrs, acting_user, has_media) do
+    # Both signatures come from the server and stay outside cast/3.
+    {attribution, attrs} = Map.pop(attrs, :attribution)
+    attrs = Map.delete(attrs, :acting_user)
+
     %Comment{}
     |> Comment.changeset(attrs,
-      has_media: false,
+      has_media: has_media,
       allow_empty: attrs[:allow_empty_content] == true
     )
     |> Comment.put_status(attrs[:status])
     |> apply_backdate(attrs)
-    |> Comment.put_attribution(signed.attribution)
-    |> Comment.put_acting_user(signed.acting_user)
-    |> repo().insert()
+    |> Comment.put_attribution(attribution)
+    |> Comment.put_acting_user(acting_user)
   end
 
-  defp insert_comment_with_attachments(attrs, file_uuids, signed) do
+  defp insert_comment_with_attachments(changeset, []), do: repo().insert(changeset)
+
+  defp insert_comment_with_attachments(changeset, file_uuids) do
     repo().transaction(fn ->
-      with {:ok, comment} <-
-             %Comment{}
-             |> Comment.changeset(attrs, has_media: true)
-             |> Comment.put_status(attrs[:status])
-             |> apply_backdate(attrs)
-             |> Comment.put_attribution(signed.attribution)
-             |> Comment.put_acting_user(signed.acting_user)
-             |> repo().insert(),
+      with {:ok, comment} <- repo().insert(changeset),
            :ok <- attach_files(comment.uuid, file_uuids) do
         repo().preload(comment, media: :file)
       else
@@ -1007,14 +1019,8 @@ defmodule PhoenixKitComments do
     end
   end
 
-  defp validate_file_uuid_format([]), do: :ok
-
-  defp validate_file_uuid_format(file_uuids) when is_list(file_uuids) do
-    if Enum.any?(file_uuids, &(not UUIDUtils.valid?(to_string(&1)))) do
-      {:error, :invalid_file_uuid}
-    else
-      :ok
-    end
+  defp validate_file_uuid_format(file_uuids) do
+    if Enum.all?(file_uuids, &uuid?/1), do: :ok, else: {:error, :invalid_file_uuid}
   end
 
   defp validate_has_body(attrs, file_count) do

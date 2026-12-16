@@ -17,11 +17,15 @@ All notable changes to PhoenixKitComments will be documented in this file.
 ### Changed
 
 - **Activity entries carry the acting person and impersonator.** `CommentsComponent` reads actor options through core's `PhoenixKitWeb.Actor.opts/1` (from `pk_scope` when it matches `current_user`, otherwise from `current_user`) and forwards them on create, edit and delete, so `comments.comment_created`, `_updated` and `_deleted` activity entries carry `acting_user_uuid` and `impersonated_by_uuid`.
+- **Gravatar pictures in a thread follow the viewer's `users` access.** A Gravatar URL carries a hash of the person's email, so, like core's person chips, a comment's avatar is a Gravatar only for a viewer with `users` access. Everyone else sees the person's uploaded picture or their initials. This applies to every comment avatar, not only an acting person's.
+- **`precheck_create/5` checks the whole comment when uploads are staged.** With `entry_count > 0` it builds the changeset `create_comment/4` would insert, so a U+0000 in metadata or in a given name (`{:error, :invalid_content}`) or any other changeset error (the new reason `{:error, :invalid_comment}`) is refused before a file is consumed, and the upload stays staged for the person to correct.
 - **The core floor is 3.12.0** (`>= 3.12.0 and < 4.0.0`).
 - Dependencies updated (`phoenix_kit` 3.12.0, `leaf` 0.16.0, `phoenix_live_view` 1.2.18, `phoenix` 1.8.19, `mdex` 0.15.2 and others in the lock).
 
 ### Fixed
 
+- A value in `:attachment_file_uuids` that is not a uuid string (a file struct, for one) is refused with `{:error, :invalid_file_uuid}`.
+- Avatar initials are drawn from the name the comment was posted under, so they stay the same after the person is renamed.
 - Cleared an ExDoc warning in `PhoenixKitComments.Migrations` referencing the hidden `ExpectedSchema` module.
 
 ## 0.9.0 - 2026-12-06

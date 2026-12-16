@@ -58,7 +58,8 @@ defmodule PhoenixKitComments.DataCase do
       Map.merge(
         %{
           email: "commenter-#{n}@example.com",
-          hashed_password: Bcrypt.hash_pwd_salt("ValidPassword123!"),
+          # Keep the lower cost local to test fixtures.
+          hashed_password: Bcrypt.hash_pwd_salt("ValidPassword123!", log_rounds: 4),
           confirmed_at: DateTime.utc_now() |> DateTime.truncate(:second),
           is_active: true
         },

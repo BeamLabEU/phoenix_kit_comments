@@ -21,7 +21,6 @@ defmodule PhoenixKitComments.Web.LeafMentionsTest do
   setup do
     PhoenixKit.Settings.update_boolean_setting_with_module("comments_enabled", true, "comments")
     PhoenixKit.Settings.update_boolean_setting_with_module("comments_rich_text", true, "comments")
-    Application.put_env(:phoenix_kit_comments, :leaf_notify, true)
 
     on_exit(fn ->
       Application.delete_env(:phoenix_kit_comments, :leaf_notify)

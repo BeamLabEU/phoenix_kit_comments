@@ -4,17 +4,13 @@ defmodule PhoenixKitComments.Embed do
 
   ## Why this exists
 
-  The comment composer's rich-text (Leaf) editor reports its content to the
-  **host LiveView** via a `{:leaf_changed, ...}` process message — a
-  `LiveComponent` has no `handle_info/2` of its own, so the message can only
-  land in the host. On submit, `CommentsComponent` reads its `new_comment`
-  assign (the form params don't carry Leaf's contenteditable). Without the
-  host forwarding `{:leaf_changed, ...}` back into the component via
-  `CommentsComponent.forward_leaf_event/2`, the editor's content never
-  reaches it and "Post comment" silently no-ops.
+  Leaf normally delivers changes directly to the comments component via
+  `notify`. If you disable it with `config :phoenix_kit_comments, :leaf_notify,
+  false`, Leaf sends `{:leaf_changed, ...}` to the host LiveView instead.
+  The form parameters do not contain the editor text. This hook forwards
+  those messages so the component has the latest draft on submit.
 
-  This is easy to forget (it's a process-message hop, invisible in the
-  component's own markup). `use PhoenixKitComments.Embed` wires it for you.
+  Hosts using direct delivery can keep the hook in place.
 
   ## Usage
 

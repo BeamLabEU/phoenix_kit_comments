@@ -426,6 +426,8 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
         socket.assigns[:host_pk_scope?] == true or is_map(assigns[:pk_scope])
       )
       |> then(&assign(&1, :pk_scope, render_scope(&1.assigns)))
+      # Match core's person chips. A Gravatar URL contains an email hash.
+      |> then(&assign(&1, :gravatar?, Scope.has_module_access?(&1.assigns.pk_scope, "users")))
       # Whether the viewer moderates THIS record (every comment here is on
       # it) — the moderation page's rule, not the Owner/Admin role. What
       # the viewer SEES; `do_delete_comment/2` re-checks for real.
@@ -558,6 +560,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     :can_post?,
     :composer_position,
     :viewer_moderates?,
+    :gravatar?,
     :acting_view,
     :leaf_editor?,
     :leaf_notify?,
@@ -637,8 +640,8 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
 
   defp handle({:write, "add_comment"}, params, socket) do
     # When Leaf is the editor, content lives in socket.assigns
-    # (kept fresh by forwarded `:leaf_changed` messages from the
-    # host LV). The form submit doesn't carry Leaf's contenteditable.
+    # (kept fresh by `:leaf_changed` messages). The form submit
+    # doesn't carry Leaf's contenteditable.
     # Falls back to params for the plain-textarea path.
     comment_text =
       params
@@ -2409,7 +2412,11 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
         <%!-- name truncates before the actions are squeezed out.           --%>
         <% acting_mode = acting_mode(@comment, @ctx[:acting_view]) %>
         <div class="flex items-center gap-2 text-sm min-w-0">
-          <.comment_avatar comment={@comment} person={acting_mode == :person} />
+          <.comment_avatar
+            comment={@comment}
+            person={acting_mode == :person}
+            gravatar={@ctx.gravatar?}
+          />
           <%!-- `data-acting-person` is there only when the header names the
                person who wrote for an organization ("person" or "both"). --%>
           <span
@@ -2642,7 +2649,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
             <%!-- Editor id encodes the comment uuid so morphdom remounts  --%>
             <%!-- a fresh Leaf when the user opens edit on a different     --%>
             <%!-- comment. Save reads from socket.assigns.editing_content   --%>
-            <%!-- (kept fresh via forwarded :leaf_changed events).         --%>
+            <%!-- (kept fresh via :leaf_changed events).                   --%>
             <%!-- An edit has no attachments: a pasted file is refused with a
                  message rather than written into the text. --%>
             <div
@@ -2824,10 +2831,17 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
   # exist; a deleted person leaves a name and no face.
   attr(:comment, :map, required: true)
   attr(:person, :boolean, default: false)
+  attr(:gravatar, :boolean, required: true)
 
   defp comment_avatar(%{person: true, comment: %{acting_user: %User{}}} = assigns) do
     ~H"""
-    <.user_avatar user={@comment.acting_user} size="xs" class="shrink-0" />
+    <.user_avatar
+      user={@comment.acting_user}
+      name={Comment.acting_person_name(@comment)}
+      gravatar={@gravatar}
+      size="xs"
+      class="shrink-0"
+    />
     """
   end
 
@@ -2847,7 +2861,13 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
 
   defp comment_avatar(%{comment: %{user: %User{} = _user}} = assigns) do
     ~H"""
-    <.user_avatar user={@comment.user} size="xs" class="shrink-0" />
+    <.user_avatar
+      user={@comment.user}
+      name={author_name(@comment)}
+      gravatar={@gravatar}
+      size="xs"
+      class="shrink-0"
+    />
     """
   end
 
@@ -3092,19 +3112,9 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     do: gettext("Upload error: %{reason}", reason: inspect(other))
 
   # ── Leaf editor integration ──────────────────────────────────
-  # Leaf (the optional rich-text editor) is a LiveComponent that
-  # sends `{:leaf_changed, %{editor_id, markdown, html}}` to
-  # `self()` — i.e. the parent LiveView process, NOT the
-  # CommentsComponent (which is itself a LiveComponent). Host LVs
-  # that embed CommentsComponent must catch those messages and
-  # call `forward_leaf_event/2` so the component can keep its
-  # draft / edit assigns in sync. Without forwarding, Leaf still
-  # works visually but the form has no content to submit.
-  #
-  # ## Host wiring
-  #
-  # `use PhoenixKitComments.Embed`, or the `forward_leaf_event/2` example
-  # below (`:pass` is not a valid `handle_info` return).
+  # Leaf normally sends changes directly through `notify`. If disabled,
+  # hosts forward them with `use PhoenixKitComments.Embed` or the handler
+  # below. The form parameters alone do not include the editor text.
   #
   # ## Editor ID namespace
   #
@@ -3548,11 +3558,6 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
             do: gettext("Drop files to attach"),
             else: gettext("Attachments are disabled")}
         </div>
-      <%!-- Comment editor. When the optional :leaf dep is present,    --%>
-      <%!-- render the rich-text Leaf editor; the host LV must forward --%>
-      <%!-- {:leaf_changed, ...} via forward_leaf_event/2 so the       --%>
-      <%!-- content syncs to socket.assigns.new_comment for submit.    --%>
-      <%!-- Without leaf, fall back to the original plain textarea.     --%>
       <%= if @ctx.leaf_editor? do %>
         <.live_component
           module={Leaf}

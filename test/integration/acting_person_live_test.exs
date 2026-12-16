@@ -234,6 +234,18 @@ defmodule PhoenixKitComments.Web.ActingPersonLiveTest do
       assert html =~ ~s(data-acting-person="both")
     end
 
+    test "only viewers with users access get email-derived avatars", ctx do
+      staff = fake_scope(user: user_fixture(), permissions: ["users"])
+
+      for query <- ["", "?acting=person", "?acting=both"] do
+        {_, html} = header_for(ctx, query)
+        refute html =~ "gravatar.com/avatar/"
+
+        {_, html} = header_for(ctx, query, staff)
+        assert html =~ "gravatar.com/avatar/"
+      end
+    end
+
     test "a function decides per viewer: the company's people see the person, staff both", ctx do
       assert {"Anna Tamm", _html} = header_for(ctx, "?acting=by_viewer")
 
@@ -256,7 +268,16 @@ defmodule PhoenixKitComments.Web.ActingPersonLiveTest do
 
     test "the frozen name is shown after the person is renamed or deleted", ctx do
       ctx.person |> Ecto.Changeset.change(first_name: "Hanna") |> Repo.update!()
-      assert {"Anna Tamm", _html} = header_for(ctx, "?acting=person")
+      assert {"Anna Tamm", html} = header_for(ctx, "?acting=person")
+
+      initials =
+        html
+        |> LazyHTML.from_fragment()
+        |> LazyHTML.query("#pk-comment-#{ctx.comment.uuid} .avatar")
+        |> LazyHTML.text()
+        |> String.trim()
+
+      assert initials == "AT"
 
       Repo.delete!(Repo.get!(User, ctx.person.uuid))
       assert {"Anna Tamm", _html} = header_for(ctx, "?acting=person")

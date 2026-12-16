@@ -20,7 +20,8 @@ Resource-agnostic, polymorphic commenting module for [PhoenixKit](https://github
 
 ## Installation
 
-Add `phoenix_kit_comments` to your dependencies in `mix.exs`:
+Version 0.10 requires PhoenixKit `>= 3.12.0 and < 4.0.0`. Add
+`phoenix_kit_comments` to your dependencies in `mix.exs`.
 
 ```elixir
 def deps do
@@ -30,17 +31,26 @@ def deps do
 end
 ```
 
-Then fetch dependencies and create the tables:
+Fetch dependencies and create the tables.
 
 ```bash
 mix deps.get
 mix phoenix_kit.update
 ```
 
-`mix phoenix_kit.update` applies core's migrations, then this module's own chain
-(`PhoenixKitComments.Migrations`), generating a wrapper migration in your repo's
-migrations directory; commit that file. (Core 3.x no longer creates the comments
-tables itself; this module's chain does.)
+**Upgrading from 0.9 or earlier** — update any older version requirements in
+`mix.exs`, then run the following in the host app.
+
+```bash
+mix deps.update phoenix_kit leaf phoenix_kit_comments
+mix phoenix_kit.update
+```
+
+`mix phoenix_kit.update` runs core's migrations and generates a wrapper for
+`PhoenixKitComments.Migrations`. Commit that migration and apply it in each
+environment before serving requests with 0.10. Migration V2 adds the nullable
+`acting_user_uuid` and `acting_display_name` columns. Existing comments keep
+their original attribution.
 
 PhoenixKit auto-discovers the module at startup — no router or config entry needed.
 
@@ -50,8 +60,7 @@ PhoenixKit auto-discovers the module at startup — no router or config entry ne
 2. Run `mix deps.get` and `mix phoenix_kit.update`
 3. Enable the module on the admin Modules page (the `comments_enabled` setting)
 4. Embed the `CommentsComponent` in your LiveViews
-5. With rich text on (the default), forward the editor's messages — see
-   [Embedding the composer](#embedding-the-composer-required-for-rich-text)
+5. For rich text (the default), [register Leaf's JavaScript hooks](#javascript-wiring)
 
 ## Usage
 
@@ -87,8 +96,10 @@ Both are on every `%Comment{}` you are handed (`get_comment/1`,
 `_deleted` activity entries carry `acting_user_uuid` (and `impersonated_by_uuid`
 when you pass `pk_scope`), so core's Activity page names the person too.
 
-The component reads the person at submit: from `pk_scope` when you pass it,
-otherwise from `current_user`. Nothing a client sends can set it.
+The component reads the person at submit from `pk_scope` when it belongs to
+`current_user`, otherwise from `current_user`. Only server code can set the
+person. Comment avatars use the saved name for initials. As with mentions,
+only viewers with `users` access receive Gravatar URLs containing email hashes.
 
 What a reader sees is yours to decide, with `acting_person`:
 
@@ -168,7 +179,9 @@ Handler modules can implement:
 - `on_comment_liked/3`, `on_comment_unliked/3`, `on_comment_disliked/3`,
   `on_comment_undisliked/3` — called when a reaction actually changes, never on
   an "already reacted" no-op
-- `resolve_comment_resources/1` — returns `%{uuid => %{title: ..., path: ...}}` for admin display
+- `resolve_comment_resources/1` — returns `%{uuid => %{title: ..., path: ...}}` for
+  admin display, with optional `:full_title`, `:thumb_url` and `:thumb_style`.
+  Return the raw path so the renderer can apply the PhoenixKit prefix once.
 - `moderatable_resources/2` — `(resource_type, scope)` → `:all` or the resource
   uuids whose comments a holder of the base `comments` key may moderate.
   Without it, comments on the type are invisible to them (fail closed)
@@ -322,12 +335,15 @@ No setup: the module declares `css_sources/0`, and core's
 `mix phoenix_kit.install`) writes the Tailwind `@source` for its templates into
 `assets/css/_phoenix_kit_sources.css`.
 
-### Embedding the composer (required for rich text)
+### Embedding the composer
 
-The comment composer's rich-text editor lives in a separate LiveComponent, and
-its `{:leaf_changed, _}` messages arrive at the HOST LiveView. Without
-forwarding them the composer looks fine and "Post comment" silently posts
-nothing.
+The Leaf version supplied by PhoenixKit 3.12 sends edits and mention
+requests directly to the comments component via `notify`. Existing
+`use PhoenixKitComments.Embed` declarations can stay in place.
+
+If you set `config :phoenix_kit_comments, :leaf_notify, false`, the host
+LiveView must forward editor changes so the composer can submit the draft.
+Add the following hook in each host LiveView that embeds comments.
 
 ```elixir
 defmodule MyAppWeb.OrderLive do
@@ -339,35 +355,14 @@ end
 `Embed` uses a lifecycle hook rather than injecting a `handle_info/2` clause,
 so it composes with a host that already has its own.
 
-⚠️ **If you write your own `handle_info/2`, give it a catch-all.** The
-component also sends `{:comments_updated, _}` to the host on create, edit,
-and delete. LiveView only tolerates unmatched messages when a view exports NO
-`handle_info/2` — the moment you define one clause, an unmatched message
-raises `FunctionClauseError` and kills the LiveView.
+The component also sends `{:comments_updated, _}` to its host after a create,
+edit or delete. If your LiveView defines `handle_info/2`, handle this message
+alongside its other clauses. Put any catch-all last.
 
 ```elixir
 def handle_info({:comments_updated, _payload}, socket), do: {:noreply, socket}
 def handle_info(_msg, socket), do: {:noreply, socket}
 ```
-
-## Resource handler callbacks
-
-Implement `PhoenixKitComments.ResourceHandler` to hook into comments on your
-records. Every callback is optional:
-
-| Callback | Fires when |
-|---|---|
-| `resolve_comment_resources/1` | the admin list needs titles + links for your records |
-| `on_comment_created/3` | a comment lands on one of your records |
-| `on_comment_published/3` | first publication after creation through approval, restore, or a server-side status update |
-| `on_comment_deleted/3` | a comment is soft-deleted |
-| `on_comment_liked/3` · `on_comment_unliked/3` | reaction added / removed |
-| `on_comment_disliked/3` · `on_comment_undisliked/3` | reaction added / removed |
-| `moderatable_resources/2` | the moderation page asks which of your records a base-key holder may moderate (`:all` or uuids) |
-
-`resolve_comment_resources/1` returns `%{uuid => %{title:, path:}}` and may add
-`:full_title` and `:thumb_url`. **`path` is RAW** — the renderer applies the
-PhoenixKit url prefix once, so a pre-prefixed path is doubled.
 
 ## JavaScript wiring
 

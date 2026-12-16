@@ -544,6 +544,29 @@ defmodule PhoenixKitComments.ComponentHardeningTest do
       :ok
     end
 
+    test "invalid metadata leaves a completed upload staged for correction",
+         %{conn: conn, scope: scope, r: r} do
+      {:ok, view, _html} = mount_host(conn, scope, r)
+      open_composer(view)
+
+      input =
+        file_input(view, "form[phx-submit='add_comment']", :attachment, [
+          %{name: "notes.txt", content: "notes", type: "text/plain"}
+        ])
+
+      render_upload(input, "notes.txt")
+
+      html =
+        view
+        |> element("form[phx-submit='add_comment']")
+        |> render_submit(%{"comment" => "notes", "metadata" => %{"label" => "a\0b"}})
+
+      assert html =~ "The text contains a character that can&#39;t be saved."
+      assert html =~ "notes.txt"
+      assert has_element?(view, "button[phx-click='cancel_upload']")
+      assert PhoenixKitComments.list_comments("test_resource", r) == []
+    end
+
     # LiveView keeps a refused entry (wrong type, too large) staged — never
     # `done?` — until it is removed, so Post waited for it for ever.
     test "a refused file makes Post say so instead of waiting for ever",

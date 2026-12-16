@@ -146,13 +146,50 @@ defmodule PhoenixKitComments.Integration.ActingPersonTest do
                  %{content: "hello", acting_user: missing}
                )
 
-      # With a name given no row is read: the foreign key answers, as an
-      # error and not a raise.
-      assert {:error, %Ecto.Changeset{} = changeset} =
+      assert {:error, :invalid_acting_user} =
                create(ctx, %{acting_user: %{uuid: missing, display_name: "Ghost"}})
 
-      assert Keyword.has_key?(changeset.errors, :acting_user_uuid)
       assert PhoenixKitComments.list_comments(@type_name, ctx.resource_uuid) == []
+      refute_received {:created, _, _}
+    end
+
+    test "a supplied name cannot bypass the acting user check before consuming uploads", ctx do
+      PhoenixKit.Settings.update_boolean_setting_with_module(
+        "comments_attachments_enabled",
+        true,
+        "comments"
+      )
+
+      check = fn uuid, name ->
+        PhoenixKitComments.precheck_create(
+          @type_name,
+          ctx.resource_uuid,
+          ctx.organization.uuid,
+          %{acting_user: %{uuid: uuid, display_name: name}},
+          1
+        )
+      end
+
+      assert :ok = check.(ctx.person.uuid, "A. Tamm")
+      assert {:error, :invalid_acting_user} = check.(Ecto.UUID.generate(), "Ghost")
+      assert {:error, :invalid_content} = check.(ctx.person.uuid, "An\0na")
+    end
+
+    test "the foreign key still handles a person disappearing before insert", ctx do
+      changeset =
+        %Comment{}
+        |> Comment.changeset(%{
+          resource_type: @type_name,
+          resource_uuid: ctx.resource_uuid,
+          user_uuid: ctx.organization.uuid,
+          content: "hello"
+        })
+        |> Comment.put_acting_user(%{uuid: ctx.person.uuid, display_name: "Anna"})
+
+      Repo.delete!(ctx.person)
+      assert {:error, changeset} = Repo.insert(changeset)
+      assert {_, opts} = changeset.errors[:acting_user_uuid]
+      assert opts[:constraint] == :foreign
     end
 
     test "a NUL in a given name is an error, not a raise", ctx do
