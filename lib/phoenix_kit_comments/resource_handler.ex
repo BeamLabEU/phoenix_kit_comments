@@ -56,6 +56,11 @@ defmodule PhoenixKitComments.ResourceHandler do
   comment row carries its *author*, not the person reacting — `:liker_uuid`
   is the only place that appears.
 
+  A comment written by a person acting for an organization has the
+  organization's account in `user_uuid` and the person in `acting_user_uuid`,
+  with their name as it read then in `acting_display_name` (both `nil`
+  otherwise): a "new comment" email can name the person.
+
   ## Paths are RAW
 
   `resolve_comment_resources/1` returns `path` WITHOUT the PhoenixKit url

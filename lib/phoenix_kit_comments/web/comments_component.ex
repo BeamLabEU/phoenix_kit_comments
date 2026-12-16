@@ -67,6 +67,13 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     what edit/delete rights are decided against, including at event time.
     Without it the component builds the viewer's scope from the database
     (once per update for rendering, and afresh for every write).
+  - `acting_person` - What the header shows for a comment a person wrote
+    while acting for an organization (see "The person behind an
+    organization" below): `:organization` (default) the organization's name,
+    as before; `:person` the person's name and face; `:both`
+    "Organization · via Person". Or a function `(comment, scope -> mode)`,
+    asked per comment with the viewer's scope (`pk_scope`, or the one built
+    here; `nil` for an anonymous viewer), for a thread different sides read.
   - `mentions_on` - Offer the @/# mention typeahead (default: whether
     core's `PhoenixKit.Mentions` is available and on). On the plain textarea
     through core's `MentionInput` hook; in the rich (Leaf) editor through
@@ -132,6 +139,31 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
           <input type="color" name="metadata[box_color]" value="#ff5555" />
         </:form_extras>
 
+  ## The person behind an organization
+
+  In a session where a person acts for a managed organization, `current_user`
+  is the organization's account and the person is
+  `Scope.acting_user_uuid(scope)`. A comment written there keeps the
+  organization as its author (`user_uuid`, `author_display_name`) and also
+  records the person: `acting_user_uuid` and their name as it read then,
+  `acting_display_name`. The person is read at submit from `pk_scope` when
+  the host passes one for the same account, otherwise from `current_user`'s
+  `acting_user_uuid`. The activity entries of a create, an edit and a delete
+  made here carry the person too (and `impersonated_by_uuid` from a host
+  `pk_scope`), as core's `PhoenixKitWeb.Actor.opts/1` gives them.
+
+  `acting_person` decides what a reader sees:
+
+      acting_person={fn _comment, scope ->
+        if MyApp.staff?(scope), do: :both, else: :person
+      end}
+
+  A function that raises, or answers anything but the three modes, shows the
+  organization. A comment with no recorded person (every comment from before
+  0.10.0, and one written in a person's own session) and a comment posted as
+  a project always show as they did. Who may edit or delete is unchanged:
+  the organization's account, so any of its people.
+
   ## Parent Notifications
 
   After create/edit/delete, sends to the parent LiveView:
@@ -163,7 +195,9 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
   alias PhoenixKit.Users.Auth.Scope
   alias PhoenixKit.Users.Auth.User
   alias PhoenixKit.Utils.Routes
+  alias PhoenixKitComments.Comment
   alias PhoenixKitComments.Web.Markdown
+  alias PhoenixKitWeb.Actor
   alias PhoenixKitWeb.Components.Core.AudioRecorder
   alias PhoenixKitWeb.Components.Core.UserInfo
 
@@ -340,6 +374,9 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
       # database — doing it inside the comment loop would be one query per
       # comment on every page.
       |> assign_new(:pk_scope, fn -> nil end)
+      # What the header shows for a comment written for an organization;
+      # see the moduledoc. The default is what every thread showed before.
+      |> assign_new(:acting_person, fn -> :organization end)
       # Header presentation. `show_title` renders the
       # "{title} ({count})" line; `collapsible` turns that line into a
       # disclosure toggle for the whole body; `initial_collapsed` is the
@@ -403,6 +440,9 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
           )
         )
       )
+      # `acting_person` with what a function needs to answer: the viewer's
+      # scope. One value, so a comment reads it from the thread context.
+      |> then(&assign(&1, :acting_view, acting_view(&1.assigns)))
       |> assign(:giphy_enabled?, PhoenixKitComments.giphy_enabled?())
       |> assign(:attachments_enabled?, PhoenixKitComments.attachments_enabled?())
       |> assign(:max_length, PhoenixKitComments.get_max_length())
@@ -518,6 +558,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     :can_post?,
     :composer_position,
     :viewer_moderates?,
+    :acting_view,
     :leaf_editor?,
     :leaf_notify?,
     :editor_mode,
@@ -1044,6 +1085,33 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     end
   end
 
+  # Who is acting, for a write and its activity entry: core's
+  # `Actor.opts/1` keys — `actor_uuid` (the account, an organization's in an
+  # acting session), `acting_user_uuid` (the person behind it) and
+  # `impersonated_by_uuid` (who signed in as them).
+  #
+  # Read from the host's scope when it passed one FOR THIS ACCOUNT: that is
+  # the scope the write is authorised against, and the only place the
+  # impersonator is known. A scope for another account says nothing about
+  # who is typing here, and a host that passes none leaves the person on
+  # `current_user` (core sets `acting_user_uuid` on the session's user).
+  defp actor_opts(socket) do
+    assigns = socket.assigns
+
+    case {assigns[:current_user], assigns[:host_pk_scope?] && assigns[:pk_scope]} do
+      {%{uuid: uuid} = user, %Scope{} = scope} ->
+        if Scope.user_uuid(scope) == uuid,
+          do: Actor.opts(scope),
+          else: Actor.opts(%{phoenix_kit_current_user: user})
+
+      {%{uuid: _uuid} = user, _no_scope} ->
+        Actor.opts(%{phoenix_kit_current_user: user})
+
+      _ ->
+        []
+    end
+  end
+
   # Finds the first decoration entry that matches a comment. Scans
   # `comment_decorations` in iteration order; returns a map with
   # `:label, :on_save, :metadata_key, :metadata_value` or `nil`.
@@ -1354,11 +1422,17 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
         gif -> Map.put(metadata_params, "giphy", gif)
       end
 
+    actor = actor_opts(socket)
+
     base_attrs = %{
       content: comment_text,
       parent_uuid: socket.assigns.reply_to,
       metadata: metadata,
-      attribution: resolve_attribution(socket, params)
+      attribution: resolve_attribution(socket, params),
+      # The person writing for an organization's account, and who signed in
+      # as them: server-read, like the attribution (`actor_opts/1`).
+      acting_user: actor[:acting_user_uuid],
+      impersonated_by_uuid: actor[:impersonated_by_uuid]
     }
 
     entries = socket.assigns.uploads.attachment.entries
@@ -1460,6 +1534,8 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     do: too_long_message(PhoenixKitComments.get_max_length())
 
   defp create_error_message(:invalid_user_uuid), do: gettext("Invalid user")
+  # The person behind an acting session no longer exists.
+  defp create_error_message(:invalid_acting_user), do: gettext("Invalid user")
   defp create_error_message(:invalid_file_uuid), do: gettext("Invalid file attachment")
 
   # A parent that is malformed, gone, or a comment on another resource.
@@ -1560,7 +1636,10 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     # with nobody attached — which is every edit made from an embedded
     # thread, i.e. the path ordinary users take. The admin page has always
     # threaded it; this one did not.
-    opts = [actor_uuid: actor_uuid(socket)]
+    #
+    # `actor_opts/1` also names the person behind an organization's session:
+    # the one editing now. The comment keeps the person who wrote it.
+    opts = actor_opts(socket)
 
     case PhoenixKitComments.update_comment(comment, %{content: content}, opts) do
       {:ok, updated} ->
@@ -1614,7 +1693,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     # Same reason as `do_update_comment/4`: the deletion is logged either
     # way, but an audit row without an actor cannot answer the one question
     # asked of it.
-    case PhoenixKitComments.delete_comment(comment, actor_uuid: actor_uuid(socket)) do
+    case PhoenixKitComments.delete_comment(comment, actor_opts(socket)) do
       {:ok, _} ->
         send(
           self(),
@@ -2328,14 +2407,17 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
         <%!-- name and the time, and the actions at the right — quiet until --%>
         <%!-- the row is hovered or focused, always shown on touch. The     --%>
         <%!-- name truncates before the actions are squeezed out.           --%>
+        <% acting_mode = acting_mode(@comment, @ctx[:acting_view]) %>
         <div class="flex items-center gap-2 text-sm min-w-0">
-          <.comment_avatar comment={@comment} />
-          <span class="font-medium truncate min-w-0">
-            <%= if @comment.user do %>
-              {author_name(@comment)}
-            <% else %>
-              {gettext("Unknown")}
-            <% end %>
+          <.comment_avatar comment={@comment} person={acting_mode == :person} />
+          <%!-- `data-acting-person` is there only when the header names the
+               person who wrote for an organization ("person" or "both"). --%>
+          <span
+            class="font-medium truncate min-w-0"
+            data-comment-author
+            data-acting-person={acting_mode != :organization && to_string(acting_mode)}
+          >
+            {header_name(@comment, acting_mode)}
           </span>
           <%!-- Kept current in the browser ("now", "1 min ago", … in the
                page's language): a stuck "0s ago" read as broken (the boss,
@@ -2736,7 +2818,24 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
   # comment has a frozen `author_display_name` too (the name it was signed
   # with), which once gave every person the project's buildings (the boss,
   # 2026-11-02): the name is not the test, the mode is.
+  #
+  # `person`: the header names the person who wrote for an organization
+  # (`acting_person: :person`), so the face is theirs — when they still
+  # exist; a deleted person leaves a name and no face.
   attr(:comment, :map, required: true)
+  attr(:person, :boolean, default: false)
+
+  defp comment_avatar(%{person: true, comment: %{acting_user: %User{}}} = assigns) do
+    ~H"""
+    <.user_avatar user={@comment.acting_user} size="xs" class="shrink-0" />
+    """
+  end
+
+  defp comment_avatar(%{person: true} = assigns) do
+    ~H"""
+    <.icon name="hero-user-circle" class="w-6 h-6 text-base-content/40 shrink-0" />
+    """
+  end
 
   defp comment_avatar(%{comment: %{attribution_mode: "project"}} = assigns) do
     ~H"""
@@ -3967,6 +4066,66 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
   # Core's chain: name, then username, then the LOCAL PART of the email —
   # never the address itself.
   defp display_name(user), do: User.display_name(user)
+
+  # ── The person behind an organization's comment ──────────────────
+
+  @acting_modes [:organization, :person, :both]
+
+  # The `acting_person` attr as a comment reads it: a mode, or the host's
+  # function with the viewer's scope it is asked with.
+  defp acting_view(%{acting_person: fun} = assigns) when is_function(fun, 2),
+    do: {fun, assigns[:pk_scope]}
+
+  defp acting_view(%{acting_person: mode}) when mode in @acting_modes, do: mode
+  defp acting_view(_assigns), do: :organization
+
+  # What this comment's header shows. Only a comment with a recorded person
+  # has a choice. One posted as a project has none either: the project's
+  # name is there so a reader does not see who wrote.
+  defp acting_mode(%{attribution_mode: "project"}, _view), do: :organization
+
+  defp acting_mode(comment, view) do
+    if Comment.acting_person_name(comment),
+      do: chosen_acting_mode(comment, view),
+      else: :organization
+  end
+
+  defp chosen_acting_mode(_comment, mode) when mode in @acting_modes, do: mode
+
+  # The host's function runs inside the render: a raise or an exit there
+  # would take the page down with the thread. Anything that is not a mode
+  # shows the organization — the least a reader can be shown.
+  defp chosen_acting_mode(comment, {fun, scope}) when is_function(fun, 2) do
+    case fun.(comment, scope) do
+      mode when mode in @acting_modes -> mode
+      _ -> :organization
+    end
+  rescue
+    _ -> :organization
+  catch
+    _kind, _reason -> :organization
+  end
+
+  defp chosen_acting_mode(_comment, _view), do: :organization
+
+  # The header's name. "Unknown" for a comment whose account is gone, as
+  # before — except where the header names the person, who is still known.
+  defp header_name(comment, :person), do: Comment.acting_person_name(comment)
+
+  defp header_name(comment, :both),
+    do:
+      author_via_person(header_name(comment, :organization), Comment.acting_person_name(comment))
+
+  defp header_name(%{user: nil}, :organization), do: gettext("Unknown")
+  defp header_name(comment, :organization), do: author_name(comment)
+
+  # "Organization · via Person", in core's Activity page's words. One
+  # sentence, so a locale can order and inflect it. Public because the
+  # moderation page prints the same line.
+  @doc false
+  @spec author_via_person(String.t(), String.t()) :: String.t()
+  def author_via_person(organization, person),
+    do: gettext("%{organization} · via %{person}", organization: organization, person: person)
 
   defp leaf_available?, do: Code.ensure_loaded?(Leaf)
 

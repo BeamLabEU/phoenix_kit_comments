@@ -108,6 +108,7 @@ defmodule PhoenixKitComments do
   alias PhoenixKit.ResourceLinks
   alias PhoenixKit.Settings
   alias PhoenixKit.Users.Auth.Scope
+  alias PhoenixKit.Users.Auth.User
   alias PhoenixKit.Users.Permissions
   alias PhoenixKit.Users.RolePermission
   alias PhoenixKit.Utils.UUID, as: UUIDUtils
@@ -724,6 +725,17 @@ defmodule PhoenixKitComments do
     May include `:attribution` — `%{mode: "personal", label: name}` or
     `%{mode: "project", label: name, project_uuid: uuid}`, computed by
     the server (see `Comment.put_attribution/2`); never from a client.
+    May include `:acting_user` — the person who writes this comment while
+    acting for the organization account in `user_uuid`
+    (`Scope.acting_user_uuid(scope)`): their uuid, or
+    `%{uuid: uuid, display_name: name}` to give the name yourself. It is
+    stored as the comment's `acting_user_uuid`, with the person's display
+    name frozen next to it (`acting_display_name`), and written to the
+    activity entry. `nil`, or the uuid of `user_uuid` itself, records
+    nobody. A person that does not exist is `{:error, :invalid_acting_user}`.
+    May include `:impersonated_by_uuid` — who signed in as this session's
+    user (`Scope`'s `impersonated_by_uuid`). It goes to the activity entry
+    only; nothing is stored on the comment. Both are server-side only.
 
   ## Keys
 
@@ -792,7 +804,8 @@ defmodule PhoenixKitComments do
   `:invalid_parent` (not a comment on this resource),
   `:max_depth_exceeded`, `:invalid_content` (not a string, or a U+0000 in
   it), `:content_too_long`, `:attachments_disabled`, `:too_many_attachments`,
-  `:empty_comment`).
+  `:empty_comment`, `:invalid_acting_user` (an `:acting_user` that is not an
+  existing person)).
   """
   @spec precheck_create(String.t(), term(), term(), map(), non_neg_integer()) ::
           :ok | {:error, atom()}
@@ -810,7 +823,10 @@ defmodule PhoenixKitComments do
           normalize_create_attrs(attrs)
         )
 
-      run_cheap_validators(prepared, entry_count)
+      with :ok <- run_cheap_validators(prepared, entry_count),
+           {:ok, _acting_user} <- resolve_acting_user(prepared) do
+        :ok
+      end
     else
       {:error, :invalid_user_uuid}
     end
@@ -827,15 +843,81 @@ defmodule PhoenixKitComments do
     # it must arrive as a computed argument rather than as a castable field
     # a client could set.
     {attribution, attrs} = Map.pop(attrs, :attribution)
+    # Logged, never stored: who signed in as this session's user.
+    {impersonated_by, attrs} = Map.pop(attrs, :impersonated_by_uuid)
     file_uuids = List.wrap(file_uuids)
     attrs = prepare_create_attrs(resource_type, resource_uuid, user_uuid, attrs)
 
     with :ok <- run_cheap_validators(attrs, length(file_uuids)),
          :ok <- validate_file_uuid_format(file_uuids),
-         {:ok, comment} <- insert_comment_with_attachments(attrs, file_uuids, attribution) do
+         {:ok, acting_user} <- resolve_acting_user(attrs),
+         signed = %{attribution: attribution, acting_user: acting_user},
+         {:ok, comment} <- insert_comment_with_attachments(attrs, file_uuids, signed) do
       notify_resource_handler(:on_comment_created, resource_type, resource_uuid, comment)
       broadcast_change(resource_type, resource_uuid, :created)
-      Activity.log_comment({:ok, comment}, "comments.comment_created", actor_uuid: user_uuid)
+
+      Activity.log_comment(
+        {:ok, comment},
+        "comments.comment_created",
+        created_log_opts(comment, user_uuid, impersonated_by)
+      )
+    end
+  end
+
+  # The actor keys of core's `PhoenixKitWeb.Actor.opts/1`, from what the
+  # comment was written with: the account, the person acting for it (as
+  # stored on the row) and whoever signed in as them. Core's activity log
+  # keeps the last two in the entry's metadata, where its Activity page reads
+  # "Organization · via Person" from.
+  defp created_log_opts(comment, user_uuid, impersonated_by) do
+    [actor_uuid: user_uuid]
+    |> put_present_opt(:acting_user_uuid, comment.acting_user_uuid)
+    |> put_present_opt(
+      :impersonated_by_uuid,
+      if(UUIDUtils.valid?(impersonated_by), do: impersonated_by)
+    )
+  end
+
+  defp put_present_opt(opts, _key, nil), do: opts
+  defp put_present_opt(opts, key, value), do: opts ++ [{key, value}]
+
+  # `:acting_user` — the person writing for the organization account in
+  # `:user_uuid`. Answers `{:ok, nil}` (nobody to record) or
+  # `{:ok, %{uuid: uuid, display_name: name}}` with the name to freeze.
+  #
+  # The name is read here, not taken from the caller's session: the session
+  # only knows the person's uuid. A caller that already has the name (an
+  # import of old comments) gives it and no row is read; the foreign key
+  # then answers for a person that does not exist.
+  defp resolve_acting_user(%{acting_user: acting} = attrs) when not is_nil(acting) do
+    {uuid, name} =
+      case acting do
+        %{uuid: uuid} -> {uuid, Map.get(acting, :display_name)}
+        uuid -> {uuid, nil}
+      end
+
+    cond do
+      not (is_binary(uuid) and UUIDUtils.valid?(uuid)) ->
+        {:error, :invalid_acting_user}
+
+      # An account acting for itself is nobody else: "Company · via Company".
+      normalize_uuid(uuid) == normalize_uuid(attrs[:user_uuid]) ->
+        {:ok, nil}
+
+      is_binary(name) and String.trim(name) != "" ->
+        {:ok, %{uuid: uuid, display_name: String.trim(name)}}
+
+      true ->
+        acting_user_from_database(uuid)
+    end
+  end
+
+  defp resolve_acting_user(_attrs), do: {:ok, nil}
+
+  defp acting_user_from_database(uuid) do
+    case repo().get(User, uuid) do
+      %User{} = user -> {:ok, %{uuid: uuid, display_name: User.display_name(user)}}
+      nil -> {:error, :invalid_acting_user}
     end
   end
 
@@ -857,7 +939,9 @@ defmodule PhoenixKitComments do
     end
   end
 
-  defp insert_comment_with_attachments(attrs, [], attribution) do
+  # `signed` is what the server computed about who the comment is from:
+  # `%{attribution: _, acting_user: _}`. Neither is ever cast from `attrs`.
+  defp insert_comment_with_attachments(attrs, [], signed) do
     %Comment{}
     |> Comment.changeset(attrs,
       has_media: false,
@@ -865,18 +949,20 @@ defmodule PhoenixKitComments do
     )
     |> Comment.put_status(attrs[:status])
     |> apply_backdate(attrs)
-    |> Comment.put_attribution(attribution)
+    |> Comment.put_attribution(signed.attribution)
+    |> Comment.put_acting_user(signed.acting_user)
     |> repo().insert()
   end
 
-  defp insert_comment_with_attachments(attrs, file_uuids, attribution) do
+  defp insert_comment_with_attachments(attrs, file_uuids, signed) do
     repo().transaction(fn ->
       with {:ok, comment} <-
              %Comment{}
              |> Comment.changeset(attrs, has_media: true)
              |> Comment.put_status(attrs[:status])
              |> apply_backdate(attrs)
-             |> Comment.put_attribution(attribution)
+             |> Comment.put_attribution(signed.attribution)
+             |> Comment.put_acting_user(signed.acting_user)
              |> repo().insert(),
            :ok <- attach_files(comment.uuid, file_uuids) do
         repo().preload(comment, media: :file)
@@ -1150,7 +1236,9 @@ defmodule PhoenixKitComments do
         # The uuid settles two comments of the same instant, so turning the
         # list round (the component's `:order`) never swaps them.
         order_by: [asc: c.inserted_at, asc: c.uuid],
-        preload: [:user, media: :file]
+        # `:acting_user` is the person behind an organization's comment (for
+        # their face); a thread with no such comment runs no query for it.
+        preload: [:user, :acting_user, media: :file]
       )
       |> repo().all()
 

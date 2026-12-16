@@ -28,6 +28,12 @@ defmodule PhoenixKitComments.Comment do
   - `like_count` - Denormalized like counter
   - `dislike_count` - Denormalized dislike counter
   - `metadata` - Arbitrary JSONB data (giphy reactions, custom flags, rich embeds, etc.)
+  - `acting_user_uuid` - The person who wrote the comment while acting for
+    the organization account in `user_uuid`; `nil` for a comment written in a
+    person's own session, and for every comment from before the column
+    existed. Set to `nil` when that person is deleted.
+  - `acting_display_name` - That person's name as it read when they wrote. It
+    stays when the person is renamed or deleted.
 
   ## Media
 
@@ -59,7 +65,10 @@ defmodule PhoenixKitComments.Comment do
           attribution_mode: String.t() | nil,
           attributed_project_uuid: Ecto.UUID.t() | nil,
           attributed_label: String.t() | nil,
+          acting_user_uuid: UUIDv7.t() | nil,
+          acting_display_name: String.t() | nil,
           user: PhoenixKit.Users.Auth.User.t() | Ecto.Association.NotLoaded.t() | nil,
+          acting_user: PhoenixKit.Users.Auth.User.t() | Ecto.Association.NotLoaded.t() | nil,
           parent: t() | Ecto.Association.NotLoaded.t() | nil,
           children: [t()] | Ecto.Association.NotLoaded.t(),
           media: [PhoenixKitComments.CommentMedia.t()] | Ecto.Association.NotLoaded.t(),
@@ -87,8 +96,21 @@ defmodule PhoenixKitComments.Comment do
     field(:attributed_project_uuid, Ecto.UUID)
     field(:attributed_label, :string)
 
+    # ── The person behind an acting session, frozen at write ────────
+    # In a session where a person acts for an organization, `user_uuid` is
+    # the organization's account and this is the person. Outside `cast/3`
+    # for the same reason as attribution: a client that could set it could
+    # put anyone's name under a comment. Applied by `put_acting_user/2`.
+    field(:acting_display_name, :string)
+
     belongs_to(:user, PhoenixKit.Users.Auth.User,
       foreign_key: :user_uuid,
+      references: :uuid,
+      type: UUIDv7
+    )
+
+    belongs_to(:acting_user, PhoenixKit.Users.Auth.User,
+      foreign_key: :acting_user_uuid,
       references: :uuid,
       type: UUIDv7
     )
@@ -149,6 +171,47 @@ defmodule PhoenixKitComments.Comment do
   end
 
   def put_attribution(changeset, _), do: changeset
+
+  @doc """
+  Records the person who wrote this comment while acting for the
+  organization account in `user_uuid`, and the name they wrote under.
+  Server-set only — never from `attrs`.
+
+  Takes `%{uuid: person_uuid, display_name: name}`; anything else leaves the
+  changeset as it is. `user_uuid` is not touched: the comment still belongs
+  to the organization's account, so who may edit or delete it, the resource
+  handler's callbacks and every count work as they did.
+  """
+  @spec put_acting_user(Ecto.Changeset.t(), map() | nil) :: Ecto.Changeset.t()
+  def put_acting_user(changeset, %{uuid: uuid, display_name: name})
+      when is_binary(uuid) and is_binary(name) do
+    # Cast, like the project uuid above: `put_change/3` does not cast, and a
+    # malformed uuid raised `Ecto.ChangeError` out of the insert.
+    case Ecto.UUID.cast(uuid) do
+      {:ok, uuid} ->
+        changeset
+        |> put_change(:acting_user_uuid, uuid)
+        |> put_change(:acting_display_name, name)
+        |> validate_no_null_bytes()
+        |> foreign_key_constraint(:acting_user_uuid, name: :fk_comments_acting_user_uuid)
+
+      :error ->
+        add_error(changeset, :acting_user_uuid, "is invalid", validation: :cast)
+    end
+  end
+
+  def put_acting_user(changeset, _), do: changeset
+
+  @doc """
+  The name of the person who wrote `comment` for an organization, or `nil`
+  when it was written in a person's own session (and for every comment from
+  before the person was recorded). The name is the one frozen on the row.
+  """
+  @spec acting_person_name(t() | map()) :: String.t() | nil
+  def acting_person_name(%{acting_display_name: name}) when is_binary(name) and name != "",
+    do: name
+
+  def acting_person_name(_comment), do: nil
 
   @doc """
   Changeset for creating a comment.

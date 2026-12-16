@@ -593,6 +593,23 @@ defmodule PhoenixKitComments.Web.Index do
 
   defp author_label(comment, false), do: CommentsComponent.author_name(comment)
 
+  # The author as the page prints it, with the person who wrote for an
+  # organization's account behind it ("Company · via Anna"). A moderator
+  # sees the person whatever the thread shows its readers, and on a comment
+  # posted as a project too: this page is where "who wrote this" is answered.
+  # The person's name is the one frozen on the comment; no email.
+  defp author_line(comment, show_emails) do
+    author =
+      if comment.user,
+        do: author_label(comment, show_emails),
+        else: gettext("Deleted user")
+
+    case Comment.acting_person_name(comment) do
+      nil -> author
+      person -> CommentsComponent.author_via_person(author, person)
+    end
+  end
+
   defp resource_info(resource_context, comment) do
     Map.get(resource_context, {comment.resource_type, comment.resource_uuid})
   end

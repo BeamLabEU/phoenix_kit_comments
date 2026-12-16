@@ -22,7 +22,7 @@ defmodule PhoenixKitComments.ExpectedSchema do
   @schema_token "__SCHEMA__"
   @name_marker_exempt "__PK_NAME_EXEMPT__"
   @name_marker_always "__PK_NAME_ALWAYS__"
-  @chain_hash "38e26626f9af6e2edacd6422197dd9c048c5ba0e16dcf50c41f434982f7efc29"
+  @chain_hash "417a2bb32649421873523d1d720f4461c8ebbee3abe8b383fb5ffd69587f3d25"
 
   def objects(prefix) do
     prefix = normalize_prefix!(prefix)
@@ -104,9 +104,9 @@ defmodule PhoenixKitComments.ExpectedSchema do
         create: "CREATE TABLE IF NOT EXISTS __SCHEMA__.phoenix_kit_comment_media ()",
         since: 1,
         class: :table,
-        revisions: [{1, %{}}],
+        backfill: nil,
         presence: :required,
-        backfill: nil
+        revisions: [{1, %{}}]
       },
       %{
         id: "table:phoenix_kit_comments",
@@ -115,9 +115,9 @@ defmodule PhoenixKitComments.ExpectedSchema do
         create: "CREATE TABLE IF NOT EXISTS __SCHEMA__.phoenix_kit_comments ()",
         since: 1,
         class: :table,
-        revisions: [{1, %{}}],
+        backfill: nil,
         presence: :required,
-        backfill: nil
+        revisions: [{1, %{}}]
       },
       %{
         id: "table:phoenix_kit_comments_dislikes",
@@ -126,9 +126,9 @@ defmodule PhoenixKitComments.ExpectedSchema do
         create: "CREATE TABLE IF NOT EXISTS __SCHEMA__.phoenix_kit_comments_dislikes ()",
         since: 1,
         class: :table,
-        revisions: [{1, %{}}],
+        backfill: nil,
         presence: :required,
-        backfill: nil
+        revisions: [{1, %{}}]
       },
       %{
         id: "table:phoenix_kit_comments_likes",
@@ -137,9 +137,9 @@ defmodule PhoenixKitComments.ExpectedSchema do
         create: "CREATE TABLE IF NOT EXISTS __SCHEMA__.phoenix_kit_comments_likes ()",
         since: 1,
         class: :table,
-        revisions: [{1, %{}}],
+        backfill: nil,
         presence: :required,
-        backfill: nil
+        revisions: [{1, %{}}]
       },
       %{
         id: "column:phoenix_kit_comment_media.caption",
@@ -150,9 +150,9 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "ALTER TABLE __SCHEMA__.phoenix_kit_comment_media ADD COLUMN IF NOT EXISTS \"caption\" text",
         since: 1,
         class: :column,
-        revisions: [{1, %{default: nil, type: "text", pos: 5, not_null: false}}],
+        backfill: nil,
         presence: :required,
-        backfill: nil
+        revisions: [{1, %{default: nil, type: "text", pos: 5, not_null: false}}]
       },
       %{
         id: "column:phoenix_kit_comment_media.comment_uuid",
@@ -163,9 +163,9 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "ALTER TABLE __SCHEMA__.phoenix_kit_comment_media ADD COLUMN IF NOT EXISTS \"comment_uuid\" uuid",
         since: 1,
         class: :column,
-        revisions: [{1, %{default: nil, type: "uuid", pos: 2, not_null: true}}],
+        backfill: nil,
         presence: :required,
-        backfill: nil
+        revisions: [{1, %{default: nil, type: "uuid", pos: 2, not_null: true}}]
       },
       %{
         id: "column:phoenix_kit_comment_media.file_uuid",
@@ -176,9 +176,9 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "ALTER TABLE __SCHEMA__.phoenix_kit_comment_media ADD COLUMN IF NOT EXISTS \"file_uuid\" uuid",
         since: 1,
         class: :column,
-        revisions: [{1, %{default: nil, type: "uuid", pos: 3, not_null: true}}],
+        backfill: nil,
         presence: :required,
-        backfill: nil
+        revisions: [{1, %{default: nil, type: "uuid", pos: 3, not_null: true}}]
       },
       %{
         id: "column:phoenix_kit_comment_media.inserted_at",
@@ -189,11 +189,11 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "ALTER TABLE __SCHEMA__.phoenix_kit_comment_media ADD COLUMN IF NOT EXISTS \"inserted_at\" timestamp(0) without time zone",
         since: 1,
         class: :column,
+        backfill: nil,
+        presence: :required,
         revisions: [
           {1, %{default: nil, type: "timestamp(0) without time zone", pos: 6, not_null: true}}
-        ],
-        presence: :required,
-        backfill: nil
+        ]
       },
       %{
         id: "column:phoenix_kit_comment_media.position",
@@ -204,9 +204,9 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "ALTER TABLE __SCHEMA__.phoenix_kit_comment_media ADD COLUMN IF NOT EXISTS \"position\" integer",
         since: 1,
         class: :column,
-        revisions: [{1, %{default: nil, type: "integer", pos: 4, not_null: true}}],
+        backfill: nil,
         presence: :required,
-        backfill: nil
+        revisions: [{1, %{default: nil, type: "integer", pos: 4, not_null: true}}]
       },
       %{
         id: "column:phoenix_kit_comment_media.updated_at",
@@ -217,11 +217,11 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "ALTER TABLE __SCHEMA__.phoenix_kit_comment_media ADD COLUMN IF NOT EXISTS \"updated_at\" timestamp(0) without time zone",
         since: 1,
         class: :column,
+        backfill: nil,
+        presence: :required,
         revisions: [
           {1, %{default: nil, type: "timestamp(0) without time zone", pos: 7, not_null: true}}
-        ],
-        presence: :required,
-        backfill: nil
+        ]
       },
       %{
         id: "column:phoenix_kit_comment_media.uuid",
@@ -231,11 +231,38 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "ALTER TABLE __SCHEMA__.phoenix_kit_comment_media ADD COLUMN IF NOT EXISTS \"uuid\" uuid DEFAULT __SCHEMA__.uuid_generate_v7() NOT NULL",
         since: 1,
         class: :column,
+        backfill: :default,
+        presence: :required,
         revisions: [
           {1, %{default: "__SCHEMA__.uuid_generate_v7()", type: "uuid", pos: 1, not_null: true}}
-        ],
+        ]
+      },
+      %{
+        id: "column:phoenix_kit_comments.acting_display_name",
+        owner: :phoenix_kit_comments,
+        check:
+          {:catalog,
+           %{table: "phoenix_kit_comments", column: "acting_display_name", kind: :column}},
+        create:
+          "ALTER TABLE __SCHEMA__.phoenix_kit_comments ADD COLUMN IF NOT EXISTS \"acting_display_name\" text",
+        since: 1,
+        class: :column,
+        backfill: nil,
         presence: :required,
-        backfill: :default
+        revisions: [{1, %{default: nil, type: "text", pos: 19, not_null: false}}]
+      },
+      %{
+        id: "column:phoenix_kit_comments.acting_user_uuid",
+        owner: :phoenix_kit_comments,
+        check:
+          {:catalog, %{table: "phoenix_kit_comments", column: "acting_user_uuid", kind: :column}},
+        create:
+          "ALTER TABLE __SCHEMA__.phoenix_kit_comments ADD COLUMN IF NOT EXISTS \"acting_user_uuid\" uuid",
+        since: 1,
+        class: :column,
+        backfill: nil,
+        presence: :required,
+        revisions: [{1, %{default: nil, type: "uuid", pos: 18, not_null: false}}]
       },
       %{
         id: "column:phoenix_kit_comments.attributed_label",
@@ -246,9 +273,9 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "ALTER TABLE __SCHEMA__.phoenix_kit_comments ADD COLUMN IF NOT EXISTS \"attributed_label\" text",
         since: 1,
         class: :column,
-        revisions: [{1, %{default: nil, type: "text", pos: 17, not_null: false}}],
+        backfill: nil,
         presence: :required,
-        backfill: nil
+        revisions: [{1, %{default: nil, type: "text", pos: 17, not_null: false}}]
       },
       %{
         id: "column:phoenix_kit_comments.attributed_project_uuid",
@@ -260,9 +287,9 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "ALTER TABLE __SCHEMA__.phoenix_kit_comments ADD COLUMN IF NOT EXISTS \"attributed_project_uuid\" uuid",
         since: 1,
         class: :column,
-        revisions: [{1, %{default: nil, type: "uuid", pos: 16, not_null: false}}],
+        backfill: nil,
         presence: :required,
-        backfill: nil
+        revisions: [{1, %{default: nil, type: "uuid", pos: 16, not_null: false}}]
       },
       %{
         id: "column:phoenix_kit_comments.attribution_mode",
@@ -273,9 +300,9 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "ALTER TABLE __SCHEMA__.phoenix_kit_comments ADD COLUMN IF NOT EXISTS \"attribution_mode\" text",
         since: 1,
         class: :column,
-        revisions: [{1, %{default: nil, type: "text", pos: 15, not_null: false}}],
+        backfill: nil,
         presence: :required,
-        backfill: nil
+        revisions: [{1, %{default: nil, type: "text", pos: 15, not_null: false}}]
       },
       %{
         id: "column:phoenix_kit_comments.author_display_name",
@@ -287,9 +314,9 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "ALTER TABLE __SCHEMA__.phoenix_kit_comments ADD COLUMN IF NOT EXISTS \"author_display_name\" text",
         since: 1,
         class: :column,
-        revisions: [{1, %{default: nil, type: "text", pos: 14, not_null: false}}],
+        backfill: nil,
         presence: :required,
-        backfill: nil
+        revisions: [{1, %{default: nil, type: "text", pos: 14, not_null: false}}]
       },
       %{
         id: "column:phoenix_kit_comments.content",
@@ -299,9 +326,9 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "ALTER TABLE __SCHEMA__.phoenix_kit_comments ADD COLUMN IF NOT EXISTS \"content\" text",
         since: 1,
         class: :column,
-        revisions: [{1, %{default: nil, type: "text", pos: 5, not_null: true}}],
+        backfill: nil,
         presence: :required,
-        backfill: nil
+        revisions: [{1, %{default: nil, type: "text", pos: 5, not_null: true}}]
       },
       %{
         id: "column:phoenix_kit_comments.depth",
@@ -311,9 +338,9 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "ALTER TABLE __SCHEMA__.phoenix_kit_comments ADD COLUMN IF NOT EXISTS \"depth\" integer DEFAULT 0 NOT NULL",
         since: 1,
         class: :column,
-        revisions: [{1, %{default: "0", type: "integer", pos: 7, not_null: true}}],
+        backfill: :default,
         presence: :required,
-        backfill: :default
+        revisions: [{1, %{default: "0", type: "integer", pos: 7, not_null: true}}]
       },
       %{
         id: "column:phoenix_kit_comments.dislike_count",
@@ -324,9 +351,9 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "ALTER TABLE __SCHEMA__.phoenix_kit_comments ADD COLUMN IF NOT EXISTS \"dislike_count\" integer DEFAULT 0 NOT NULL",
         since: 1,
         class: :column,
-        revisions: [{1, %{default: "0", type: "integer", pos: 9, not_null: true}}],
+        backfill: :default,
         presence: :required,
-        backfill: :default
+        revisions: [{1, %{default: "0", type: "integer", pos: 9, not_null: true}}]
       },
       %{
         id: "column:phoenix_kit_comments.inserted_at",
@@ -336,11 +363,11 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "ALTER TABLE __SCHEMA__.phoenix_kit_comments ADD COLUMN IF NOT EXISTS \"inserted_at\" timestamp with time zone DEFAULT now() NOT NULL",
         since: 1,
         class: :column,
+        backfill: :default,
+        presence: :required,
         revisions: [
           {1, %{default: "now()", type: "timestamp with time zone", pos: 10, not_null: true}}
-        ],
-        presence: :required,
-        backfill: :default
+        ]
       },
       %{
         id: "column:phoenix_kit_comments.like_count",
@@ -350,9 +377,9 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "ALTER TABLE __SCHEMA__.phoenix_kit_comments ADD COLUMN IF NOT EXISTS \"like_count\" integer DEFAULT 0 NOT NULL",
         since: 1,
         class: :column,
-        revisions: [{1, %{default: "0", type: "integer", pos: 8, not_null: true}}],
+        backfill: :default,
         presence: :required,
-        backfill: :default
+        revisions: [{1, %{default: "0", type: "integer", pos: 8, not_null: true}}]
       },
       %{
         id: "column:phoenix_kit_comments.metadata",
@@ -362,9 +389,9 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "ALTER TABLE __SCHEMA__.phoenix_kit_comments ADD COLUMN IF NOT EXISTS \"metadata\" jsonb DEFAULT '{}'::jsonb",
         since: 1,
         class: :column,
-        revisions: [{1, %{default: "'{}'::jsonb", type: "jsonb", pos: 13, not_null: false}}],
+        backfill: nil,
         presence: :required,
-        backfill: nil
+        revisions: [{1, %{default: "'{}'::jsonb", type: "jsonb", pos: 13, not_null: false}}]
       },
       %{
         id: "column:phoenix_kit_comments.parent_uuid",
@@ -374,9 +401,9 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "ALTER TABLE __SCHEMA__.phoenix_kit_comments ADD COLUMN IF NOT EXISTS \"parent_uuid\" uuid",
         since: 1,
         class: :column,
-        revisions: [{1, %{default: nil, type: "uuid", pos: 4, not_null: false}}],
+        backfill: nil,
         presence: :required,
-        backfill: nil
+        revisions: [{1, %{default: nil, type: "uuid", pos: 4, not_null: false}}]
       },
       %{
         id: "column:phoenix_kit_comments.resource_type",
@@ -387,9 +414,9 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "ALTER TABLE __SCHEMA__.phoenix_kit_comments ADD COLUMN IF NOT EXISTS \"resource_type\" character varying(50)",
         since: 1,
         class: :column,
-        revisions: [{1, %{default: nil, type: "character varying(50)", pos: 2, not_null: true}}],
+        backfill: nil,
         presence: :required,
-        backfill: nil
+        revisions: [{1, %{default: nil, type: "character varying(50)", pos: 2, not_null: true}}]
       },
       %{
         id: "column:phoenix_kit_comments.resource_uuid",
@@ -400,9 +427,9 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "ALTER TABLE __SCHEMA__.phoenix_kit_comments ADD COLUMN IF NOT EXISTS \"resource_uuid\" uuid",
         since: 1,
         class: :column,
-        revisions: [{1, %{default: nil, type: "uuid", pos: 3, not_null: true}}],
+        backfill: nil,
         presence: :required,
-        backfill: nil
+        revisions: [{1, %{default: nil, type: "uuid", pos: 3, not_null: true}}]
       },
       %{
         id: "column:phoenix_kit_comments.status",
@@ -412,6 +439,8 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "ALTER TABLE __SCHEMA__.phoenix_kit_comments ADD COLUMN IF NOT EXISTS \"status\" character varying(20) DEFAULT 'published'::character varying NOT NULL",
         since: 1,
         class: :column,
+        backfill: :default,
+        presence: :required,
         revisions: [
           {1,
            %{
@@ -420,9 +449,7 @@ defmodule PhoenixKitComments.ExpectedSchema do
              pos: 6,
              not_null: true
            }}
-        ],
-        presence: :required,
-        backfill: :default
+        ]
       },
       %{
         id: "column:phoenix_kit_comments.updated_at",
@@ -432,11 +459,11 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "ALTER TABLE __SCHEMA__.phoenix_kit_comments ADD COLUMN IF NOT EXISTS \"updated_at\" timestamp with time zone DEFAULT now() NOT NULL",
         since: 1,
         class: :column,
+        backfill: :default,
+        presence: :required,
         revisions: [
           {1, %{default: "now()", type: "timestamp with time zone", pos: 11, not_null: true}}
-        ],
-        presence: :required,
-        backfill: :default
+        ]
       },
       %{
         id: "column:phoenix_kit_comments.user_uuid",
@@ -446,9 +473,9 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "ALTER TABLE __SCHEMA__.phoenix_kit_comments ADD COLUMN IF NOT EXISTS \"user_uuid\" uuid",
         since: 1,
         class: :column,
-        revisions: [{1, %{default: nil, type: "uuid", pos: 12, not_null: false}}],
+        backfill: nil,
         presence: :required,
-        backfill: nil
+        revisions: [{1, %{default: nil, type: "uuid", pos: 12, not_null: false}}]
       },
       %{
         id: "column:phoenix_kit_comments.uuid",
@@ -458,11 +485,11 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "ALTER TABLE __SCHEMA__.phoenix_kit_comments ADD COLUMN IF NOT EXISTS \"uuid\" uuid DEFAULT __SCHEMA__.uuid_generate_v7() NOT NULL",
         since: 1,
         class: :column,
+        backfill: :default,
+        presence: :required,
         revisions: [
           {1, %{default: "__SCHEMA__.uuid_generate_v7()", type: "uuid", pos: 1, not_null: true}}
-        ],
-        presence: :required,
-        backfill: :default
+        ]
       },
       %{
         id: "column:phoenix_kit_comments_dislikes.comment_uuid",
@@ -474,9 +501,9 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "ALTER TABLE __SCHEMA__.phoenix_kit_comments_dislikes ADD COLUMN IF NOT EXISTS \"comment_uuid\" uuid",
         since: 1,
         class: :column,
-        revisions: [{1, %{default: nil, type: "uuid", pos: 2, not_null: true}}],
+        backfill: nil,
         presence: :required,
-        backfill: nil
+        revisions: [{1, %{default: nil, type: "uuid", pos: 2, not_null: true}}]
       },
       %{
         id: "column:phoenix_kit_comments_dislikes.inserted_at",
@@ -488,11 +515,11 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "ALTER TABLE __SCHEMA__.phoenix_kit_comments_dislikes ADD COLUMN IF NOT EXISTS \"inserted_at\" timestamp with time zone DEFAULT now() NOT NULL",
         since: 1,
         class: :column,
+        backfill: :default,
+        presence: :required,
         revisions: [
           {1, %{default: "now()", type: "timestamp with time zone", pos: 3, not_null: true}}
-        ],
-        presence: :required,
-        backfill: :default
+        ]
       },
       %{
         id: "column:phoenix_kit_comments_dislikes.updated_at",
@@ -504,11 +531,11 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "ALTER TABLE __SCHEMA__.phoenix_kit_comments_dislikes ADD COLUMN IF NOT EXISTS \"updated_at\" timestamp with time zone DEFAULT now() NOT NULL",
         since: 1,
         class: :column,
+        backfill: :default,
+        presence: :required,
         revisions: [
           {1, %{default: "now()", type: "timestamp with time zone", pos: 4, not_null: true}}
-        ],
-        presence: :required,
-        backfill: :default
+        ]
       },
       %{
         id: "column:phoenix_kit_comments_dislikes.user_uuid",
@@ -520,9 +547,9 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "ALTER TABLE __SCHEMA__.phoenix_kit_comments_dislikes ADD COLUMN IF NOT EXISTS \"user_uuid\" uuid",
         since: 1,
         class: :column,
-        revisions: [{1, %{default: nil, type: "uuid", pos: 5, not_null: true}}],
+        backfill: nil,
         presence: :required,
-        backfill: nil
+        revisions: [{1, %{default: nil, type: "uuid", pos: 5, not_null: true}}]
       },
       %{
         id: "column:phoenix_kit_comments_dislikes.uuid",
@@ -533,11 +560,11 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "ALTER TABLE __SCHEMA__.phoenix_kit_comments_dislikes ADD COLUMN IF NOT EXISTS \"uuid\" uuid DEFAULT __SCHEMA__.uuid_generate_v7() NOT NULL",
         since: 1,
         class: :column,
+        backfill: :default,
+        presence: :required,
         revisions: [
           {1, %{default: "__SCHEMA__.uuid_generate_v7()", type: "uuid", pos: 1, not_null: true}}
-        ],
-        presence: :required,
-        backfill: :default
+        ]
       },
       %{
         id: "column:phoenix_kit_comments_likes.comment_uuid",
@@ -549,9 +576,9 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "ALTER TABLE __SCHEMA__.phoenix_kit_comments_likes ADD COLUMN IF NOT EXISTS \"comment_uuid\" uuid",
         since: 1,
         class: :column,
-        revisions: [{1, %{default: nil, type: "uuid", pos: 2, not_null: true}}],
+        backfill: nil,
         presence: :required,
-        backfill: nil
+        revisions: [{1, %{default: nil, type: "uuid", pos: 2, not_null: true}}]
       },
       %{
         id: "column:phoenix_kit_comments_likes.inserted_at",
@@ -562,11 +589,11 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "ALTER TABLE __SCHEMA__.phoenix_kit_comments_likes ADD COLUMN IF NOT EXISTS \"inserted_at\" timestamp with time zone DEFAULT now() NOT NULL",
         since: 1,
         class: :column,
+        backfill: :default,
+        presence: :required,
         revisions: [
           {1, %{default: "now()", type: "timestamp with time zone", pos: 3, not_null: true}}
-        ],
-        presence: :required,
-        backfill: :default
+        ]
       },
       %{
         id: "column:phoenix_kit_comments_likes.updated_at",
@@ -577,11 +604,11 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "ALTER TABLE __SCHEMA__.phoenix_kit_comments_likes ADD COLUMN IF NOT EXISTS \"updated_at\" timestamp with time zone DEFAULT now() NOT NULL",
         since: 1,
         class: :column,
+        backfill: :default,
+        presence: :required,
         revisions: [
           {1, %{default: "now()", type: "timestamp with time zone", pos: 4, not_null: true}}
-        ],
-        presence: :required,
-        backfill: :default
+        ]
       },
       %{
         id: "column:phoenix_kit_comments_likes.user_uuid",
@@ -592,9 +619,9 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "ALTER TABLE __SCHEMA__.phoenix_kit_comments_likes ADD COLUMN IF NOT EXISTS \"user_uuid\" uuid",
         since: 1,
         class: :column,
-        revisions: [{1, %{default: nil, type: "uuid", pos: 5, not_null: true}}],
+        backfill: nil,
         presence: :required,
-        backfill: nil
+        revisions: [{1, %{default: nil, type: "uuid", pos: 5, not_null: true}}]
       },
       %{
         id: "column:phoenix_kit_comments_likes.uuid",
@@ -604,11 +631,11 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "ALTER TABLE __SCHEMA__.phoenix_kit_comments_likes ADD COLUMN IF NOT EXISTS \"uuid\" uuid DEFAULT __SCHEMA__.uuid_generate_v7() NOT NULL",
         since: 1,
         class: :column,
+        backfill: :default,
+        presence: :required,
         revisions: [
           {1, %{default: "__SCHEMA__.uuid_generate_v7()", type: "uuid", pos: 1, not_null: true}}
-        ],
-        presence: :required,
-        backfill: :default
+        ]
       },
       %{
         id: "index:idx_comments_inserted_at",
@@ -620,6 +647,8 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "CREATE INDEX IF NOT EXISTS idx_comments_inserted_at ON __SCHEMA__.phoenix_kit_comments USING btree (inserted_at)",
         since: 1,
         class: :index,
+        backfill: nil,
+        presence: :required,
         revisions: [
           {1,
            %{
@@ -627,15 +656,13 @@ defmodule PhoenixKitComments.ExpectedSchema do
              keys: ["inserted_at"],
              unique: false,
              method: "btree",
-             definition:
-               "CREATE INDEX idx_comments_inserted_at ON __SCHEMA__.phoenix_kit_comments USING btree (inserted_at)",
              predicate: nil,
              opclasses: ["timestamptz_ops"],
+             definition:
+               "CREATE INDEX idx_comments_inserted_at ON __SCHEMA__.phoenix_kit_comments USING btree (inserted_at)",
              name_template: nil
            }}
-        ],
-        presence: :required,
-        backfill: nil
+        ]
       },
       %{
         id: "index:idx_comments_parent_id",
@@ -647,6 +674,8 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "CREATE INDEX IF NOT EXISTS idx_comments_parent_id ON __SCHEMA__.phoenix_kit_comments USING btree (parent_uuid)",
         since: 1,
         class: :index,
+        backfill: nil,
+        presence: :required,
         revisions: [
           {1,
            %{
@@ -654,15 +683,13 @@ defmodule PhoenixKitComments.ExpectedSchema do
              keys: ["parent_uuid"],
              unique: false,
              method: "btree",
-             definition:
-               "CREATE INDEX idx_comments_parent_id ON __SCHEMA__.phoenix_kit_comments USING btree (parent_uuid)",
              predicate: nil,
              opclasses: ["uuid_ops"],
+             definition:
+               "CREATE INDEX idx_comments_parent_id ON __SCHEMA__.phoenix_kit_comments USING btree (parent_uuid)",
              name_template: nil
            }}
-        ],
-        presence: :required,
-        backfill: nil
+        ]
       },
       %{
         id: "index:idx_comments_resource",
@@ -674,6 +701,8 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "CREATE INDEX IF NOT EXISTS idx_comments_resource ON __SCHEMA__.phoenix_kit_comments USING btree (resource_type, resource_uuid)",
         since: 1,
         class: :index,
+        backfill: nil,
+        presence: :required,
         revisions: [
           {1,
            %{
@@ -681,15 +710,13 @@ defmodule PhoenixKitComments.ExpectedSchema do
              keys: ["resource_type", "resource_uuid"],
              unique: false,
              method: "btree",
-             definition:
-               "CREATE INDEX idx_comments_resource ON __SCHEMA__.phoenix_kit_comments USING btree (resource_type, resource_uuid)",
              predicate: nil,
              opclasses: ["text_ops", "uuid_ops"],
+             definition:
+               "CREATE INDEX idx_comments_resource ON __SCHEMA__.phoenix_kit_comments USING btree (resource_type, resource_uuid)",
              name_template: nil
            }}
-        ],
-        presence: :required,
-        backfill: nil
+        ]
       },
       %{
         id: "index:idx_comments_resource_status",
@@ -701,6 +728,8 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "CREATE INDEX IF NOT EXISTS idx_comments_resource_status ON __SCHEMA__.phoenix_kit_comments USING btree (resource_type, resource_uuid, status)",
         since: 1,
         class: :index,
+        backfill: nil,
+        presence: :required,
         revisions: [
           {1,
            %{
@@ -708,15 +737,13 @@ defmodule PhoenixKitComments.ExpectedSchema do
              keys: ["resource_type", "resource_uuid", "status"],
              unique: false,
              method: "btree",
-             definition:
-               "CREATE INDEX idx_comments_resource_status ON __SCHEMA__.phoenix_kit_comments USING btree (resource_type, resource_uuid, status)",
              predicate: nil,
              opclasses: ["text_ops", "uuid_ops", "text_ops"],
+             definition:
+               "CREATE INDEX idx_comments_resource_status ON __SCHEMA__.phoenix_kit_comments USING btree (resource_type, resource_uuid, status)",
              name_template: nil
            }}
-        ],
-        presence: :required,
-        backfill: nil
+        ]
       },
       %{
         id: "index:idx_comments_status",
@@ -727,6 +754,8 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "CREATE INDEX IF NOT EXISTS idx_comments_status ON __SCHEMA__.phoenix_kit_comments USING btree (status)",
         since: 1,
         class: :index,
+        backfill: nil,
+        presence: :required,
         revisions: [
           {1,
            %{
@@ -734,15 +763,13 @@ defmodule PhoenixKitComments.ExpectedSchema do
              keys: ["status"],
              unique: false,
              method: "btree",
-             definition:
-               "CREATE INDEX idx_comments_status ON __SCHEMA__.phoenix_kit_comments USING btree (status)",
              predicate: nil,
              opclasses: ["text_ops"],
+             definition:
+               "CREATE INDEX idx_comments_status ON __SCHEMA__.phoenix_kit_comments USING btree (status)",
              name_template: nil
            }}
-        ],
-        presence: :required,
-        backfill: nil
+        ]
       },
       %{
         id: "index:phoenix_kit_comment_media_comment_position_index",
@@ -758,6 +785,8 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "CREATE UNIQUE INDEX IF NOT EXISTS phoenix_kit_comment_media_comment_position_index ON __SCHEMA__.phoenix_kit_comment_media USING btree (comment_uuid, \"position\")",
         since: 1,
         class: :index,
+        backfill: nil,
+        presence: :required,
         revisions: [
           {1,
            %{
@@ -765,15 +794,13 @@ defmodule PhoenixKitComments.ExpectedSchema do
              keys: ["comment_uuid", "\"position\""],
              unique: true,
              method: "btree",
-             definition:
-               "CREATE UNIQUE INDEX phoenix_kit_comment_media_comment_position_index ON __SCHEMA__.phoenix_kit_comment_media USING btree (comment_uuid, \"position\")",
              predicate: nil,
              opclasses: ["uuid_ops", "int4_ops"],
+             definition:
+               "CREATE UNIQUE INDEX phoenix_kit_comment_media_comment_position_index ON __SCHEMA__.phoenix_kit_comment_media USING btree (comment_uuid, \"position\")",
              name_template: nil
            }}
-        ],
-        presence: :required,
-        backfill: nil
+        ]
       },
       %{
         id: "index:phoenix_kit_comment_media_file_uuid_index",
@@ -789,6 +816,8 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "CREATE INDEX IF NOT EXISTS phoenix_kit_comment_media_file_uuid_index ON __SCHEMA__.phoenix_kit_comment_media USING btree (file_uuid)",
         since: 1,
         class: :index,
+        backfill: nil,
+        presence: :required,
         revisions: [
           {1,
            %{
@@ -796,15 +825,44 @@ defmodule PhoenixKitComments.ExpectedSchema do
              keys: ["file_uuid"],
              unique: false,
              method: "btree",
-             definition:
-               "CREATE INDEX phoenix_kit_comment_media_file_uuid_index ON __SCHEMA__.phoenix_kit_comment_media USING btree (file_uuid)",
              predicate: nil,
              opclasses: ["uuid_ops"],
+             definition:
+               "CREATE INDEX phoenix_kit_comment_media_file_uuid_index ON __SCHEMA__.phoenix_kit_comment_media USING btree (file_uuid)",
              name_template: nil
            }}
-        ],
+        ]
+      },
+      %{
+        id: "index:phoenix_kit_comments_acting_user_uuid_idx",
+        owner: :phoenix_kit_comments,
+        check:
+          {:catalog,
+           %{
+             name: "phoenix_kit_comments_acting_user_uuid_idx",
+             table: "phoenix_kit_comments",
+             kind: :index
+           }},
+        create:
+          "CREATE INDEX IF NOT EXISTS phoenix_kit_comments_acting_user_uuid_idx ON __SCHEMA__.phoenix_kit_comments USING btree (acting_user_uuid) WHERE (acting_user_uuid IS NOT NULL)",
+        since: 1,
+        class: :index,
+        backfill: nil,
         presence: :required,
-        backfill: nil
+        revisions: [
+          {1,
+           %{
+             table: "phoenix_kit_comments",
+             keys: ["acting_user_uuid"],
+             unique: false,
+             method: "btree",
+             predicate: "(acting_user_uuid IS NOT NULL)",
+             opclasses: ["uuid_ops"],
+             definition:
+               "CREATE INDEX phoenix_kit_comments_acting_user_uuid_idx ON __SCHEMA__.phoenix_kit_comments USING btree (acting_user_uuid) WHERE (acting_user_uuid IS NOT NULL)",
+             name_template: nil
+           }}
+        ]
       },
       %{
         id: "index:phoenix_kit_comments_attributed_project_idx",
@@ -820,6 +878,8 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "CREATE INDEX IF NOT EXISTS phoenix_kit_comments_attributed_project_idx ON __SCHEMA__.phoenix_kit_comments USING btree (attributed_project_uuid) WHERE (attributed_project_uuid IS NOT NULL)",
         since: 1,
         class: :index,
+        backfill: nil,
+        presence: :required,
         revisions: [
           {1,
            %{
@@ -827,15 +887,13 @@ defmodule PhoenixKitComments.ExpectedSchema do
              keys: ["attributed_project_uuid"],
              unique: false,
              method: "btree",
-             definition:
-               "CREATE INDEX phoenix_kit_comments_attributed_project_idx ON __SCHEMA__.phoenix_kit_comments USING btree (attributed_project_uuid) WHERE (attributed_project_uuid IS NOT NULL)",
              predicate: "(attributed_project_uuid IS NOT NULL)",
              opclasses: ["uuid_ops"],
+             definition:
+               "CREATE INDEX phoenix_kit_comments_attributed_project_idx ON __SCHEMA__.phoenix_kit_comments USING btree (attributed_project_uuid) WHERE (attributed_project_uuid IS NOT NULL)",
              name_template: nil
            }}
-        ],
-        presence: :required,
-        backfill: nil
+        ]
       },
       %{
         id: "index:phoenix_kit_comments_dislikes_user_uuid_idx",
@@ -851,6 +909,8 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "CREATE INDEX IF NOT EXISTS phoenix_kit_comments_dislikes_user_uuid_idx ON __SCHEMA__.phoenix_kit_comments_dislikes USING btree (user_uuid)",
         since: 1,
         class: :index,
+        backfill: nil,
+        presence: :required,
         revisions: [
           {1,
            %{
@@ -858,15 +918,13 @@ defmodule PhoenixKitComments.ExpectedSchema do
              keys: ["user_uuid"],
              unique: false,
              method: "btree",
-             definition:
-               "CREATE INDEX phoenix_kit_comments_dislikes_user_uuid_idx ON __SCHEMA__.phoenix_kit_comments_dislikes USING btree (user_uuid)",
              predicate: nil,
              opclasses: ["uuid_ops"],
+             definition:
+               "CREATE INDEX phoenix_kit_comments_dislikes_user_uuid_idx ON __SCHEMA__.phoenix_kit_comments_dislikes USING btree (user_uuid)",
              name_template: nil
            }}
-        ],
-        presence: :required,
-        backfill: nil
+        ]
       },
       %{
         id: "index:phoenix_kit_comments_likes_user_uuid_idx",
@@ -882,6 +940,8 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "CREATE INDEX IF NOT EXISTS phoenix_kit_comments_likes_user_uuid_idx ON __SCHEMA__.phoenix_kit_comments_likes USING btree (user_uuid)",
         since: 1,
         class: :index,
+        backfill: nil,
+        presence: :required,
         revisions: [
           {1,
            %{
@@ -889,15 +949,13 @@ defmodule PhoenixKitComments.ExpectedSchema do
              keys: ["user_uuid"],
              unique: false,
              method: "btree",
-             definition:
-               "CREATE INDEX phoenix_kit_comments_likes_user_uuid_idx ON __SCHEMA__.phoenix_kit_comments_likes USING btree (user_uuid)",
              predicate: nil,
              opclasses: ["uuid_ops"],
+             definition:
+               "CREATE INDEX phoenix_kit_comments_likes_user_uuid_idx ON __SCHEMA__.phoenix_kit_comments_likes USING btree (user_uuid)",
              name_template: nil
            }}
-        ],
-        presence: :required,
-        backfill: nil
+        ]
       },
       %{
         id: "index:phoenix_kit_comments_user_uuid_idx",
@@ -913,6 +971,8 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "CREATE INDEX IF NOT EXISTS phoenix_kit_comments_user_uuid_idx ON __SCHEMA__.phoenix_kit_comments USING btree (user_uuid)",
         since: 1,
         class: :index,
+        backfill: nil,
+        presence: :required,
         revisions: [
           {1,
            %{
@@ -920,15 +980,13 @@ defmodule PhoenixKitComments.ExpectedSchema do
              keys: ["user_uuid"],
              unique: false,
              method: "btree",
-             definition:
-               "CREATE INDEX phoenix_kit_comments_user_uuid_idx ON __SCHEMA__.phoenix_kit_comments USING btree (user_uuid)",
              predicate: nil,
              opclasses: ["uuid_ops"],
+             definition:
+               "CREATE INDEX phoenix_kit_comments_user_uuid_idx ON __SCHEMA__.phoenix_kit_comments USING btree (user_uuid)",
              name_template: nil
            }}
-        ],
-        presence: :required,
-        backfill: nil
+        ]
       },
       %{
         id: "constraint:phoenix_kit_comment_media.phoenix_kit_comment_media_pkey",
@@ -944,21 +1002,21 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "DO $$\nBEGIN\n  IF NOT EXISTS (\n    SELECT 1\n    FROM pg_constraint c\n    JOIN pg_class t ON t.oid = c.conrelid\n    JOIN pg_namespace n ON n.oid = t.relnamespace\n    WHERE c.conname = 'phoenix_kit_comment_media_pkey'\n      AND t.relname = 'phoenix_kit_comment_media'\n      AND n.nspname = '__SCHEMA__'\n  ) THEN\n    ALTER TABLE __SCHEMA__.phoenix_kit_comment_media ADD CONSTRAINT phoenix_kit_comment_media_pkey PRIMARY KEY (uuid);\n  END IF;\nEND\n$$",
         since: 1,
         class: :constraint,
+        backfill: nil,
+        presence: :required,
         revisions: [
           {1,
            %{
              type: "p",
              columns: ["uuid"],
-             definition: "PRIMARY KEY (uuid)",
-             name_template: nil,
+             on_delete: nil,
              foreign_table: nil,
              foreign_columns: nil,
-             on_delete: nil,
-             on_update: nil
+             on_update: nil,
+             definition: "PRIMARY KEY (uuid)",
+             name_template: nil
            }}
-        ],
-        presence: :required,
-        backfill: nil
+        ]
       },
       %{
         id: "constraint:phoenix_kit_comments.phoenix_kit_comments_attribution_mode_check",
@@ -974,22 +1032,22 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "DO $$\nBEGIN\n  IF NOT EXISTS (\n    SELECT 1\n    FROM pg_constraint c\n    JOIN pg_class t ON t.oid = c.conrelid\n    JOIN pg_namespace n ON n.oid = t.relnamespace\n    WHERE c.conname = 'phoenix_kit_comments_attribution_mode_check'\n      AND t.relname = 'phoenix_kit_comments'\n      AND n.nspname = '__SCHEMA__'\n  ) THEN\n    ALTER TABLE __SCHEMA__.phoenix_kit_comments ADD CONSTRAINT phoenix_kit_comments_attribution_mode_check CHECK (((attribution_mode IS NULL) OR (attribution_mode = ANY (ARRAY['personal'::text, 'project'::text]))));\n  END IF;\nEND\n$$",
         since: 1,
         class: :constraint,
+        backfill: nil,
+        presence: :required,
         revisions: [
           {1,
            %{
              type: "c",
              columns: ["attribution_mode"],
-             definition:
-               "CHECK (((attribution_mode IS NULL) OR (attribution_mode = ANY (ARRAY['personal'::text, 'project'::text]))))",
-             name_template: nil,
+             on_delete: nil,
              foreign_table: nil,
              foreign_columns: nil,
-             on_delete: nil,
-             on_update: nil
+             on_update: nil,
+             definition:
+               "CHECK (((attribution_mode IS NULL) OR (attribution_mode = ANY (ARRAY['personal'::text, 'project'::text]))))",
+             name_template: nil
            }}
-        ],
-        presence: :required,
-        backfill: nil
+        ]
       },
       %{
         id: "constraint:phoenix_kit_comments.phoenix_kit_comments_pkey",
@@ -1001,21 +1059,21 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "DO $$\nBEGIN\n  IF NOT EXISTS (\n    SELECT 1\n    FROM pg_constraint c\n    JOIN pg_class t ON t.oid = c.conrelid\n    JOIN pg_namespace n ON n.oid = t.relnamespace\n    WHERE c.conname = 'phoenix_kit_comments_pkey'\n      AND t.relname = 'phoenix_kit_comments'\n      AND n.nspname = '__SCHEMA__'\n  ) THEN\n    ALTER TABLE __SCHEMA__.phoenix_kit_comments ADD CONSTRAINT phoenix_kit_comments_pkey PRIMARY KEY (uuid);\n  END IF;\nEND\n$$",
         since: 1,
         class: :constraint,
+        backfill: nil,
+        presence: :required,
         revisions: [
           {1,
            %{
              type: "p",
              columns: ["uuid"],
-             definition: "PRIMARY KEY (uuid)",
-             name_template: nil,
+             on_delete: nil,
              foreign_table: nil,
              foreign_columns: nil,
-             on_delete: nil,
-             on_update: nil
+             on_update: nil,
+             definition: "PRIMARY KEY (uuid)",
+             name_template: nil
            }}
-        ],
-        presence: :required,
-        backfill: nil
+        ]
       },
       %{
         id: "constraint:phoenix_kit_comments_dislikes.phoenix_kit_comments_dislikes_pkey",
@@ -1031,21 +1089,21 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "DO $$\nBEGIN\n  IF NOT EXISTS (\n    SELECT 1\n    FROM pg_constraint c\n    JOIN pg_class t ON t.oid = c.conrelid\n    JOIN pg_namespace n ON n.oid = t.relnamespace\n    WHERE c.conname = 'phoenix_kit_comments_dislikes_pkey'\n      AND t.relname = 'phoenix_kit_comments_dislikes'\n      AND n.nspname = '__SCHEMA__'\n  ) THEN\n    ALTER TABLE __SCHEMA__.phoenix_kit_comments_dislikes ADD CONSTRAINT phoenix_kit_comments_dislikes_pkey PRIMARY KEY (uuid);\n  END IF;\nEND\n$$",
         since: 1,
         class: :constraint,
+        backfill: nil,
+        presence: :required,
         revisions: [
           {1,
            %{
              type: "p",
              columns: ["uuid"],
-             definition: "PRIMARY KEY (uuid)",
-             name_template: nil,
+             on_delete: nil,
              foreign_table: nil,
              foreign_columns: nil,
-             on_delete: nil,
-             on_update: nil
+             on_update: nil,
+             definition: "PRIMARY KEY (uuid)",
+             name_template: nil
            }}
-        ],
-        presence: :required,
-        backfill: nil
+        ]
       },
       %{
         id: "constraint:phoenix_kit_comments_likes.phoenix_kit_comments_likes_pkey",
@@ -1061,21 +1119,21 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "DO $$\nBEGIN\n  IF NOT EXISTS (\n    SELECT 1\n    FROM pg_constraint c\n    JOIN pg_class t ON t.oid = c.conrelid\n    JOIN pg_namespace n ON n.oid = t.relnamespace\n    WHERE c.conname = 'phoenix_kit_comments_likes_pkey'\n      AND t.relname = 'phoenix_kit_comments_likes'\n      AND n.nspname = '__SCHEMA__'\n  ) THEN\n    ALTER TABLE __SCHEMA__.phoenix_kit_comments_likes ADD CONSTRAINT phoenix_kit_comments_likes_pkey PRIMARY KEY (uuid);\n  END IF;\nEND\n$$",
         since: 1,
         class: :constraint,
+        backfill: nil,
+        presence: :required,
         revisions: [
           {1,
            %{
              type: "p",
              columns: ["uuid"],
-             definition: "PRIMARY KEY (uuid)",
-             name_template: nil,
+             on_delete: nil,
              foreign_table: nil,
              foreign_columns: nil,
-             on_delete: nil,
-             on_update: nil
+             on_update: nil,
+             definition: "PRIMARY KEY (uuid)",
+             name_template: nil
            }}
-        ],
-        presence: :required,
-        backfill: nil
+        ]
       },
       %{
         id: "constraint:phoenix_kit_comment_media.phoenix_kit_comment_media_comment_uuid_fkey",
@@ -1091,22 +1149,22 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "DO $$\nBEGIN\n  IF NOT EXISTS (\n    SELECT 1\n    FROM pg_constraint c\n    JOIN pg_class t ON t.oid = c.conrelid\n    JOIN pg_namespace n ON n.oid = t.relnamespace\n    WHERE c.conname = 'phoenix_kit_comment_media_comment_uuid_fkey'\n      AND t.relname = 'phoenix_kit_comment_media'\n      AND n.nspname = '__SCHEMA__'\n  ) THEN\n    ALTER TABLE __SCHEMA__.phoenix_kit_comment_media ADD CONSTRAINT phoenix_kit_comment_media_comment_uuid_fkey FOREIGN KEY (comment_uuid) REFERENCES __SCHEMA__.phoenix_kit_comments(uuid) ON DELETE CASCADE;\n  END IF;\nEND\n$$",
         since: 1,
         class: :constraint,
+        backfill: nil,
+        presence: :required,
         revisions: [
           {1,
            %{
              type: "f",
              columns: ["comment_uuid"],
-             definition:
-               "FOREIGN KEY (comment_uuid) REFERENCES __SCHEMA__.phoenix_kit_comments(uuid) ON DELETE CASCADE",
-             name_template: nil,
+             on_delete: "c",
              foreign_table: "phoenix_kit_comments",
              foreign_columns: ["uuid"],
-             on_delete: "c",
-             on_update: "a"
+             on_update: "a",
+             definition:
+               "FOREIGN KEY (comment_uuid) REFERENCES __SCHEMA__.phoenix_kit_comments(uuid) ON DELETE CASCADE",
+             name_template: nil
            }}
-        ],
-        presence: :required,
-        backfill: nil
+        ]
       },
       %{
         id: "constraint:phoenix_kit_comment_media.phoenix_kit_comment_media_file_uuid_fkey",
@@ -1122,22 +1180,53 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "DO $$\nBEGIN\n  IF NOT EXISTS (\n    SELECT 1\n    FROM pg_constraint c\n    JOIN pg_class t ON t.oid = c.conrelid\n    JOIN pg_namespace n ON n.oid = t.relnamespace\n    WHERE c.conname = 'phoenix_kit_comment_media_file_uuid_fkey'\n      AND t.relname = 'phoenix_kit_comment_media'\n      AND n.nspname = '__SCHEMA__'\n  ) THEN\n    ALTER TABLE __SCHEMA__.phoenix_kit_comment_media ADD CONSTRAINT phoenix_kit_comment_media_file_uuid_fkey FOREIGN KEY (file_uuid) REFERENCES __SCHEMA__.phoenix_kit_files(uuid) ON DELETE RESTRICT;\n  END IF;\nEND\n$$",
         since: 1,
         class: :constraint,
+        backfill: nil,
+        presence: :required,
         revisions: [
           {1,
            %{
              type: "f",
              columns: ["file_uuid"],
-             definition:
-               "FOREIGN KEY (file_uuid) REFERENCES __SCHEMA__.phoenix_kit_files(uuid) ON DELETE RESTRICT",
-             name_template: nil,
+             on_delete: "r",
              foreign_table: "phoenix_kit_files",
              foreign_columns: ["uuid"],
-             on_delete: "r",
-             on_update: "a"
+             on_update: "a",
+             definition:
+               "FOREIGN KEY (file_uuid) REFERENCES __SCHEMA__.phoenix_kit_files(uuid) ON DELETE RESTRICT",
+             name_template: nil
            }}
-        ],
+        ]
+      },
+      %{
+        id: "constraint:phoenix_kit_comments.fk_comments_acting_user_uuid",
+        owner: :phoenix_kit_comments,
+        check:
+          {:catalog,
+           %{
+             name: "fk_comments_acting_user_uuid",
+             table: "phoenix_kit_comments",
+             kind: :constraint
+           }},
+        create:
+          "DO $$\nBEGIN\n  IF NOT EXISTS (\n    SELECT 1\n    FROM pg_constraint c\n    JOIN pg_class t ON t.oid = c.conrelid\n    JOIN pg_namespace n ON n.oid = t.relnamespace\n    WHERE c.conname = 'fk_comments_acting_user_uuid'\n      AND t.relname = 'phoenix_kit_comments'\n      AND n.nspname = '__SCHEMA__'\n  ) THEN\n    ALTER TABLE __SCHEMA__.phoenix_kit_comments ADD CONSTRAINT fk_comments_acting_user_uuid FOREIGN KEY (acting_user_uuid) REFERENCES __SCHEMA__.phoenix_kit_users(uuid) ON DELETE SET NULL;\n  END IF;\nEND\n$$",
+        since: 1,
+        class: :constraint,
+        backfill: nil,
         presence: :required,
-        backfill: nil
+        revisions: [
+          {1,
+           %{
+             type: "f",
+             columns: ["acting_user_uuid"],
+             on_delete: "n",
+             foreign_table: "phoenix_kit_users",
+             foreign_columns: ["uuid"],
+             on_update: "a",
+             definition:
+               "FOREIGN KEY (acting_user_uuid) REFERENCES __SCHEMA__.phoenix_kit_users(uuid) ON DELETE SET NULL",
+             name_template: nil
+           }}
+        ]
       },
       %{
         id: "constraint:phoenix_kit_comments.fk_comments_parent",
@@ -1149,22 +1238,22 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "DO $$\nBEGIN\n  IF NOT EXISTS (\n    SELECT 1\n    FROM pg_constraint c\n    JOIN pg_class t ON t.oid = c.conrelid\n    JOIN pg_namespace n ON n.oid = t.relnamespace\n    WHERE c.conname = 'fk_comments_parent'\n      AND t.relname = 'phoenix_kit_comments'\n      AND n.nspname = '__SCHEMA__'\n  ) THEN\n    ALTER TABLE __SCHEMA__.phoenix_kit_comments ADD CONSTRAINT fk_comments_parent FOREIGN KEY (parent_uuid) REFERENCES __SCHEMA__.phoenix_kit_comments(uuid) ON DELETE CASCADE;\n  END IF;\nEND\n$$",
         since: 1,
         class: :constraint,
+        backfill: nil,
+        presence: :required,
         revisions: [
           {1,
            %{
              type: "f",
              columns: ["parent_uuid"],
-             definition:
-               "FOREIGN KEY (parent_uuid) REFERENCES __SCHEMA__.phoenix_kit_comments(uuid) ON DELETE CASCADE",
-             name_template: nil,
+             on_delete: "c",
              foreign_table: "phoenix_kit_comments",
              foreign_columns: ["uuid"],
-             on_delete: "c",
-             on_update: "a"
+             on_update: "a",
+             definition:
+               "FOREIGN KEY (parent_uuid) REFERENCES __SCHEMA__.phoenix_kit_comments(uuid) ON DELETE CASCADE",
+             name_template: nil
            }}
-        ],
-        presence: :required,
-        backfill: nil
+        ]
       },
       %{
         id: "constraint:phoenix_kit_comments.fk_comments_user_uuid",
@@ -1176,22 +1265,22 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "DO $$\nBEGIN\n  IF NOT EXISTS (\n    SELECT 1\n    FROM pg_constraint c\n    JOIN pg_class t ON t.oid = c.conrelid\n    JOIN pg_namespace n ON n.oid = t.relnamespace\n    WHERE c.conname = 'fk_comments_user_uuid'\n      AND t.relname = 'phoenix_kit_comments'\n      AND n.nspname = '__SCHEMA__'\n  ) THEN\n    ALTER TABLE __SCHEMA__.phoenix_kit_comments ADD CONSTRAINT fk_comments_user_uuid FOREIGN KEY (user_uuid) REFERENCES __SCHEMA__.phoenix_kit_users(uuid) ON DELETE SET NULL;\n  END IF;\nEND\n$$",
         since: 1,
         class: :constraint,
+        backfill: nil,
+        presence: :required,
         revisions: [
           {1,
            %{
              type: "f",
              columns: ["user_uuid"],
-             definition:
-               "FOREIGN KEY (user_uuid) REFERENCES __SCHEMA__.phoenix_kit_users(uuid) ON DELETE SET NULL",
-             name_template: nil,
+             on_delete: "n",
              foreign_table: "phoenix_kit_users",
              foreign_columns: ["uuid"],
-             on_delete: "n",
-             on_update: "a"
+             on_update: "a",
+             definition:
+               "FOREIGN KEY (user_uuid) REFERENCES __SCHEMA__.phoenix_kit_users(uuid) ON DELETE SET NULL",
+             name_template: nil
            }}
-        ],
-        presence: :required,
-        backfill: nil
+        ]
       },
       %{
         id: "constraint:phoenix_kit_comments_dislikes.fk_comments_dislikes_comment",
@@ -1207,22 +1296,22 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "DO $$\nBEGIN\n  IF NOT EXISTS (\n    SELECT 1\n    FROM pg_constraint c\n    JOIN pg_class t ON t.oid = c.conrelid\n    JOIN pg_namespace n ON n.oid = t.relnamespace\n    WHERE c.conname = 'fk_comments_dislikes_comment'\n      AND t.relname = 'phoenix_kit_comments_dislikes'\n      AND n.nspname = '__SCHEMA__'\n  ) THEN\n    ALTER TABLE __SCHEMA__.phoenix_kit_comments_dislikes ADD CONSTRAINT fk_comments_dislikes_comment FOREIGN KEY (comment_uuid) REFERENCES __SCHEMA__.phoenix_kit_comments(uuid) ON DELETE CASCADE;\n  END IF;\nEND\n$$",
         since: 1,
         class: :constraint,
+        backfill: nil,
+        presence: :required,
         revisions: [
           {1,
            %{
              type: "f",
              columns: ["comment_uuid"],
-             definition:
-               "FOREIGN KEY (comment_uuid) REFERENCES __SCHEMA__.phoenix_kit_comments(uuid) ON DELETE CASCADE",
-             name_template: nil,
+             on_delete: "c",
              foreign_table: "phoenix_kit_comments",
              foreign_columns: ["uuid"],
-             on_delete: "c",
-             on_update: "a"
+             on_update: "a",
+             definition:
+               "FOREIGN KEY (comment_uuid) REFERENCES __SCHEMA__.phoenix_kit_comments(uuid) ON DELETE CASCADE",
+             name_template: nil
            }}
-        ],
-        presence: :required,
-        backfill: nil
+        ]
       },
       %{
         id: "constraint:phoenix_kit_comments_dislikes.fk_comments_dislikes_user_uuid",
@@ -1238,22 +1327,22 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "DO $$\nBEGIN\n  IF NOT EXISTS (\n    SELECT 1\n    FROM pg_constraint c\n    JOIN pg_class t ON t.oid = c.conrelid\n    JOIN pg_namespace n ON n.oid = t.relnamespace\n    WHERE c.conname = 'fk_comments_dislikes_user_uuid'\n      AND t.relname = 'phoenix_kit_comments_dislikes'\n      AND n.nspname = '__SCHEMA__'\n  ) THEN\n    ALTER TABLE __SCHEMA__.phoenix_kit_comments_dislikes ADD CONSTRAINT fk_comments_dislikes_user_uuid FOREIGN KEY (user_uuid) REFERENCES __SCHEMA__.phoenix_kit_users(uuid) ON DELETE CASCADE;\n  END IF;\nEND\n$$",
         since: 1,
         class: :constraint,
+        backfill: nil,
+        presence: :required,
         revisions: [
           {1,
            %{
              type: "f",
              columns: ["user_uuid"],
-             definition:
-               "FOREIGN KEY (user_uuid) REFERENCES __SCHEMA__.phoenix_kit_users(uuid) ON DELETE CASCADE",
-             name_template: nil,
+             on_delete: "c",
              foreign_table: "phoenix_kit_users",
              foreign_columns: ["uuid"],
-             on_delete: "c",
-             on_update: "a"
+             on_update: "a",
+             definition:
+               "FOREIGN KEY (user_uuid) REFERENCES __SCHEMA__.phoenix_kit_users(uuid) ON DELETE CASCADE",
+             name_template: nil
            }}
-        ],
-        presence: :required,
-        backfill: nil
+        ]
       },
       %{
         id: "constraint:phoenix_kit_comments_likes.fk_comments_likes_comment",
@@ -1269,22 +1358,22 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "DO $$\nBEGIN\n  IF NOT EXISTS (\n    SELECT 1\n    FROM pg_constraint c\n    JOIN pg_class t ON t.oid = c.conrelid\n    JOIN pg_namespace n ON n.oid = t.relnamespace\n    WHERE c.conname = 'fk_comments_likes_comment'\n      AND t.relname = 'phoenix_kit_comments_likes'\n      AND n.nspname = '__SCHEMA__'\n  ) THEN\n    ALTER TABLE __SCHEMA__.phoenix_kit_comments_likes ADD CONSTRAINT fk_comments_likes_comment FOREIGN KEY (comment_uuid) REFERENCES __SCHEMA__.phoenix_kit_comments(uuid) ON DELETE CASCADE;\n  END IF;\nEND\n$$",
         since: 1,
         class: :constraint,
+        backfill: nil,
+        presence: :required,
         revisions: [
           {1,
            %{
              type: "f",
              columns: ["comment_uuid"],
-             definition:
-               "FOREIGN KEY (comment_uuid) REFERENCES __SCHEMA__.phoenix_kit_comments(uuid) ON DELETE CASCADE",
-             name_template: nil,
+             on_delete: "c",
              foreign_table: "phoenix_kit_comments",
              foreign_columns: ["uuid"],
-             on_delete: "c",
-             on_update: "a"
+             on_update: "a",
+             definition:
+               "FOREIGN KEY (comment_uuid) REFERENCES __SCHEMA__.phoenix_kit_comments(uuid) ON DELETE CASCADE",
+             name_template: nil
            }}
-        ],
-        presence: :required,
-        backfill: nil
+        ]
       },
       %{
         id: "constraint:phoenix_kit_comments_likes.fk_comments_likes_user_uuid",
@@ -1300,22 +1389,22 @@ defmodule PhoenixKitComments.ExpectedSchema do
           "DO $$\nBEGIN\n  IF NOT EXISTS (\n    SELECT 1\n    FROM pg_constraint c\n    JOIN pg_class t ON t.oid = c.conrelid\n    JOIN pg_namespace n ON n.oid = t.relnamespace\n    WHERE c.conname = 'fk_comments_likes_user_uuid'\n      AND t.relname = 'phoenix_kit_comments_likes'\n      AND n.nspname = '__SCHEMA__'\n  ) THEN\n    ALTER TABLE __SCHEMA__.phoenix_kit_comments_likes ADD CONSTRAINT fk_comments_likes_user_uuid FOREIGN KEY (user_uuid) REFERENCES __SCHEMA__.phoenix_kit_users(uuid) ON DELETE CASCADE;\n  END IF;\nEND\n$$",
         since: 1,
         class: :constraint,
+        backfill: nil,
+        presence: :required,
         revisions: [
           {1,
            %{
              type: "f",
              columns: ["user_uuid"],
-             definition:
-               "FOREIGN KEY (user_uuid) REFERENCES __SCHEMA__.phoenix_kit_users(uuid) ON DELETE CASCADE",
-             name_template: nil,
+             on_delete: "c",
              foreign_table: "phoenix_kit_users",
              foreign_columns: ["uuid"],
-             on_delete: "c",
-             on_update: "a"
+             on_update: "a",
+             definition:
+               "FOREIGN KEY (user_uuid) REFERENCES __SCHEMA__.phoenix_kit_users(uuid) ON DELETE CASCADE",
+             name_template: nil
            }}
-        ],
-        presence: :required,
-        backfill: nil
+        ]
       }
     ]
   end

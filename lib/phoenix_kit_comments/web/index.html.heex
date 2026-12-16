@@ -234,11 +234,7 @@
             [
               %{
                 label: gettext("Author"),
-                value:
-                  if(comment.user,
-                    do: author_label(comment, @show_emails),
-                    else: gettext("Deleted user")
-                  )
+                value: author_line(comment, @show_emails)
               },
               %{
                 label: gettext("Date"),
@@ -294,11 +290,9 @@
                 <.comment_content_preview comment={comment} />
               </.table_default_cell>
               <.table_default_cell class="text-sm">
-                <%= if comment.user do %>
-                  {author_label(comment, @show_emails)}
-                <% else %>
-                  <span class="text-base-content/50">{gettext("Deleted user")}</span>
-                <% end %>
+                <span class={is_nil(comment.user) && "text-base-content/50"}>
+                  {author_line(comment, @show_emails)}
+                </span>
               </.table_default_cell>
               <.table_default_cell>
                 <.resource_chip comment={comment} resource_context={@resource_context} />
@@ -372,9 +366,7 @@
 
         <div class="flex flex-wrap items-center gap-2 mb-3 text-sm text-base-content/70">
           <span>
-            {if @viewing_comment.user,
-              do: author_label(@viewing_comment, @show_emails),
-              else: gettext("Deleted user")}
+            {author_line(@viewing_comment, @show_emails)}
           </span>
           <span class="text-base-content/30">·</span>
           <span>{format_date(@viewing_comment.inserted_at, @date_settings)}</span>

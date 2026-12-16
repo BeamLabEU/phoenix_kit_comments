@@ -24,6 +24,16 @@ defmodule PhoenixKitComments.Migrations do
       `test/integration/migrations_build_alone_test.exs` proves that against
       core's chain (core's `PhoenixKit.TestSupport.ModuleChainCheck`).
 
+  ## V2
+
+  The person behind an organization's acting session, on the comment:
+  `acting_user_uuid` (a nullable foreign key to `phoenix_kit_users`, `ON
+  DELETE SET NULL`, with a partial index for that delete) and
+  `acting_display_name` (the person's name as it read when they wrote). Only
+  additions: `ADD COLUMN IF NOT EXISTS`, a guarded constraint and `CREATE
+  INDEX IF NOT EXISTS`, so the same statements run on top of core's tables
+  and on tables V1 created here.
+
   From V1 on, this chain owns the tables' shape: a change to them is a new
   version here, never a core migration (core enforces that since V223; see
   core's `dev_docs/plans/2026-10-25-module-table-ownership.md`). Until core's
@@ -42,8 +52,11 @@ defmodule PhoenixKitComments.Migrations do
   ## Adding a version
 
   1. Append the new statements to `up_statements/2` behind `target >= N`
-     (never edit V1's statements: hosts past V1 never re-run them).
+     (never edit a shipped version's statements: hosts past it never re-run
+     them).
   2. Bump `@current_version`.
+  3. Regenerate `PhoenixKitComments.ExpectedSchema` (the header of
+     `expected_schema.ex` has the command).
 
   The migrated version is a `pkcmt_schema:<N>` `COMMENT ON TABLE` marker on
   `phoenix_kit_comments`; a table without one reads as version 0 — the shape
@@ -52,7 +65,7 @@ defmodule PhoenixKitComments.Migrations do
 
   use Ecto.Migration
 
-  @current_version 1
+  @current_version 2
   @marker_prefix "pkcmt_schema:"
   @version_table "phoenix_kit_comments"
 
@@ -126,8 +139,8 @@ defmodule PhoenixKitComments.Migrations do
   the tables and on one with none of them.
 
   V1 order: every `CREATE TABLE`, then every constraint guard (primary keys,
-  then foreign keys, then the CHECK), then every index, then the version marker
-  last.
+  then foreign keys, then the CHECK), then every index. Each later version's
+  statements follow in version order, and the version marker comes last.
 
   `target` selects how much of the chain to emit (default `current_version/0`);
   the wrapper migration core's update task generates passes an explicit
@@ -144,6 +157,7 @@ defmodule PhoenixKitComments.Migrations do
 
     List.flatten([
       v1_statements(prefix, p),
+      if(target >= 2, do: v2_statements(prefix, p), else: []),
       "COMMENT ON TABLE #{p}#{@version_table} IS '#{@marker_prefix}#{target}'"
     ])
   end
@@ -325,6 +339,27 @@ defmodule PhoenixKitComments.Migrations do
       "CREATE INDEX IF NOT EXISTS phoenix_kit_comments_dislikes_user_uuid_idx ON #{p}phoenix_kit_comments_dislikes USING btree (user_uuid)",
       "CREATE UNIQUE INDEX IF NOT EXISTS phoenix_kit_comment_media_comment_position_index ON #{p}phoenix_kit_comment_media USING btree (comment_uuid, \"position\")",
       "CREATE INDEX IF NOT EXISTS phoenix_kit_comment_media_file_uuid_index ON #{p}phoenix_kit_comment_media USING btree (file_uuid)"
+    ]
+  end
+
+  # ── V2: the person behind an organization's acting session ───────────────
+
+  # `user_uuid` stays the organization's account; these two say which person
+  # wrote. `ON DELETE SET NULL` like `fk_comments_user_uuid`: a person who is
+  # removed leaves the comment, and the name it was written under, in place.
+  # The index is partial because most comments have no acting person; it is
+  # what that `SET NULL` scans.
+  defp v2_statements(prefix, p) do
+    [
+      ~s(ALTER TABLE #{p}phoenix_kit_comments ADD COLUMN IF NOT EXISTS "acting_user_uuid" uuid),
+      ~s(ALTER TABLE #{p}phoenix_kit_comments ADD COLUMN IF NOT EXISTS "acting_display_name" text),
+      guarded_constraint(
+        prefix,
+        "phoenix_kit_comments",
+        "fk_comments_acting_user_uuid",
+        "ALTER TABLE #{p}phoenix_kit_comments ADD CONSTRAINT fk_comments_acting_user_uuid FOREIGN KEY (acting_user_uuid) REFERENCES #{p}phoenix_kit_users(uuid) ON DELETE SET NULL"
+      ),
+      "CREATE INDEX IF NOT EXISTS phoenix_kit_comments_acting_user_uuid_idx ON #{p}phoenix_kit_comments USING btree (acting_user_uuid) WHERE (acting_user_uuid IS NOT NULL)"
     ]
   end
 

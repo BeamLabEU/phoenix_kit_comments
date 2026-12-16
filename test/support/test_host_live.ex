@@ -53,6 +53,10 @@ defmodule PhoenixKitComments.Test.HostLive do
      |> assign(:show_likes, params["likes"] != "off")
      # `?open=1`: the editor shown from the first render (`composer_start_open`).
      |> assign(:start_open, params["open"] == "1")
+     # `?acting=person|both|organization|by_viewer|raises|junk`: the
+     # `acting_person` attr. Absent, the attr is not passed at all — the
+     # host that has never heard of it.
+     |> assign(:acting_attrs, acting_attrs(params["acting"]))
      |> assign(:comments_updated, nil)}
   end
 
@@ -74,6 +78,7 @@ defmodule PhoenixKitComments.Test.HostLive do
         current_user={@current_user}
         pk_scope={@pk_scope}
         decoration_keys={@decoration_keys}
+        {@acting_attrs}
       />
       <.live_component
         :if={@no_scope}
@@ -85,6 +90,7 @@ defmodule PhoenixKitComments.Test.HostLive do
         show_likes={@show_likes}
         current_user={@current_user}
         decoration_keys={@decoration_keys}
+        {@acting_attrs}
       />
       </div>
       <div :if={@second_thread} id="second-thread">
@@ -100,6 +106,25 @@ defmodule PhoenixKitComments.Test.HostLive do
     </div>
     """
   end
+
+  defp acting_attrs(nil), do: %{}
+  defp acting_attrs("person"), do: %{acting_person: :person}
+  defp acting_attrs("both"), do: %{acting_person: :both}
+  defp acting_attrs("organization"), do: %{acting_person: :organization}
+  defp acting_attrs("by_viewer"), do: %{acting_person: &__MODULE__.acting_by_viewer/2}
+  defp acting_attrs("raises"), do: %{acting_person: fn _comment, _scope -> raise "host bug" end}
+  defp acting_attrs("junk"), do: %{acting_person: fn _comment, _scope -> :everything end}
+
+  @doc """
+  A host's per-viewer rule: staff (here, whoever holds
+  `comments.moderate_all`) see the organization and the person, everyone
+  else the person.
+  """
+  def acting_by_viewer(_comment, %PhoenixKit.Users.Auth.Scope{cached_permissions: permissions}) do
+    if MapSet.member?(permissions, "comments.moderate_all"), do: :both, else: :person
+  end
+
+  def acting_by_viewer(_comment, _scope), do: :person
 
   # A host re-render with no new data — the cheapest way for a test to make
   # the component's `update/2` run again, which is what a settings change

@@ -25,9 +25,10 @@ defmodule PhoenixKitComments.MigrationsTest do
     phoenix_kit_comments_dislikes_user_uuid_idx
     phoenix_kit_comment_media_comment_position_index
     phoenix_kit_comment_media_file_uuid_index
+    phoenix_kit_comments_acting_user_uuid_idx
   )
 
-  # 4 primary keys, 8 foreign keys, 1 CHECK.
+  # 4 primary keys, 9 foreign keys, 1 CHECK.
   @constraints ~w(
     phoenix_kit_comments_pkey
     phoenix_kit_comments_likes_pkey
@@ -42,10 +43,11 @@ defmodule PhoenixKitComments.MigrationsTest do
     phoenix_kit_comment_media_comment_uuid_fkey
     phoenix_kit_comment_media_file_uuid_fkey
     phoenix_kit_comments_attribution_mode_check
+    fk_comments_acting_user_uuid
   )
 
-  test "chain is V1 and marks phoenix_kit_comments" do
-    assert Migrations.current_version() == 1
+  test "chain is V2 and marks phoenix_kit_comments" do
+    assert Migrations.current_version() == 2
     assert Migrations.version_table() == "phoenix_kit_comments"
   end
 
@@ -64,12 +66,38 @@ defmodule PhoenixKitComments.MigrationsTest do
     assert Enum.count(stmts, &(&1 =~ ~r/CREATE TABLE/)) == length(@tables)
 
     assert List.last(stmts) ==
-             "COMMENT ON TABLE public.phoenix_kit_comments IS 'pkcmt_schema:1'"
+             "COMMENT ON TABLE public.phoenix_kit_comments IS 'pkcmt_schema:2'"
   end
 
   test "up_statements/2 defaults target to current_version/0 and clamps above it" do
-    assert Migrations.up_statements("public") == Migrations.up_statements("public", 1)
-    assert Migrations.up_statements("public", 99) == Migrations.up_statements("public", 1)
+    assert Migrations.up_statements("public") == Migrations.up_statements("public", 2)
+    assert Migrations.up_statements("public", 99) == Migrations.up_statements("public", 2)
+  end
+
+  test "V2 adds the acting person's columns, on top of V1 and never as part of it" do
+    v1 = Migrations.up_statements("public", 1)
+    v2 = Migrations.up_statements("public", 2)
+
+    # A stale wrapper asking for V1 gets V1's objects and V1's marker.
+    refute Enum.any?(v1, &(&1 =~ "acting_"))
+    assert List.last(v1) == "COMMENT ON TABLE public.phoenix_kit_comments IS 'pkcmt_schema:1'"
+
+    # V1's statements are untouched and come first.
+    v1_body = List.delete_at(v1, -1)
+    assert Enum.take(v2, length(v1_body)) == v1_body
+
+    added = v2 |> Enum.drop(length(v1_body)) |> List.delete_at(-1)
+
+    assert [
+             ~s(ALTER TABLE public.phoenix_kit_comments ADD COLUMN IF NOT EXISTS "acting_user_uuid" uuid),
+             ~s(ALTER TABLE public.phoenix_kit_comments ADD COLUMN IF NOT EXISTS "acting_display_name" text),
+             fk,
+             index
+           ] = added
+
+    assert fk =~ "ADD CONSTRAINT fk_comments_acting_user_uuid FOREIGN KEY (acting_user_uuid)"
+    assert index =~ "phoenix_kit_comments_acting_user_uuid_idx"
+    assert index =~ "WHERE (acting_user_uuid IS NOT NULL)"
   end
 
   test "no statement can destroy data, in either direction" do
@@ -134,6 +162,7 @@ defmodule PhoenixKitComments.MigrationsTest do
     for {name, action} <- [
           {"fk_comments_parent", "CASCADE"},
           {"fk_comments_user_uuid", "SET NULL"},
+          {"fk_comments_acting_user_uuid", "SET NULL"},
           {"fk_comments_likes_comment", "CASCADE"},
           {"fk_comments_likes_user_uuid", "CASCADE"},
           {"fk_comments_dislikes_comment", "CASCADE"},
@@ -154,7 +183,7 @@ defmodule PhoenixKitComments.MigrationsTest do
     assert joined =~ "REFERENCES tenant_a.phoenix_kit_comments(uuid)"
     assert joined =~ "REFERENCES tenant_a.phoenix_kit_users(uuid)"
     assert joined =~ "REFERENCES tenant_a.phoenix_kit_files(uuid)"
-    assert joined =~ "COMMENT ON TABLE tenant_a.phoenix_kit_comments IS 'pkcmt_schema:1'"
+    assert joined =~ "COMMENT ON TABLE tenant_a.phoenix_kit_comments IS 'pkcmt_schema:2'"
   end
 
   test "down only rewrites the marker" do

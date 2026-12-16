@@ -12,6 +12,7 @@ Resource-agnostic, polymorphic commenting module for [PhoenixKit](https://github
 - **Like/dislike reactions** — one per user per comment, with denormalized counters and transaction-safe updates
 - **Attachments and voice notes** — images, video, audio and files, pasted, dropped or picked, through the host's storage
 - **Translated** — English, German, Spanish, Estonian, French, Italian, Russian and Chinese
+- **Organizations** — a comment written by a person acting for an organization keeps the organization as its author and records the person; the host decides which of the two each reader sees
 - **Moderation** — optional approval workflow; comments start as `"pending"` when moderation is enabled
 - **Admin dashboard** — search, filter by status/resource type, paginate, and perform bulk actions
 - **Auto-discovery** — implements `PhoenixKit.Module` behaviour; PhoenixKit finds it at startup with zero config
@@ -66,6 +67,63 @@ Use the `CommentsComponent` LiveComponent in any LiveView:
   resource_uuid={@post.uuid}
   current_user={@current_user}
 />
+```
+
+### Organizations: the person behind a comment
+
+In a session where a person acts for a managed organization, the session's user
+is the organization's account and the person is `Scope.acting_user_uuid(scope)`.
+A comment written there keeps the organization as its author (`user_uuid`,
+`author_display_name`), so who may edit or delete it, your handler's callbacks
+and every count work as before. It also records the person:
+
+- `acting_user_uuid` — the person (`nil` once that person is deleted);
+- `acting_display_name` — their name as it read when they wrote. It stays when
+  they are renamed or deleted.
+
+Both are on every `%Comment{}` you are handed (`get_comment/1`,
+`list_comments/3`, the handler callbacks), and the moderation page prints
+"Organization · via Person". The `comments.comment_created`, `_updated` and
+`_deleted` activity entries carry `acting_user_uuid` (and `impersonated_by_uuid`
+when you pass `pk_scope`), so core's Activity page names the person too.
+
+The component reads the person at submit: from `pk_scope` when you pass it,
+otherwise from `current_user`. Nothing a client sends can set it.
+
+What a reader sees is yours to decide, with `acting_person`:
+
+```heex
+<.live_component
+  module={PhoenixKitComments.Web.CommentsComponent}
+  id="comments"
+  resource_type="order"
+  resource_uuid={@order.uuid}
+  current_user={@scope.user}
+  pk_scope={@scope}
+  acting_person={fn _comment, scope -> if MyApp.staff?(scope), do: :both, else: :person end}
+/>
+```
+
+| Value | The header shows |
+|-------|------------------|
+| `:organization` (default) | the organization's name, as before |
+| `:person` | the person's name and face |
+| `:both` | "Organization · via Person" |
+| `fn comment, scope -> mode end` | your choice per comment and viewer (`scope` is the viewer's, `nil` when anonymous) |
+
+A comment with no recorded person (one written in a person's own session, and
+every comment from before 0.10.0) shows as it always did, whatever the mode. So
+does a comment posted as a project (`project_attribution`): the project's name
+is there so readers do not see who wrote.
+
+From your own code, pass the person to `create_comment/4` as `:acting_user`
+(an atom key; string keys from params are ignored):
+
+```elixir
+PhoenixKitComments.create_comment("order", order.uuid, scope.user.uuid, %{
+  content: "Shipped today.",
+  acting_user: Scope.acting_user_uuid(scope)
+})
 ```
 
 ### Resource handler callbacks
@@ -401,7 +459,9 @@ pixel) just by showing the comment. Attachments are unaffected.
 
 ### Database tables
 
-- `phoenix_kit_comments` — comment records (UUIDv7 primary keys)
+- `phoenix_kit_comments` — comment records (UUIDv7 primary keys). The module's
+  migration V2 (0.10.0) adds `acting_user_uuid` and `acting_display_name`; run
+  `mix phoenix_kit.update` after upgrading
 - `phoenix_kit_comments_likes` — like records, one per `(comment_uuid, user_uuid)`
 - `phoenix_kit_comments_dislikes` — dislike records, one per `(comment_uuid, user_uuid)`
 - `phoenix_kit_comment_media` — attachments, linking stored files to comments by position
