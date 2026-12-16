@@ -2,6 +2,28 @@
 
 All notable changes to PhoenixKitComments will be documented in this file.
 
+## 0.10.0 - 2026-12-16
+
+**Migration V2** — run `mix phoenix_kit.update` after upgrading to add the acting-person columns to `phoenix_kit_comments`. **Requires PhoenixKit 3.12.0** (`>= 3.12.0 and < 4.0.0`; it was `>= 3.11.0`, bringing Leaf `~> 0.15`): update core and this module together (`mix deps.update phoenix_kit leaf phoenix_kit_comments`).
+
+### Added
+
+- **The person behind an organization's comment.** A comment written in an organization's acting session keeps the organization as its author (`user_uuid`, `author_display_name`) — so edit/delete rights, handler callbacks and counts work as before — while recording the person in `acting_user_uuid` (set to `nil` if the person is deleted) and freezing their display name in `acting_display_name` (`Comment.acting_person_name/1`, `Comment.put_acting_user/2`).
+- **Migration V2** (`PhoenixKitComments.Migrations`) adds `acting_user_uuid`, `acting_display_name`, the `fk_comments_acting_user_uuid` foreign key (`ON DELETE SET NULL`) and the partial `phoenix_kit_comments_acting_user_uuid_idx` index to `phoenix_kit_comments`. Additions only, safe on top of both core's tables and V1; `ExpectedSchema` regenerated.
+- **`acting_person` on `CommentsComponent`**: chooses what the thread header shows for a comment written for an organization — `:organization` (default, unchanged), `:person` (the person's name and avatar), `:both` (`"Organization · via Person"`), or a function `(comment, scope -> mode)` asked per comment with the viewer's scope (raises, exits or unknown values fall back to `:organization`). Comments without a recorded person and project-voice comments always show as before.
+- **Server-only `:acting_user` and `:impersonated_by_uuid` on `create_comment/4`** (atom keys only; string keys are dropped). `:acting_user` takes a uuid or `%{uuid: uuid, display_name: name}`; `nil` or `user_uuid` itself records nobody, and an unknown person returns `{:error, :invalid_acting_user}` (also checked by `precheck_create/5`). `:impersonated_by_uuid` is logged to the activity entry only and never stored on the comment.
+- **Moderation page and translations**: the moderation list and detail modal print `"Organization · via Person"` (`CommentsComponent.author_via_person/2`) using the frozen name (never an email), translated in all eight locales (`en`, `de`, `es`, `et`, `fr`, `it`, `ru`, `zh`).
+
+### Changed
+
+- **Activity entries carry the acting person and impersonator.** `CommentsComponent` reads actor options through core's `PhoenixKitWeb.Actor.opts/1` (from `pk_scope` when it matches `current_user`, otherwise from `current_user`) and forwards them on create, edit and delete, so `comments.comment_created`, `_updated` and `_deleted` activity entries carry `acting_user_uuid` and `impersonated_by_uuid`.
+- **The core floor is 3.12.0** (`>= 3.12.0 and < 4.0.0`).
+- Dependencies updated (`phoenix_kit` 3.12.0, `leaf` 0.16.0, `phoenix_live_view` 1.2.18, `phoenix` 1.8.19, `mdex` 0.15.2 and others in the lock).
+
+### Fixed
+
+- Cleared an ExDoc warning in `PhoenixKitComments.Migrations` referencing the hidden `ExpectedSchema` module.
+
 ## 0.9.0 - 2026-12-06
 
 No migration. **Requires PhoenixKit 3.11.0** (`>= 3.11.0 and < 4.0.0`; it was `>= 3.5.0`): update core and Leaf together with this release (`mix deps.update phoenix_kit leaf phoenix_kit_comments`). Leaf comes from core and must be 0.14 or later. The `leaf.js` the page serves must match the Leaf in your lock.

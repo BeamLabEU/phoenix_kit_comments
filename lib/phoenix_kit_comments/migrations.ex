@@ -55,8 +55,8 @@ defmodule PhoenixKitComments.Migrations do
      (never edit a shipped version's statements: hosts past it never re-run
      them).
   2. Bump `@current_version`.
-  3. Regenerate `PhoenixKitComments.ExpectedSchema` (the header of
-     `expected_schema.ex` has the command).
+  3. Regenerate `ExpectedSchema` (the header of `expected_schema.ex` has the
+     command).
 
   The migrated version is a `pkcmt_schema:<N>` `COMMENT ON TABLE` marker on
   `phoenix_kit_comments`; a table without one reads as version 0 — the shape
