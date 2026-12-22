@@ -145,6 +145,13 @@ defmodule PhoenixKitComments.Web.TextTransformTest do
     assert CommentsComponent.transform_text(%{}, :edit, "abc") == "abc"
     assert CommentsComponent.transform_text(%{text_transform: :nope}, :edit, "abc") == "abc"
     assert CommentsComponent.transform_text(%{text_transform: fn _ -> "x" end}, :edit, "a") == "a"
+    # Bytes that are no text would fail at the database: kept as written.
+    assert CommentsComponent.transform_text(
+             %{text_transform: fn _, _ -> <<255>> end},
+             :write,
+             "a"
+           ) ==
+             "a"
   end
 
   describe "a picked suggestion" do

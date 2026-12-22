@@ -3304,8 +3304,11 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
   def transform_text(%{text_transform: fun}, stage, text)
       when is_function(fun, 2) and is_binary(text) do
     case fun.(stage, text) do
-      transformed when is_binary(transformed) -> transformed
-      _ -> text
+      transformed when is_binary(transformed) ->
+        if String.valid?(transformed), do: transformed, else: text
+
+      _ ->
+        text
     end
   rescue
     error ->
