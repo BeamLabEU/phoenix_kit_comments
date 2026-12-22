@@ -31,6 +31,7 @@ defmodule PhoenixKitComments.Web.Index do
   require Logger
 
   alias PhoenixKit.Settings
+  alias PhoenixKit.Users.Auth.User
   alias PhoenixKit.Utils.Routes
   alias PhoenixKitComments.Comment
   alias PhoenixKitComments.Web.CommentsComponent
@@ -588,8 +589,13 @@ defmodule PhoenixKitComments.Web.Index do
   # Who wrote it. The email only for a `comments.moderate_all` holder:
   # seeing a comment on a record you manage is not a licence to its author's
   # address. Everyone else sees the name the public thread shows.
+  # The address goes through `User.delivery_email/1`: an organization's
+  # `email` is an internal `.invalid` placeholder never shown to anyone, and
+  # its contact address may be missing, when the name stands in.
   defp author_label(%{user: nil}, _show_emails), do: nil
-  defp author_label(%{user: %{email: email}}, true), do: email
+
+  defp author_label(%{user: user} = comment, true),
+    do: User.delivery_email(user) || CommentsComponent.author_name(comment)
 
   defp author_label(comment, false), do: CommentsComponent.author_name(comment)
 
