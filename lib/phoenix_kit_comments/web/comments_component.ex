@@ -3305,7 +3305,15 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
       when is_function(fun, 2) and is_binary(text) do
     case fun.(stage, text) do
       transformed when is_binary(transformed) ->
-        if String.valid?(transformed), do: transformed, else: text
+        if String.valid?(transformed) do
+          transformed
+        else
+          Logger.warning(
+            "[PhoenixKitComments] text_transform answered bytes that are no text; text kept as written"
+          )
+
+          text
+        end
 
       _ ->
         text
