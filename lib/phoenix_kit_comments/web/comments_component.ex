@@ -89,6 +89,17 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     person the draft mentions who will not hear of it ("can't open this
     project"). Each message shows under the composer while that draft is
     being written. A raise or exit from it counts as no warning.
+  - `text_transform` - `(stage, text -> text)`: the host's rewrite of what
+    people write in this thread's boxes. `:write` is applied to the text of
+    a new comment, a reply or an edit as it is submitted, before it is
+    checked and stored; `:edit` to the stored text an edit box opens on and
+    to the value a `@` / `#` pick inserts in the rich editor. A host whose
+    records have short names uses it to let people type and read `#ACME-42`
+    while the stored text keeps the full mention token. The two must be
+    inverses: what `:edit` shows, `:write` must turn back into the stored
+    text. Anything but a string back, a raise, a throw or an exit leaves the
+    text as it was. Not applied to `create_comment/4` / `update_comment/3`
+    called directly: such a caller rewrites its own text.
   - `withhold_mention_titles` - Set on PUBLIC pages: a `#[type:uuid]`
     mention of a record the reader cannot open renders without its title
     (default: `false`). Nothing validates mention tokens on write, so a
@@ -365,6 +376,8 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
       # mentioned in the draft will hear of it ("Anna can't open this
       # project, so she won't be told."). Shown under the composer.
       |> assign_new(:mention_warning, fn -> nil end)
+      # `(stage, text -> text)`, see the moduledoc; nil rewrites nothing.
+      |> assign_new(:text_transform, fn -> nil end)
       # `{draft, [message]}`: the warnings and the draft they were worked out
       # for. Shown only while that is still the draft, so a posted, cancelled
       # or replaced draft takes its warnings with it (`mention_warnings/1`).
@@ -656,6 +669,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
           text
       end
 
+    comment_text = transform_text(socket, :write, comment_text)
     metadata_params = client_metadata(params, socket)
 
     if inline_image?(comment_text) do
@@ -890,7 +904,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
           {:noreply,
            socket
            |> assign(:editing_uuid, comment_uuid)
-           |> assign(:editing_content, comment.content)
+           |> assign(:editing_content, transform_text(socket, :edit, comment.content || ""))
            |> assign(:editing_decoration_uuid, nil)
            |> assign(:editing_decoration_value, decoration_label)
            |> assign(:reply_to, nil)}
@@ -936,6 +950,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
         _ ->
           ""
       end
+      |> then(&transform_text(socket, :write, &1))
 
     # Preload :media so `do_save_edit` can tell a genuinely-empty edit apart
     # from clearing the text of a GIF/attachment comment (which is allowed).
@@ -3248,7 +3263,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     if own_editor(socket, editor_id) != :pass do
       results =
         if socket.assigns[:mentions_on],
-          do: mention_suggestions(socket.assigns, trigger, query),
+          do: socket.assigns |> mention_suggestions(trigger, query) |> transform_values(socket),
           else: []
 
       send_update(Leaf,
@@ -3265,6 +3280,48 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
   end
 
   defp handle_leaf(socket, _message), do: socket
+
+  # A picked suggestion goes into an edit box, so it is shown the way the
+  # host shows stored text there (`text_transform`'s `:edit`).
+  defp transform_values(results, socket) do
+    Enum.map(results, fn
+      %{value: value} = row when is_binary(value) ->
+        %{row | value: transform_text(socket, :edit, value)}
+
+      row ->
+        row
+    end)
+  end
+
+  # The host's `text_transform` (see the moduledoc) for `stage`. Whatever goes
+  # wrong in the host's function, the text goes on as it was: a host bug must
+  # not lose what someone wrote, or take the page down.
+  @doc false
+  @spec transform_text(Phoenix.LiveView.Socket.t() | map(), :write | :edit, term()) :: term()
+  def transform_text(%Phoenix.LiveView.Socket{assigns: assigns}, stage, text),
+    do: transform_text(assigns, stage, text)
+
+  def transform_text(%{text_transform: fun}, stage, text)
+      when is_function(fun, 2) and is_binary(text) do
+    case fun.(stage, text) do
+      transformed when is_binary(transformed) -> transformed
+      _ -> text
+    end
+  rescue
+    error ->
+      Logger.warning(
+        "[PhoenixKitComments] text_transform raised #{inspect(error.__struct__)}; text kept as written"
+      )
+
+      text
+  catch
+    kind, _ ->
+      Logger.warning("[PhoenixKitComments] text_transform #{kind}; text kept as written")
+
+      text
+  end
+
+  def transform_text(_assigns, _stage, text), do: text
 
   defp own_editor(socket, editor_id) when is_binary(editor_id) do
     own_id = socket.assigns[:id]
