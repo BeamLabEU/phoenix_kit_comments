@@ -904,7 +904,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
           {:noreply,
            socket
            |> assign(:editing_uuid, comment_uuid)
-           |> assign(:editing_content, transform_text(socket, :edit, comment.content || ""))
+           |> assign(:editing_content, transform_text(socket, :edit, comment.content))
            |> assign(:editing_decoration_uuid, nil)
            |> assign(:editing_decoration_value, decoration_label)
            |> assign(:reply_to, nil)}
