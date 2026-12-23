@@ -20,7 +20,7 @@ Resource-agnostic, polymorphic commenting module for [PhoenixKit](https://github
 
 ## Installation
 
-Version 0.10 requires PhoenixKit `>= 3.12.0 and < 4.0.0`. Add
+This module requires PhoenixKit `>= 3.13.0 and < 4.0.0`. Add
 `phoenix_kit_comments` to your dependencies in `mix.exs`.
 
 ```elixir
@@ -337,7 +337,7 @@ No setup: the module declares `css_sources/0`, and core's
 
 ### Embedding the composer
 
-The Leaf version supplied by PhoenixKit 3.12 sends edits and mention
+The Leaf version supplied by PhoenixKit 3.13 sends edits and mention
 requests directly to the comments component via `notify`. Existing
 `use PhoenixKitComments.Embed` declarations can stay in place.
 
