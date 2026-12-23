@@ -3737,6 +3737,9 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
           start_button={false}
           upload={@ctx.uploads.attachment}
           class={nil}
+          send_label={nil}
+          send_icon="hero-paper-airplane"
+          sending_label={nil}
         />
         <.live_file_input upload={@ctx.uploads.attachment} class="sr-only" />
       <% end %>
