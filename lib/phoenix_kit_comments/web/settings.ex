@@ -73,6 +73,7 @@ defmodule PhoenixKitComments.Web.Settings do
         socket
         |> assign(:project_title, Settings.get_project_title())
         |> load_settings()
+        |> assign_form()
       else
         socket
       end
@@ -88,6 +89,15 @@ defmodule PhoenixKitComments.Web.Settings do
   end
 
   def handle_event("switch_settings_tab", _params, socket), do: {:noreply, socket}
+
+  # The form as it is being edited (`@form`), so a re-render — a tab switch,
+  # a flash — shows what the admin typed rather than what is stored. Nothing
+  # is written and nothing is validated here: Save does both. The stored
+  # values stay in the `:comments_*` assigns, which `maybe_switch_module/2`
+  # compares with.
+  def handle_event("change_settings", %{"settings" => %{} = settings}, socket) do
+    {:noreply, put_form_edits(socket, settings)}
+  end
 
   def handle_event("save", params, socket) do
     authorized(socket, fn -> do_save_settings(params, socket) end)
@@ -241,7 +251,8 @@ defmodule PhoenixKitComments.Web.Settings do
       {:noreply,
        socket
        |> put_flash(:info, gettext("Settings saved successfully"))
-       |> load_settings()}
+       |> load_settings()
+       |> assign_form()}
     else
       _error ->
         {:noreply,
@@ -320,7 +331,8 @@ defmodule PhoenixKitComments.Web.Settings do
         {:noreply,
          socket
          |> put_flash(:info, gettext("Settings reset to defaults"))
-         |> load_settings()}
+         |> load_settings()
+         |> assign_form()}
 
       _error ->
         {:noreply, put_flash(socket, :error, gettext("Something went wrong. Please try again."))}
@@ -507,6 +519,29 @@ defmodule PhoenixKitComments.Web.Settings do
     |> assign(:counts_by_type, %{})
     |> assign(:unconfigured_types, [])
     |> assign(:metadata_keys_by_type, %{})
+    |> assign_form()
+  end
+
+  # What the form's inputs show: the stored values, until the admin edits
+  # them (`change_settings`). Put back after a save and after Reset, so a
+  # number the save clamped shows as stored. Not by `load_settings/1`
+  # itself: the link patterns tab reloads too, and must not undo an edit
+  # waiting on another tab.
+  defp assign_form(socket) do
+    assign(
+      socket,
+      :form,
+      Map.new(@allowed_settings, &{&1, Map.fetch!(socket.assigns, String.to_existing_atom(&1))})
+    )
+  end
+
+  defp put_form_edits(socket, settings) do
+    edited =
+      settings
+      |> Map.take(@allowed_settings)
+      |> Map.filter(fn {_key, value} -> is_binary(value) end)
+
+    assign(socket, :form, Map.merge(socket.assigns.form, edited))
   end
 
   defp load_settings(socket) do
