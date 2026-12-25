@@ -301,6 +301,8 @@ defmodule PhoenixKitComments.Web.ModerationScopeTest do
 
       {:ok, _view, html} = open(ctx.conn, ctx.all_scope)
       assert html =~ "said by the company"
+      # No contact address: the name stands in, the cell is not left empty.
+      assert html =~ "Oak Works"
       refute html =~ placeholder
 
       Repo.update_all(
