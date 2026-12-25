@@ -1147,17 +1147,22 @@ defmodule PhoenixKitComments do
   #
   # Returns `{:ok, {:changed | :unchanged, comment, previous_comment}}`. The
   # caller runs the side effects (callbacks, broadcast, audit row) only for
-  # `:changed`, after the transaction has released the lock.
+  # `:changed`, after the transaction has released the lock. A refusal is
+  # `{:error, reason}`.
   defp transition_locked(uuid, decide) do
     repo().transaction(fn ->
       case repo().one(from(c in Comment, where: c.uuid == ^uuid, lock: "FOR UPDATE")) do
         nil ->
-          repo().rollback(:not_found)
+          {:refused, :not_found}
 
         %Comment{} = current ->
           apply_transition(current, decide.(current))
       end
     end)
+    |> case do
+      {:ok, {:refused, reason}} -> {:error, reason}
+      other -> other
+    end
   end
 
   defp apply_transition(current, {:change, attrs}) do
@@ -1174,7 +1179,14 @@ defmodule PhoenixKitComments do
   end
 
   defp apply_transition(current, :unchanged), do: {:unchanged, current, current}
-  defp apply_transition(_current, {:error, reason}), do: repo().rollback(reason)
+
+  # A refusal is an answer, not a failure: nothing has been written, so the
+  # transaction ends normally and `transition_locked/2` hands the reason
+  # back as `{:error, reason}`. `rollback/1` here also marked a HOST's
+  # enclosing transaction as rolled back, so deleting a record and its
+  # comments in one transaction lost everything to one comment that was
+  # already deleted. Only a failed write rolls back.
+  defp apply_transition(_current, {:error, reason}), do: {:refused, reason}
 
   @doc """
   Gets a single comment by ID with optional preloads.
@@ -1227,8 +1239,9 @@ defmodule PhoenixKitComments do
   that is not published — deleted, hidden by a moderator, or back in the
   moderation queue — is kept as a placeholder while it has published
   replies, so they stay attached and readable, and pruned otherwise. A
-  hidden or pending placeholder comes with its `content` blanked and its
-  `media` empty: what a moderator took down is never handed to a page.
+  placeholder comes with its `content` blanked, its `media` empty and its
+  GIF (`metadata["giphy"]`) removed: what was deleted or taken down is never
+  handed to a page.
 
   Only deleted comments used to be kept. A hidden one was not loaded at all,
   so hiding a comment silently took its published replies out of the thread
@@ -2521,10 +2534,15 @@ defmodule PhoenixKitComments do
   defp placeholder_without_replies?(%{children: []}), do: true
   defp placeholder_without_replies?(_comment), do: false
 
-  defp as_placeholder(%{status: status} = comment) when status in ["hidden", "pending"],
-    do: %{comment | content: "", media: []}
+  defp as_placeholder(%{status: "published"} = comment), do: comment
 
-  defp as_placeholder(comment), do: comment
+  # Deleted, hidden and pending alike, and the GIF with the text: it is a
+  # body too, and it sits in `metadata`.
+  defp as_placeholder(%{metadata: metadata} = comment) do
+    metadata = if is_map(metadata), do: Map.delete(metadata, "giphy"), else: metadata
+
+    %{comment | content: "", media: [], metadata: metadata}
+  end
 
   # Insert a like/dislike via the changeset, then bump the counter.
   #
