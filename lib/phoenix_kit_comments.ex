@@ -439,13 +439,16 @@ defmodule PhoenixKitComments do
   """
   @spec giphy_url?(term()) :: boolean()
   def giphy_url?(url) when is_binary(url) do
-    case URI.parse(url) do
-      %URI{scheme: "https", host: host} when is_binary(host) ->
-        host = String.downcase(host)
-        String.ends_with?(host, ".giphy.com") or host == "giphy.com"
-
-      _ ->
-        false
+    # A browser reads `\` as `/` and drops tab, CR and LF, so
+    # `https://evil.example\@media.giphy.com/x.gif` is `evil.example` to it
+    # and `media.giphy.com` to `URI.parse/1`. No Giphy address carries a
+    # backslash, a control character or a `user@` part.
+    with false <- String.contains?(url, "\\") or String.match?(url, ~r/[\x00-\x20\x7F]/),
+         %URI{scheme: "https", host: host, userinfo: nil} when is_binary(host) <- URI.parse(url) do
+      host = String.downcase(host)
+      String.ends_with?(host, ".giphy.com") or host == "giphy.com"
+    else
+      _ -> false
     end
   end
 
