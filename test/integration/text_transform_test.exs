@@ -116,8 +116,39 @@ defmodule PhoenixKitComments.Web.TextTransformTest do
     end
   end
 
+  describe "text over the length limit" do
+    test "is refused without the host being asked", %{conn: conn, scope: scope, resource_uuid: r} do
+      long = String.duplicate("a", PhoenixKitComments.get_max_length() + 1)
+
+      # The host would store "short"; it is not asked, so the text is refused.
+      conn |> open(scope, r, "shrinks") |> post_text(long)
+      assert stored(r) == []
+
+      conn |> open(scope, r, "shrinks") |> post_text("within the limit")
+      assert stored(r) == ["short"]
+    end
+
+    test "is refused on an edit too", %{conn: conn, scope: scope, user: user, resource_uuid: r} do
+      {:ok, comment} =
+        PhoenixKitComments.create_comment("test_resource", r, user.uuid, %{content: "Mine"})
+
+      view = open(conn, scope, r, "shrinks")
+
+      view
+      |> element("button[phx-click='edit_comment'][phx-value-id='#{comment.uuid}']")
+      |> render_click()
+
+      long = String.duplicate("a", PhoenixKitComments.get_max_length() + 1)
+      view |> element("form[phx-submit='save_edit']") |> render_submit(%{"content" => long})
+
+      assert Repo.get!(Comment, comment.uuid).content == "Mine"
+    end
+  end
+
   describe "a host function that fails keeps the text" do
-    for kind <- ~w(raises junk throws) do
+    @describetag :capture_log
+
+    for kind <- ~w(raises junk throws exits) do
       test "#{kind}", %{conn: conn, scope: scope, user: user, resource_uuid: r} do
         view = open(conn, scope, r, unquote(kind))
         post_text(view, "Kept as typed")
@@ -134,6 +165,13 @@ defmodule PhoenixKitComments.Web.TextTransformTest do
           |> render_click()
 
         assert html =~ "Mine"
+
+        # Saving the edit goes through `:write` again.
+        view
+        |> element("form[phx-submit='save_edit']")
+        |> render_submit(%{"content" => "Mine, edited"})
+
+        assert Repo.get!(Comment, comment.uuid).content == "Mine, edited"
       end
     end
   end
@@ -154,7 +192,24 @@ defmodule PhoenixKitComments.Web.TextTransformTest do
              "a"
   end
 
-  describe "a picked suggestion" do
+  test "transform_text/3 logs what the host's function did wrong" do
+    log = fn fun ->
+      ExUnit.CaptureLog.capture_log(fn ->
+        assert CommentsComponent.transform_text(%{text_transform: fun}, :write, "a") == "a"
+      end)
+    end
+
+    assert log.(fn _, _ -> raise ArgumentError, "secret words" end) =~
+             "text_transform raised ArgumentError"
+
+    refute log.(fn _, _ -> raise ArgumentError, "secret words" end) =~ "secret words"
+    assert log.(fn _, _ -> throw(:nope) end) =~ "text_transform throw"
+    assert log.(fn _, _ -> exit(:gone) end) =~ "text_transform exit"
+    assert log.(fn _, _ -> <<255>> end) =~ "text_transform answered bytes"
+    assert log.(fn _, _ -> nil end) =~ "text_transform answered something that is no string"
+  end
+
+  describe "in the rich editor" do
     setup do
       PhoenixKit.Settings.update_boolean_setting_with_module(
         "comments_rich_text",
@@ -165,7 +220,7 @@ defmodule PhoenixKitComments.Web.TextTransformTest do
       :ok
     end
 
-    test "is shown the way the host shows stored text", %{
+    test "a picked suggestion is shown the way the host shows stored text", %{
       conn: conn,
       scope: scope,
       resource_uuid: r
@@ -186,6 +241,27 @@ defmodule PhoenixKitComments.Web.TextTransformTest do
       assert_push_event(view, "leaf-suggestions:" <> ^editor_id, %{seq: 3, results: results})
       assert results != []
       assert Enum.all?(results, &(&1.value == "@picked"))
+    end
+
+    test "text the rich editor holds is written the host's way", %{
+      conn: conn,
+      scope: scope,
+      resource_uuid: r
+    } do
+      view = open(conn, scope, r, "short")
+      html = view |> element("button[phx-click='open_composer']") |> render_click()
+      [_, editor_id] = Regex.run(~r{id="(pk-comments:test-thread:draft:[^"]+)"}, html)
+
+      Phoenix.LiveView.send_update(view.pid, CommentsComponent,
+        id: "test-thread",
+        leaf: {:leaf_changed, %{editor_id: editor_id, markdown: "See #REF-1"}}
+      )
+
+      render(view)
+
+      # Leaf's text is in the component, not in the submitted form.
+      view |> element("form[phx-submit='add_comment']") |> render_submit(%{})
+      assert stored(r) == ["See #{token()}"]
     end
   end
 end

@@ -57,7 +57,7 @@ defmodule PhoenixKitComments.Test.HostLive do
      # `acting_person` attr. Absent, the attr is not passed at all — the
      # host that has never heard of it.
      |> assign(:acting_attrs, acting_attrs(params["acting"]))
-     # `?transform=short|raises|junk|throws`: the `text_transform` attr, merged
+     # `?transform=short|raises|junk|throws|exits|shrinks|picks`: the `text_transform` attr, merged
      # into the same attrs map. Absent, the attr is not passed.
      |> update(:acting_attrs, &Map.merge(&1, transform_attrs(params["transform"])))
      |> assign(:comments_updated, nil)}
@@ -124,6 +124,9 @@ defmodule PhoenixKitComments.Test.HostLive do
   defp transform_attrs("junk"), do: %{text_transform: fn _stage, _text -> :junk end}
   defp transform_attrs("picks"), do: %{text_transform: &__MODULE__.short_picks/2}
   defp transform_attrs("throws"), do: %{text_transform: fn _stage, _text -> throw(:nope) end}
+  defp transform_attrs("exits"), do: %{text_transform: fn _stage, _text -> exit(:gone) end}
+  # Whatever is written is stored as "short": only a host that was asked.
+  defp transform_attrs("shrinks"), do: %{text_transform: &__MODULE__.shrink/2}
 
   @doc "The uuid `short_refs/2` writes `#REF-1` as."
   def ref_uuid, do: "0190c000-0000-7000-8000-0000000000a1"
@@ -138,6 +141,10 @@ defmodule PhoenixKitComments.Test.HostLive do
 
   def short_refs(:edit, text),
     do: String.replace(text, "#[test_resource:#{ref_uuid()}|REF-1]", "#REF-1")
+
+  @doc "Stores whatever is written as `short`."
+  def shrink(:write, _text), do: "short"
+  def shrink(_stage, text), do: text
 
   @doc "Shows every picked person as `@picked` (a pick goes into an edit box)."
   def short_picks(:edit, "@[" <> _), do: "@picked"

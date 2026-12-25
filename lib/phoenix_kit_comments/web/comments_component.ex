@@ -98,8 +98,13 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     while the stored text keeps the full mention token. The two must be
     inverses: what `:edit` shows, `:write` must turn back into the stored
     text. Anything but a string back, a raise, a throw or an exit leaves the
-    text as it was. Not applied to `create_comment/4` / `update_comment/3`
-    called directly: such a caller rewrites its own text.
+    text as it was. The length limit is checked on the text `:write`
+    answers, the stored one, while the composer's counter counts what is
+    typed: a transform that lengthens text can have a comment refused as too
+    long under a counter that reads below the limit. Text already over the
+    limit as typed is refused without `:write` being called. Not applied to
+    `create_comment/4` / `update_comment/3` called directly: such a caller
+    rewrites its own text.
   - `withhold_mention_titles` - Set on PUBLIC pages: a `#[type:uuid]`
     mention of a record the reader cannot open renders without its title
     (default: `false`). Nothing validates mention tokens on write, so a
@@ -669,7 +674,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
           text
       end
 
-    comment_text = transform_text(socket, :write, comment_text)
+    comment_text = write_text(socket, comment_text)
     metadata_params = client_metadata(params, socket)
 
     if inline_image?(comment_text) do
@@ -950,7 +955,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
         _ ->
           ""
       end
-      |> then(&transform_text(socket, :write, &1))
+      |> then(&write_text(socket, &1))
 
     # Preload :media so `do_save_edit` can tell a genuinely-empty edit apart
     # from clearing the text of a GIF/attachment comment (which is allowed).
@@ -3293,6 +3298,19 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     end)
   end
 
+  # Submitted text on its way to the checks: the host's `:write`. Text already
+  # over the length limit is not handed to the host at all: it is refused as
+  # too long whatever the host would make of it, and the event can be sent
+  # with text of any size, each reference in it a lookup for a host like
+  # projects. Counted trimmed, as the longest text any check lets through.
+  defp write_text(socket, text) when is_binary(text) do
+    if String.length(String.trim(text)) > PhoenixKitComments.get_max_length(),
+      do: text,
+      else: transform_text(socket, :write, text)
+  end
+
+  defp write_text(_socket, text), do: text
+
   # The host's `text_transform` (see the moduledoc) for `stage`. Whatever goes
   # wrong in the host's function, the text goes on as it was: a host bug must
   # not lose what someone wrote, or take the page down.
@@ -3316,6 +3334,10 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
         end
 
       _ ->
+        Logger.warning(
+          "[PhoenixKitComments] text_transform answered something that is no string; text kept as written"
+        )
+
         text
     end
   rescue
