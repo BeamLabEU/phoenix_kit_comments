@@ -283,6 +283,15 @@ PhoenixKitComments.count_comments("order", [uuid_a, uuid_b, uuid_c])
 
 It honors the same `:status` / `:include_deleted` options as the scalar form.
 
+By default only deleted comments are left out, so comments waiting for
+approval and hidden ones are counted (the same goes for `list_comments/3` and
+`count_replies/2`). For a badge that matches the thread a reader sees, ask for
+the published ones:
+
+```elixir
+PhoenixKitComments.count_comments("order", [uuid_a, uuid_b, uuid_c], status: "published")
+```
+
 ### Settings
 
 | Key | Type | Default | Description |

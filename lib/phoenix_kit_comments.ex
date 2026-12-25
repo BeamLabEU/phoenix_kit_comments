@@ -1273,6 +1273,10 @@ defmodule PhoenixKitComments do
   Soft-deleted comments are excluded by default. Pass `include_deleted: true`
   (or an explicit `status:`) for admin callers that need them.
 
+  Only deleted rows are left out: comments **waiting for approval and hidden
+  ones are returned too**. Pass `status: "published"` for what a reader of
+  the thread sees (`get_comment_tree/2` shows only published comments).
+
   ## Options
 
   - `:preload` - Associations to preload
@@ -1325,6 +1329,8 @@ defmodule PhoenixKitComments do
 
   Deleted replies are excluded unless `:status` is set explicitly or
   `include_deleted: true` is passed — the same rule the other reads follow.
+  Pending and hidden replies are counted; pass `status: "published"` for the
+  number a reader of the thread sees.
   """
   @spec count_replies([Ecto.UUID.t()], keyword()) ::
           %{optional(Ecto.UUID.t()) => non_neg_integer()}
@@ -1370,12 +1376,17 @@ defmodule PhoenixKitComments do
   N+1 (see `count_comments/3` with a list below).
 
   Mirrors `list_comments/3`: deleted rows are excluded unless `:status` is
-  set explicitly or `include_deleted: true` is passed.
+  set explicitly or `include_deleted: true` is passed. Pending and hidden
+  comments **are counted**; for a badge that matches the thread a reader
+  sees, pass `status: "published"`.
 
   ## Examples
 
       iex> count_comments("order", order_uuid)
       3
+
+      iex> count_comments("order", order_uuid, status: "published")
+      2
 
       iex> count_comments("order", [uuid_a, uuid_b, uuid_c])
       %{uuid_a => 3, uuid_b => 0, uuid_c => 7}
