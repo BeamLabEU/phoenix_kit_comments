@@ -155,6 +155,12 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
           <input type="color" name="metadata[box_color]" value="#ff5555" />
         </:form_extras>
 
+    The form is re-rendered while the comment is typed, and LiveView then
+    sets every input that does not have the focus back to the `value` (or
+    `checked`) the server rendered. Render an input from your own state, or
+    put the inputs in a `phx-update="ignore"` container with a stable `id`,
+    or what the person chose is gone by the time they press Post.
+
   ## The person behind an organization
 
   In a session where a person acts for a managed organization, `current_user`
@@ -254,6 +260,12 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
      # never render twice.
      |> assign(:composer_open_at, nil)
      |> assign(:new_comment, "")
+     # The "Post as <project>" box as the person left it: nil until they
+     # touch it (the host's `default_on` then decides), else a boolean.
+     # Kept here because the composer is re-rendered on every draft change
+     # and LiveView sets an unfocused checkbox back to what the server
+     # rendered — a tick made before typing was gone by the time of Post.
+     |> assign(:post_as_project, nil)
      |> assign(:editing_uuid, nil)
      |> assign(:editing_content, "")
      # The component's one message area: nil or `{place, kind, message}`
@@ -466,6 +478,10 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
       |> assign(:giphy_enabled?, PhoenixKitComments.giphy_enabled?())
       |> assign(:attachments_enabled?, PhoenixKitComments.attachments_enabled?())
       |> assign(:max_length, PhoenixKitComments.get_max_length())
+      # Whether "Post as <project>" is offered: the host's `verify`, asked
+      # once per update, not once per render of the composer (every draft
+      # keystroke). `resolve_attribution/2` asks again at submit.
+      |> then(&assign(&1, :project_voice?, project_voice_offered?(&1.assigns)))
       |> assign_editor_flags()
       # Site-wide default editor mode (admin-set under Settings → Content
       # Editor); passed to every Leaf instance this component renders.
@@ -529,6 +545,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
         reply_to: nil,
         composer_open_at: nil,
         new_comment: "",
+        post_as_project: nil,
         editing_uuid: nil,
         editing_content: "",
         editing_decoration_uuid: nil,
@@ -739,9 +756,17 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     {:noreply, assign(socket, :expanded_comments, expanded)}
   end
 
-  defp handle("update_comment_draft", %{"comment" => text}, socket) when is_binary(text) do
-    {:noreply, put_draft(socket, text)}
+  # The composer form's change event: the whole form each time, so the
+  # "Post as <project>" box is in it when ticked and absent when not. With
+  # the Leaf editor the text arrives through `update/2` instead and only the
+  # box (and a host's `form_extras`) come this way.
+  defp handle("update_comment_draft", %{"comment" => text} = params, socket)
+       when is_binary(text) do
+    {:noreply, socket |> put_post_as_project(params) |> put_draft(text)}
   end
+
+  defp handle("update_comment_draft", %{} = params, socket),
+    do: {:noreply, put_post_as_project(socket, params)}
 
   defp handle("update_comment_draft", _params, socket), do: {:noreply, socket}
 
@@ -750,6 +775,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
      socket
      |> cancel_staged_files()
      |> assign(:new_comment, "")
+     |> assign(:post_as_project, nil)
      |> assign(:reply_to, nil)
      |> assign(:composer_open_at, nil)
      |> assign(:giphy_selected, nil)
@@ -1358,6 +1384,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
             {:noreply,
              socket
              |> assign(:new_comment, "")
+             |> assign(:post_as_project, nil)
              |> update(:draft_seq, &(&1 + 1))
              |> assign(:reply_to, nil)
              |> assign(:composer_open_at, nil)
@@ -3722,16 +3749,18 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
             host supplied a verifier AND that verifier says this person
             qualifies right now — no control, no hint, for everyone else.
             The checked state is a suggestion; `resolve_attribution/2` asks
-            again at submit and quietly downgrades a stale claim. --%>
+            again at submit and quietly downgrades a stale claim. It is
+            rendered from what the person last chose (`:post_as_project`),
+            or every re-render of this form would undo their click. --%>
       <label
-        :if={project_voice_offered?(@ctx)}
+        :if={@ctx.project_voice?}
         class="label cursor-pointer justify-start gap-2 py-1"
       >
         <input
           type="checkbox"
           name="post_as_project"
           class="checkbox checkbox-sm"
-          checked={@ctx.project_attribution[:default_on] == true}
+          checked={post_as_project?(@ctx)}
         />
         <span class="fieldset-legend text-sm">
           {gettext("Post as %{project}", project: @ctx.project_attribution[:label])}
@@ -4134,12 +4163,55 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
 
   defp eligible_for_project_voice?(%{verify: verify} = attribution, user)
        when is_function(verify, 1) do
-    is_binary(attribution[:label]) and attribution[:label] != "" and verify.(user.uuid) == true
+    is_binary(attribution[:label]) and attribution[:label] != "" and
+      safe_verify(verify, user.uuid) == true
   end
 
   # No verifier supplied means the host cannot vouch for anyone, so nobody
   # speaks for the project. Fail closed.
   defp eligible_for_project_voice?(_attribution, _user), do: false
+
+  # The host's function, which may query its database. A raise or an exit
+  # in it is a "no", like every other host callback here: let through, it
+  # took the host LiveView down from inside this component, with the draft
+  # and the staged files. Only the kind of failure is logged; the message
+  # may quote the host's data.
+  defp safe_verify(verify, user_uuid) do
+    verify.(user_uuid)
+  rescue
+    error ->
+      Logger.warning(
+        "[Comments] project_attribution verify raised #{inspect(error.__struct__)}; " <>
+          "not offering the project voice"
+      )
+
+      false
+  catch
+    kind, _reason ->
+      Logger.warning(
+        "[Comments] project_attribution verify failed (#{kind}); not offering the project voice"
+      )
+
+      false
+  end
+
+  # The box as the person left it, or the host's default until they touch it.
+  defp post_as_project?(ctx) do
+    case ctx[:post_as_project] do
+      choice when is_boolean(choice) -> choice
+      _ -> ctx.project_attribution[:default_on] == true
+    end
+  end
+
+  # Recorded only while the box is on the page: without it a missing
+  # parameter means "no box", not "unticked".
+  defp put_post_as_project(socket, params) do
+    if socket.assigns[:project_voice?] do
+      assign(socket, :post_as_project, params["post_as_project"] in ["true", "on"])
+    else
+      socket
+    end
+  end
 
   # Who a comment is FROM, for the header.
   #
