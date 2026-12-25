@@ -299,7 +299,7 @@ PhoenixKitComments.count_comments("order", [uuid_a, uuid_b, uuid_c], status: "pu
 | `comments_enabled` | boolean | `false` | Enable/disable the module |
 | `comments_moderation` | boolean | `false` | Require approval for new comments |
 | `comments_rich_text` | boolean | `true` | Use the Leaf rich-text editor in the composer (see [JavaScript wiring](#javascript-wiring)) |
-| `comments_max_depth` | integer | `10` | Maximum thread nesting level (1–50) |
+| `comments_max_depth` | integer | `10` | How many levels a thread may have, the first comment included (1–50; 1 means no replies) |
 | `comments_max_length` | integer | `10000` | Maximum comment length in characters (100–100,000) |
 | `comments_attachments_enabled` | boolean | `false` | Allow attachments and voice notes (pasting and dropping files need it) |
 | `comments_max_attachments` | integer | `4` | Attachments per comment (1–10) |

@@ -149,7 +149,9 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     merged into `comment.metadata` on submit. The `"giphy"` key is reserved for the
     built-in Giphy picker, and any key listed in `decoration_keys` is dropped —
     a client may not claim the link between a comment and one of your records.
-    Make that link server-side, in your own `create_comment/4` call.
+    Make that link server-side, in your own `create_comment/4` call. At most
+    50 keys are kept, of up to 100 characters, with values no longer than the
+    comment length limit; the rest is dropped.
 
         <:form_extras>
           <input type="color" name="metadata[box_color]" value="#ff5555" />
@@ -478,6 +480,9 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
       |> assign(:giphy_enabled?, PhoenixKitComments.giphy_enabled?())
       |> assign(:attachments_enabled?, PhoenixKitComments.attachments_enabled?())
       |> assign(:max_length, PhoenixKitComments.get_max_length())
+      # A reply to a comment at `max_depth - 1` is refused on save
+      # (`validate_depth/1`), so Reply is not offered there.
+      |> assign(:max_depth, PhoenixKitComments.get_max_depth())
       # Whether "Post as <project>" is offered: the host's `verify`, asked
       # once per update, not once per render of the composer (every draft
       # keystroke). `resolve_attribution/2` asks again at submit.
@@ -601,6 +606,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     :leaf_notify?,
     :editor_mode,
     :mentions_on,
+    :max_depth,
     :expanded_comments,
     :rendered_bodies,
     :notice,
@@ -892,8 +898,13 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     # to a live comment: a `[removed]` placeholder has no Reply button, and a
     # crafted event opened a full composer — file input and recorder
     # included — for an anonymous visitor.
+    #
+    # And only where a reply can be saved: one written under a comment at
+    # the depth limit could only be refused ("Reply nesting is too deep").
     with true <- socket.assigns.can_post? and socket.assigns.composer_position != nil,
-         %{status: "published"} <- find_comment_in_tree(socket.assigns.comments, comment_uuid) do
+         %{status: "published"} = parent <-
+           find_comment_in_tree(socket.assigns.comments, comment_uuid),
+         true <- reply_fits?(parent, socket.assigns.max_depth) do
       {:noreply,
        socket
        |> assign(:reply_to, comment_uuid)
@@ -1202,14 +1213,33 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
   # a map, was stored, and then reached an HTML attribute at render, which
   # cannot print a map — every later render of the thread raised, for every
   # reader, until the comment was hidden.
+  #
+  # And only so MUCH comes through. The length limit covered the text alone:
+  # a pushed event could store thousands of keys with long values in the
+  # jsonb column, which every reader then loads with the thread and the
+  # settings page lists key by key. A `form_extras` slot is a handful of
+  # short fields; what is over the limits is dropped, like a non-string.
+  @client_metadata_max_keys 50
+  @client_metadata_max_key_length 100
+
   defp client_metadata(params, socket) do
     case Map.get(params, "metadata") do
       # `metadata=foo` rather than `metadata[k]=v` arrives as a binary and
       # used to raise BadMapError before any validation ran.
       %{} = metadata ->
+        max_value = PhoenixKitComments.get_max_length()
+
         metadata
         |> Map.drop(["giphy" | decoration_keys(socket)])
-        |> Map.filter(fn {key, value} -> is_binary(key) and is_binary(value) end)
+        |> Map.filter(fn {key, value} ->
+          is_binary(key) and is_binary(value) and
+            String.length(key) <= @client_metadata_max_key_length and
+            String.length(value) <= max_value
+        end)
+        # Sorted first, so which keys survive does not depend on map order.
+        |> Enum.sort()
+        |> Enum.take(@client_metadata_max_keys)
+        |> Map.new()
 
       _ ->
         %{}
@@ -2489,7 +2519,10 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
           </span>
           <div class="ml-auto flex items-center gap-0.5 shrink-0">
             <button
-              :if={@ctx.can_post? and @ctx.composer_position != nil}
+              :if={
+                @ctx.can_post? and @ctx.composer_position != nil and
+                  reply_fits?(@comment, @ctx.max_depth)
+              }
               type="button"
               phx-click="reply_to"
               phx-value-id={@comment.uuid}
@@ -2735,7 +2768,6 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
                 name="content"
                 class="textarea w-full"
                 rows="3"
-                required
                 phx-hook={@ctx.mentions_on && "MentionInput"}
                 id={@ctx.mentions_on && "#{@ctx.id}-edit-comment"}
               ><%= @editing_content %></textarea>
@@ -3109,10 +3141,16 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
   defp viewer_moderates?(scope, type, uuid),
     do: PhoenixKitComments.may_moderate_resource?(scope, type, uuid)
 
+  # Only a GIF that Giphy serves: the picker stores no other, but a host that
+  # forwards a client's `"metadata"` to `create_comment/4` can be handed any
+  # address, and an image is fetched by every reader's browser.
   defp comment_gif(%{metadata: metadata}) when is_map(metadata) do
     case Map.get(metadata, "giphy") do
-      %{"url" => url} = gif when is_binary(url) and url != "" -> gif
-      _ -> nil
+      %{"url" => url} = gif when is_binary(url) ->
+        if PhoenixKitComments.giphy_url?(url), do: gif
+
+      _ ->
+        nil
     end
   end
 
@@ -4212,6 +4250,13 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
       socket
     end
   end
+
+  # A reply is one level below its parent, and `create_comment/4` refuses a
+  # depth at or past the limit.
+  defp reply_fits?(%{depth: depth}, max_depth) when is_integer(depth) and is_integer(max_depth),
+    do: depth + 1 < max_depth
+
+  defp reply_fits?(_comment, _max_depth), do: true
 
   # Who a comment is FROM, for the header.
   #

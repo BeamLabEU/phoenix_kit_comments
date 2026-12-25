@@ -840,9 +840,11 @@ defmodule PhoenixKitComments.Web.Index do
   # modal surface the media instead of an empty body.
   defp blank_content?(content), do: String.trim(to_string(content)) == ""
 
-  defp comment_gif_url(%{metadata: %{"giphy" => %{"url" => url}}})
-       when is_binary(url) and url != "",
-       do: url
+  # Only a GIF that Giphy serves, as in the thread: a moderator's browser
+  # fetches what is printed here.
+  defp comment_gif_url(%{metadata: %{"giphy" => %{"url" => url}}}) when is_binary(url) do
+    if PhoenixKitComments.giphy_url?(url), do: url
+  end
 
   defp comment_gif_url(_comment), do: nil
 
