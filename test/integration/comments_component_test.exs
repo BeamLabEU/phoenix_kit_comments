@@ -1228,4 +1228,82 @@ defmodule PhoenixKitComments.Web.CommentsComponentTest do
       assert render(view) =~ "original"
     end
   end
+
+  describe "an edit under Require Moderation" do
+    setup %{user: user, resource_uuid: resource_uuid} do
+      {:ok, comment} =
+        PhoenixKitComments.create_comment("test_resource", resource_uuid, user.uuid, %{
+          content: "approved words"
+        })
+
+      PhoenixKit.Settings.update_boolean_setting_with_module(
+        "comments_moderation",
+        true,
+        "comments"
+      )
+
+      on_exit(fn ->
+        PhoenixKit.Settings.update_boolean_setting_with_module(
+          "comments_moderation",
+          false,
+          "comments"
+        )
+      end)
+
+      %{comment: comment}
+    end
+
+    defp save_edit(conn, scope, resource_uuid, comment, text) do
+      {:ok, view, _html} = live(put_test_scope(conn, scope), host_path(resource_uuid))
+
+      view
+      |> element("button[phx-click='edit_comment'][phx-value-id='#{comment.uuid}']")
+      |> render_click()
+
+      view
+      |> element("form[phx-submit='save_edit']")
+      |> render_submit(%{"content" => text})
+
+      view
+    end
+
+    test "an author's changed text goes back to pending, and the author is told",
+         %{conn: conn, user: user, resource_uuid: resource_uuid, comment: comment} do
+      author = fake_scope(user: user, roles: ["User"], permissions: [])
+      view = save_edit(conn, author, resource_uuid, comment, "rewritten after approval")
+
+      stored = Repo.get!(Comment, comment.uuid)
+      assert stored.status == "pending"
+      assert stored.content == "rewritten after approval"
+      assert notice_text(view, "[data-notice=thread]") =~ "Your edit is waiting for approval"
+    end
+
+    test "a moderator's edit stays published",
+         %{conn: conn, scope: scope, resource_uuid: resource_uuid, comment: comment} do
+      save_edit(conn, scope, resource_uuid, comment, "fixed a typo")
+
+      assert %{status: "published", content: "fixed a typo"} = Repo.get!(Comment, comment.uuid)
+    end
+
+    test "saving the same text changes nothing",
+         %{conn: conn, user: user, resource_uuid: resource_uuid, comment: comment} do
+      author = fake_scope(user: user, roles: ["User"], permissions: [])
+      save_edit(conn, author, resource_uuid, comment, "approved words")
+
+      assert Repo.get!(Comment, comment.uuid).status == "published"
+    end
+
+    test "an edit racing a hide does not bring the comment back", %{comment: comment} do
+      {:ok, _} = PhoenixKitComments.hide_comment(comment)
+
+      assert {:error, :status_changed} =
+               PhoenixKitComments.update_comment(
+                 comment,
+                 %{content: "sneaky", status: "pending"},
+                 require_status: "published"
+               )
+
+      assert %{status: "hidden", content: "approved words"} = Repo.get!(Comment, comment.uuid)
+    end
+  end
 end

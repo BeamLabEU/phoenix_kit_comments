@@ -1070,8 +1070,12 @@ defmodule PhoenixKitComments do
     %{action: :updated}}` on the resource's topic, the same message
     create/delete send, so a host rendering a preview or count of this
     resource's comments refreshes; a caller that broadcasts its own pass
-    `broadcast: false`. `:log` and the actor keys are forwarded to the
-    activity log.
+    `broadcast: false`. `:require_status` (a status or a list) — the stored
+    row must be in one of these statuses, read under the lock, or nothing is
+    written and the answer is `{:error, :status_changed}` (an edit that sends
+    a published comment back to moderation must not revive one a moderator
+    hid or deleted in the meantime). `:log` and the actor keys are forwarded
+    to the activity log.
 
   The change is made on the stored row, read under `FOR UPDATE`, not on
   `comment` (only its uuid and its loaded associations are used), so a
@@ -1081,10 +1085,17 @@ defmodule PhoenixKitComments do
   mention pings. A row that no longer exists is `{:error, :not_found}`.
   """
   @spec update_comment(Comment.t(), map(), keyword()) ::
-          {:ok, Comment.t()} | {:error, :not_found | Ecto.Changeset.t()}
+          {:ok, Comment.t()} | {:error, :not_found | :status_changed | Ecto.Changeset.t()}
   def update_comment(%Comment{} = comment, attrs, opts \\ []) do
-    with {:ok, {:changed, updated, previous}} <-
-           transition_locked(comment.uuid, fn _ -> {:change, attrs} end) do
+    {required, opts} = Keyword.pop(opts, :require_status)
+
+    decide = fn %Comment{status: status} ->
+      if is_nil(required) or status in List.wrap(required),
+        do: {:change, attrs},
+        else: {:error, :status_changed}
+    end
+
+    with {:ok, {:changed, updated, previous}} <- transition_locked(comment.uuid, decide) do
       # The caller's loaded associations come back loaded, except those
       # the update itself read (`:media`): those are the current ones.
       preloads =

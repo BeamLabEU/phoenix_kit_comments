@@ -1735,8 +1735,9 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     # `actor_opts/1` also names the person behind an organization's session:
     # the one editing now. The comment keeps the person who wrote it.
     opts = actor_opts(socket)
+    {attrs, opts, requeued?} = moderated_edit(socket, comment, content, opts)
 
-    case PhoenixKitComments.update_comment(comment, %{content: content}, opts) do
+    case PhoenixKitComments.update_comment(comment, attrs, opts) do
       {:ok, updated} ->
         # The decoration label the edit form carried (a comment whose
         # decoration has an `on_save`) goes to the host only once the body
@@ -1767,7 +1768,11 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
          |> assign(:editing_uuid, nil)
          |> assign(:editing_content, "")
          |> load_comments()
-         |> put_notice({:comment, comment.uuid}, :info, gettext("Comment updated"))}
+         |> edit_saved_notice(comment.uuid, requeued?)}
+
+      # Hidden or deleted by a moderator between the read and the write.
+      {:error, :status_changed} ->
+        {:noreply, gone_from_thread(socket, comment.uuid)}
 
       {:error, :not_found} ->
         {:noreply,
@@ -1783,6 +1788,39 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
         {:noreply, put_notice(socket, :edit, :error, message)}
     end
   end
+
+  # Require Moderation covers edits too: an author's (or anyone's who does
+  # not moderate the record) changed text goes back to pending, like a new
+  # comment, instead of going public at once with its new mention pings. The
+  # moderator is asked afresh (`event_scope/1`), not the render-time assign.
+  # Under the row lock the comment must still be published, so an edit
+  # racing a hide or delete cannot bring the comment back.
+  defp moderated_edit(socket, comment, content, opts) do
+    requeue? =
+      PhoenixKitComments.moderation_enabled?() and
+        content != String.trim(comment.content || "") and
+        not viewer_moderates?(event_scope(socket), comment.resource_type, comment.resource_uuid)
+
+    if requeue?,
+      do:
+        {%{content: content, status: "pending"}, Keyword.put(opts, :require_status, "published"),
+         true},
+      else: {%{content: content}, opts, false}
+  end
+
+  defp edit_saved_notice(socket, _comment_uuid, true),
+    do:
+      put_notice(
+        socket,
+        :thread,
+        :info,
+        gettext(
+          "Your edit is waiting for approval. Until a moderator approves it, the comment is not shown to others."
+        )
+      )
+
+  defp edit_saved_notice(socket, comment_uuid, false),
+    do: put_notice(socket, {:comment, comment_uuid}, :info, gettext("Comment updated"))
 
   defp execute_delete(socket, comment) do
     # Same reason as `do_update_comment/4`: the deletion is logged either
