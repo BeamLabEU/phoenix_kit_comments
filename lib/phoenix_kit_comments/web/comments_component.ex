@@ -901,6 +901,11 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     #
     # And only where a reply can be saved: one written under a comment at
     # the depth limit could only be refused ("Reply nesting is too deep").
+    #
+    # The draft moves with it: text, staged files and the picked GIF are one
+    # composer's state, so a Reply click carries all three into the reply
+    # box. Clearing only the text lost what was typed while the files and
+    # the GIF reappeared under the reply.
     with true <- socket.assigns.can_post? and socket.assigns.composer_position != nil,
          %{status: "published"} = parent <-
            find_comment_in_tree(socket.assigns.comments, comment_uuid),
@@ -909,7 +914,6 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
        socket
        |> assign(:reply_to, comment_uuid)
        |> assign(:composer_open_at, nil)
-       |> assign(:new_comment, "")
        |> assign(:editing_uuid, nil)
        |> assign(:editing_content, "")}
     else

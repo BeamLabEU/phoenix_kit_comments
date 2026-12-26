@@ -722,6 +722,65 @@ defmodule PhoenixKitComments.Web.CommentsComponentTest do
       refute render(view) =~ "private.pdf"
     end
 
+    test "Reply takes the typed draft into the reply box, with its files",
+         %{conn: conn, scope: scope, user: user, resource_uuid: resource_uuid} do
+      {:ok, parent} =
+        PhoenixKitComments.create_comment("test_resource", resource_uuid, user.uuid, %{
+          content: "parent"
+        })
+
+      view = open_composer(conn, scope, resource_uuid)
+
+      view
+      |> element("form[phx-submit='add_comment']")
+      |> render_change(%{"comment" => "half-written thought"})
+
+      html =
+        view
+        |> element("button[phx-click='reply_to'][phx-value-id='#{parent.uuid}']")
+        |> render_click()
+
+      assert html =~ "half-written thought"
+
+      view
+      |> element("form[phx-submit='add_comment']")
+      |> render_submit(%{})
+
+      assert [_root, reply] = comments_for(resource_uuid) |> Enum.sort_by(& &1.depth)
+      assert reply.parent_uuid == parent.uuid
+      assert reply.content =~ "half-written thought"
+    end
+
+    test "the draft follows a switch to another reply; Cancel discards it",
+         %{conn: conn, scope: scope, user: user, resource_uuid: resource_uuid} do
+      {:ok, first} =
+        PhoenixKitComments.create_comment("test_resource", resource_uuid, user.uuid, %{
+          content: "first"
+        })
+
+      {:ok, second} =
+        PhoenixKitComments.create_comment("test_resource", resource_uuid, user.uuid, %{
+          content: "second"
+        })
+
+      {:ok, view, _} = live(put_test_scope(conn, scope), host_path(resource_uuid))
+      reply = &("button[phx-click='reply_to'][phx-value-id='#{&1.uuid}']")
+
+      view |> element(reply.(first)) |> render_click()
+
+      view
+      |> element("form[phx-submit='add_comment']")
+      |> render_change(%{"comment" => "kept across moves"})
+
+      assert view |> element(reply.(second)) |> render_click() =~ "kept across moves"
+
+      # Cancel discards the draft as a whole, text with its files.
+      view |> element("button[phx-click='cancel_new_comment']", "Cancel") |> render_click()
+
+      refute view |> element("button[phx-click='open_composer']") |> render_click() =~
+               "kept across moves"
+    end
+
     test "several pasted files are staged together",
          %{conn: conn, scope: scope, resource_uuid: resource_uuid} do
       set_attachments(true)
