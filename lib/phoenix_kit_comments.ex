@@ -2444,13 +2444,7 @@ defmodule PhoenixKitComments do
       repo().transaction(fn ->
         with :locked <- lock_comment(comment_uuid) do
           removed? = maybe_remove_reaction(opposite, comment_uuid, user_uuid, opposite_counter)
-
-          action =
-            if insert_reaction(schema, comment_uuid, user_uuid, counter),
-              do: added,
-              else: already(added)
-
-          {action, removed?}
+          {reaction_action(schema, comment_uuid, user_uuid, counter, added), removed?}
         end
       end)
 
@@ -2490,6 +2484,12 @@ defmodule PhoenixKitComments do
       _ ->
         {:error, :not_found}
     end
+  end
+
+  defp reaction_action(schema, comment_uuid, user_uuid, counter, added) do
+    if insert_reaction(schema, comment_uuid, user_uuid, counter),
+      do: added,
+      else: already(added)
   end
 
   defp reaction_meta(CommentLike), do: {:like_count, :unliked}
