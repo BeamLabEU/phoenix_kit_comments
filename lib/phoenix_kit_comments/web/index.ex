@@ -375,7 +375,9 @@ defmodule PhoenixKitComments.Web.Index do
         assign(
           socket,
           :viewing_comment,
-          PhoenixKitComments.get_comment_for_moderation(uuid, rule, preload: [:user, media: :file])
+          PhoenixKitComments.get_comment_for_moderation(uuid, rule,
+            preload: [:user, media: :file]
+          )
         )
 
       _ ->

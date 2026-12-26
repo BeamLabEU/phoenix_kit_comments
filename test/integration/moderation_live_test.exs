@@ -380,7 +380,11 @@ defmodule PhoenixKitComments.Web.ModerationLiveTest do
       render_hook(view, "view_comment", %{"uuid" => comment.uuid})
 
       assert has_element?(view, "#modal-attachment-#{file.uuid} img")
-      assert has_element?(view, "#modal-attachment-#{file.uuid} button[phx-click='detach_attachment']")
+
+      assert has_element?(
+               view,
+               "#modal-attachment-#{file.uuid} button[phx-click='detach_attachment']"
+             )
     end
 
     test "Remove attachment takes the file off the comment, logged, comment kept",

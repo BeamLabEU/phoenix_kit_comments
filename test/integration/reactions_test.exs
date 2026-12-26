@@ -26,7 +26,9 @@ defmodule PhoenixKitComments.Integration.ReactionsTest do
       assert {:ok, :committed} =
                Repo.transaction(fn ->
                  assert {:error, :not_found} = PhoenixKitComments.like_comment(missing, user.uuid)
-                 assert {:error, :not_found} = PhoenixKitComments.unlike_comment(missing, user.uuid)
+
+                 assert {:error, :not_found} =
+                          PhoenixKitComments.unlike_comment(missing, user.uuid)
 
                  assert {:error, :not_found} =
                           PhoenixKitComments.dislike_comment(missing, user.uuid)

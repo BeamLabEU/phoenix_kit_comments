@@ -703,8 +703,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
 
     cond do
       expanded_too_long?(typed_text, comment_text) ->
-        {:noreply,
-         put_notice(socket, :composer, :error, expanded_too_long_message(comment_text))}
+        {:noreply, put_notice(socket, :composer, :error, expanded_too_long_message(comment_text))}
 
       inline_image?(comment_text) ->
         {:noreply, put_notice(socket, :composer, :error, inline_image_message())}

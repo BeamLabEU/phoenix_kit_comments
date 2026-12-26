@@ -764,7 +764,7 @@ defmodule PhoenixKitComments.Web.CommentsComponentTest do
         })
 
       {:ok, view, _} = live(put_test_scope(conn, scope), host_path(resource_uuid))
-      reply = &("button[phx-click='reply_to'][phx-value-id='#{&1.uuid}']")
+      reply = &"button[phx-click='reply_to'][phx-value-id='#{&1.uuid}']"
 
       view |> element(reply.(first)) |> render_click()
 
