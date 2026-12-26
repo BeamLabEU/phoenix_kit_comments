@@ -323,5 +323,44 @@ defmodule PhoenixKitComments.Web.SettingsLiveTest do
       assert has_element?(view, "#draft-path-orphan_thing")
       refute has_element?(view, "#draft-path-user")
     end
+
+    test "adding a template over an existing one is refused, not a silent replace", ctx do
+      Settings.update_json_setting("comment_resource_paths", %{
+        "shoes" => %{"path" => "/shoes/:uuid"}
+      })
+
+      view = open(ctx)
+      html = add_template(view, "shoes", "/other/:uuid")
+
+      assert html =~ "already has a link pattern"
+      refute html =~ "Added path"
+      assert templates() == %{"shoes" => %{"path" => "/shoes/:uuid"}}
+    end
+
+    test "a type a module links with its own template is neither listed nor added", ctx do
+      registry_key = {PhoenixKit, :registered_modules}
+      previous = :persistent_term.get(registry_key, [])
+      :persistent_term.put(registry_key, [__MODULE__.TemplatedModule | previous])
+      on_exit(fn -> :persistent_term.put(registry_key, previous) end)
+
+      author = user_fixture()
+
+      {:ok, _} =
+        PhoenixKitComments.create_comment("gadget", Ecto.UUID.generate(), author.uuid, %{
+          content: "about a gadget"
+        })
+
+      view = open(ctx)
+      refute has_element?(view, "#draft-path-gadget")
+
+      html = add_template(view, "gadget", "/elsewhere/:uuid")
+      assert html =~ "is linked by its module already"
+      assert templates() == %{}
+    end
+  end
+
+  defmodule TemplatedModule do
+    @moduledoc false
+    def resource_links, do: %{"gadget" => "/admin/gadgets/:uuid"}
   end
 end

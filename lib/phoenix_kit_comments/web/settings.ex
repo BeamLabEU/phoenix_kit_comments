@@ -385,17 +385,46 @@ defmodule PhoenixKitComments.Web.Settings do
     end
   end
 
+  # Add refuses a type that is linked already. It used to `Map.put` over an
+  # existing template under an "Added" flash (the old one silently gone),
+  # and accepted a template for a type its module links, which core never
+  # reads: a handler or a module's own template comes first.
   defp do_add_resource_path(socket, params) do
     resource_type = trimmed(params, "resource_type")
     path_template = trimmed(params, "path_template")
     title_template = trimmed(params, "title_template")
 
-    save_resource_config(socket, resource_type, path_template, title_template, fn socket ->
-      socket
-      |> assign(:draft_paths, Map.delete(socket.assigns.draft_paths, resource_type))
-      |> assign(:draft_titles, Map.delete(socket.assigns.draft_titles, resource_type))
-      |> put_flash(:info, gettext("Added path for \"%{type}\"", type: resource_type))
-    end)
+    cond do
+      Map.has_key?(PhoenixKitComments.get_resource_path_templates(), resource_type) ->
+        {:noreply,
+         socket
+         |> put_flash(
+           :error,
+           gettext("\"%{type}\" already has a link pattern. Use Edit to change it.",
+             type: resource_type
+           )
+         )
+         |> load_settings()}
+
+      resource_type in module_linked_types() ->
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           gettext(
+             "\"%{type}\" is linked by its module already. A pattern here would never be used.",
+             type: resource_type
+           )
+         )}
+
+      true ->
+        save_resource_config(socket, resource_type, path_template, title_template, fn socket ->
+          socket
+          |> assign(:draft_paths, Map.delete(socket.assigns.draft_paths, resource_type))
+          |> assign(:draft_titles, Map.delete(socket.assigns.draft_titles, resource_type))
+          |> put_flash(:info, gettext("Added path for \"%{type}\"", type: resource_type))
+        end)
+    end
   end
 
   defp do_save_resource_path(socket, params) do
@@ -548,7 +577,7 @@ defmodule PhoenixKitComments.Web.Settings do
     resource_paths = PhoenixKitComments.get_resource_path_templates()
     counts_by_type = PhoenixKitComments.count_comments_by_type()
 
-    linked_types = MapSet.new(Map.keys(resource_paths) ++ handler_types())
+    linked_types = MapSet.new(Map.keys(resource_paths) ++ module_linked_types())
 
     unconfigured_types =
       counts_by_type
@@ -596,6 +625,36 @@ defmodule PhoenixKitComments.Web.Settings do
     _ -> []
   catch
     :exit, _ -> []
+  end
+
+  defp module_linked_types, do: handler_types() ++ module_template_types()
+
+  # Types a module links with a path template of its own: a string or map
+  # entry in its `resource_links/0` (a module entry is a handler, above).
+  # Core reads those before any template set here, and keeps the list
+  # private (`ResourceLinks.module_templates/0`), so the same walk is done
+  # here over the public registry.
+  defp module_template_types do
+    for mod <- PhoenixKit.ModuleRegistry.all_modules(),
+        Code.ensure_loaded?(mod),
+        function_exported?(mod, :resource_links, 0),
+        {type, resolver} <- module_resource_links(mod),
+        is_binary(type),
+        is_binary(resolver) or is_map(resolver),
+        do: type
+  rescue
+    _ -> []
+  catch
+    :exit, _ -> []
+  end
+
+  defp module_resource_links(mod) do
+    case mod.resource_links() do
+      map when is_map(map) -> Map.to_list(map)
+      _ -> []
+    end
+  rescue
+    _ -> []
   end
 
   defp trimmed(params, key), do: params |> string_value(key, "") |> String.trim()
