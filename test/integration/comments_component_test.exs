@@ -1275,7 +1275,59 @@ defmodule PhoenixKitComments.Web.CommentsComponentTest do
       stored = Repo.get!(Comment, comment.uuid)
       assert stored.status == "pending"
       assert stored.content == "rewritten after approval"
-      assert notice_text(view, "[data-notice=thread]") =~ "Your edit is waiting for approval"
+      assert notice_text(view, "[data-notice=comment]") =~ "Your edit is waiting for approval"
+    end
+
+    # The notice says others don't see it; the author still does, marked as
+    # waiting, the way their own new comment waiting for approval shows.
+    test "the author keeps seeing their pending edit, marked; others see nothing",
+         %{conn: conn, user: user, resource_uuid: resource_uuid, comment: comment} do
+      author = fake_scope(user: user, roles: ["User"], permissions: [])
+      view = save_edit(conn, author, resource_uuid, comment, "rewritten after approval")
+
+      html = render(view)
+      assert html =~ "rewritten after approval"
+      assert has_element?(view, "[data-comment-uuid='#{comment.uuid}'] [data-awaiting-approval]")
+
+      other = fake_scope(user: user_fixture(), roles: ["User"], permissions: [])
+      {:ok, other_view, other_html} = live(put_test_scope(conn, other), host_path(resource_uuid))
+      refute other_html =~ "rewritten after approval"
+      refute other_html =~ "approved words"
+      refute has_element?(other_view, "[data-awaiting-approval]")
+    end
+
+    test "the author's own new comment waiting for approval shows to them, marked",
+         %{conn: conn, user: user, resource_uuid: resource_uuid} do
+      author = fake_scope(user: user, roles: ["User"], permissions: [])
+      {:ok, view, _html} = live(put_test_scope(conn, author), host_path(resource_uuid))
+      post_comment(view, %{"comment" => "fresh and unapproved"})
+
+      [pending] = Enum.filter(comments_for(resource_uuid), &(&1.status == "pending"))
+      assert render(view) =~ "fresh and unapproved"
+      assert has_element?(view, "[data-comment-uuid='#{pending.uuid}'] [data-awaiting-approval]")
+      # No reply or reaction on a comment nobody else can see yet.
+      refute has_element?(view, "button[phx-click='reply_to'][phx-value-id='#{pending.uuid}']")
+
+      # Reloaded, it is still there for its author.
+      {:ok, _view, reloaded} = live(put_test_scope(conn, author), host_path(resource_uuid))
+      assert reloaded =~ "fresh and unapproved"
+    end
+
+    test "the author can edit their pending comment again, and it stays pending",
+         %{conn: conn, user: user, resource_uuid: resource_uuid, comment: comment} do
+      author = fake_scope(user: user, roles: ["User"], permissions: [])
+      view = save_edit(conn, author, resource_uuid, comment, "first rewrite")
+
+      view
+      |> element("button[phx-click='edit_comment'][phx-value-id='#{comment.uuid}']")
+      |> render_click()
+
+      view
+      |> element("form[phx-submit='save_edit']")
+      |> render_submit(%{"content" => "second rewrite"})
+
+      assert %{status: "pending", content: "second rewrite"} = Repo.get!(Comment, comment.uuid)
+      assert render(view) =~ "second rewrite"
     end
 
     test "a moderator's edit stays published",

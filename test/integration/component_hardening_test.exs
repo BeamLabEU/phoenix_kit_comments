@@ -191,9 +191,12 @@ defmodule PhoenixKitComments.ComponentHardeningTest do
   describe "a parent taken down under its replies" do
     # Hiding a parent used to take its published replies out of the thread
     # (only a deleted parent was kept), while the count still included them.
+    # Read by someone else: a pending comment's own author sees it whole
+    # (`comments_component_test.exs`, "an edit under Require Moderation").
     for status <- ["hidden", "pending", "deleted"] do
       test "a #{status} parent is a placeholder, and its replies still show",
-           %{conn: conn, scope: scope, user: user, r: r} do
+           %{conn: conn, user: user, r: r} do
+        scope = fake_scope(user: user_fixture())
         parent = comment!(user, r, %{content: "TAKEN-DOWN-TEXT"})
         comment!(user, r, %{content: "the reply survives", parent_uuid: parent.uuid})
 

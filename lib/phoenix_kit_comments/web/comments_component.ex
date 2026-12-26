@@ -895,7 +895,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     # that a comment belongs to the current resource; the reply path took
     # any string. A uuid from another resource was accepted by
     # `create_comment/4` (the FK is to comments, not to the resource), and
-    # `get_comment_tree/2` only walks roots of this resource — so the reply
+    # `get_comment_tree/3` only walks roots of this resource — so the reply
     # was stored, published and counted, and rendered in neither thread. The
     # author saw "Comment added" and their comment nowhere. A malformed uuid
     # raised CastError on submit and killed the LiveView.
@@ -937,38 +937,15 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
         {:noreply, put_notice(socket, :thread, :error, gettext("Comment not found"))}
 
       # Read fresh, so a comment deleted or hidden since this thread loaded
-      # (another tab, a moderator) is not opened for editing.
-      %{status: status} when status != "published" ->
-        {:noreply, gone_from_thread(socket, comment_uuid)}
+      # (another tab, a moderator) is not opened for editing. The author's
+      # own comment waiting for approval may still be reworded.
+      %{status: status} = comment when status != "published" ->
+        if own_pending?(comment, socket.assigns[:current_user]),
+          do: open_edit(socket, comment),
+          else: {:noreply, gone_from_thread(socket, comment_uuid)}
 
       comment ->
-        if can_edit_comment?(socket, comment) do
-          # When the comment has a matching decoration entry,
-          # pre-fill `:editing_decoration_value` so the unified
-          # edit form opens with the live label. No-op for comments
-          # with no decoration — the input renders behind a guard.
-          decoration_label =
-            decoration_label_for(comment, socket.assigns.comment_decorations)
-
-          # A title-only edit left open on another comment shares
-          # `:editing_decoration_value` with this form, so it is closed: it
-          # would otherwise show — and save — this comment's label.
-          {:noreply,
-           socket
-           |> assign(:editing_uuid, comment_uuid)
-           |> assign(:editing_content, transform_text(socket, :edit, comment.content))
-           |> assign(:editing_decoration_uuid, nil)
-           |> assign(:editing_decoration_value, decoration_label)
-           |> assign(:reply_to, nil)}
-        else
-          {:noreply,
-           put_notice(
-             socket,
-             {:comment, comment_uuid},
-             :error,
-             gettext("You don't have permission to edit this comment")
-           )}
-        end
+        open_edit(socket, comment)
     end
   end
 
@@ -1100,6 +1077,38 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
   # to raise FunctionClauseError — and a LiveComponent that raises takes the
   # whole host LiveView with it, for a payload anyone can send at the cid.
   defp handle(_event, _params, socket), do: {:noreply, socket}
+
+  defp open_edit(socket, comment) do
+    comment_uuid = comment.uuid
+
+    if can_edit_comment?(socket, comment) do
+      # When the comment has a matching decoration entry,
+      # pre-fill `:editing_decoration_value` so the unified
+      # edit form opens with the live label. No-op for comments
+      # with no decoration — the input renders behind a guard.
+      decoration_label =
+        decoration_label_for(comment, socket.assigns.comment_decorations)
+
+      # A title-only edit left open on another comment shares
+      # `:editing_decoration_value` with this form, so it is closed: it
+      # would otherwise show — and save — this comment's label.
+      {:noreply,
+       socket
+       |> assign(:editing_uuid, comment_uuid)
+       |> assign(:editing_content, transform_text(socket, :edit, comment.content))
+       |> assign(:editing_decoration_uuid, nil)
+       |> assign(:editing_decoration_value, decoration_label)
+       |> assign(:reply_to, nil)}
+    else
+      {:noreply,
+       put_notice(
+         socket,
+         {:comment, comment_uuid},
+         :error,
+         gettext("You don't have permission to edit this comment")
+       )}
+    end
+  end
 
   # Forward a decoration label captured by the comment-edit form
   # to the parent component (only when the comment has a matching
@@ -1379,14 +1388,14 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
 
   # "Comment added" shows on the new comment, where the eye already is —
   # not at the top of the thread, which a bottom box's writer never sees.
-  # A comment waiting for approval is not shown, so its word stays on the
-  # thread.
-  defp added_notice_place(%{status: "published", uuid: uuid}), do: {:comment, uuid}
-  defp added_notice_place(_comment), do: :thread
+  # A comment waiting for approval shows to its author too (marked), so its
+  # word goes there as well; `put_notice/4` falls back to the thread for a
+  # comment the tree does not hold.
+  defp added_notice_place(%{uuid: uuid}), do: {:comment, uuid}
 
-  # With moderation on, the new comment is `pending` and not in the thread.
-  # "Comment added" over a thread without it read as a lost comment, and
-  # people posted it again.
+  # With moderation on, the new comment is `pending`: shown only to its
+  # author, marked. "Comment added" over a thread without it read as a lost
+  # comment, and people posted it again.
   defp added_message(%{status: "pending"}), do: gettext("Your comment is awaiting approval.")
   defp added_message(_comment), do: gettext("Comment added")
 
@@ -1794,6 +1803,12 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
   # moderator is asked afresh (`event_scope/1`), not the render-time assign.
   # Under the row lock the comment must still be published, so an edit
   # racing a hide or delete cannot bring the comment back.
+  # A comment already waiting for approval (its author rewording it) stays
+  # pending, and must still be pending under the lock: a moderator who
+  # approved or hid it meanwhile has had their say on that text.
+  defp moderated_edit(_socket, %{status: "pending"}, content, opts),
+    do: {%{content: content}, Keyword.put(opts, :require_status, "pending"), true}
+
   defp moderated_edit(socket, comment, content, opts) do
     requeue? =
       PhoenixKitComments.moderation_enabled?() and
@@ -1807,11 +1822,11 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
       else: {%{content: content}, opts, false}
   end
 
-  defp edit_saved_notice(socket, _comment_uuid, true),
+  defp edit_saved_notice(socket, comment_uuid, true),
     do:
       put_notice(
         socket,
-        :thread,
+        {:comment, comment_uuid},
         :info,
         gettext(
           "Your edit is waiting for approval. Until a moderator approves it, the comment is not shown to others."
@@ -1937,7 +1952,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
       # comment was deleted or hidden elsewhere saved into it anyway: new text
       # on a deleted row, "Comment updated", and @-pings for a comment
       # nobody can read.
-      comment.status != "published" ->
+      comment.status != "published" and not own_pending?(comment, socket.assigns[:current_user]) ->
         {:noreply, gone_from_thread(socket, comment.uuid)}
 
       not can_edit_comment?(socket, comment) ->
@@ -2071,7 +2086,8 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     comments =
       PhoenixKitComments.get_comment_tree(
         socket.assigns.resource_type,
-        socket.assigns.resource_uuid
+        socket.assigns.resource_uuid,
+        viewer_uuid: current_user_uuid(socket)
       )
 
     socket
@@ -2095,6 +2111,21 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
 
     assign(socket, :rendered_bodies, bodies)
   end
+
+  defp current_user_uuid(socket) do
+    case socket.assigns[:current_user] do
+      %{uuid: uuid} -> uuid
+      _ -> nil
+    end
+  end
+
+  # The author's own comment waiting for approval (new, or edited under
+  # Require Moderation): `get_comment_tree/3` hands it over whole for them,
+  # and it is shown as theirs, marked, with no reply or reaction.
+  defp own_pending?(%{status: "pending", user_uuid: user_uuid}, %{uuid: uuid}),
+    do: user_uuid == uuid
+
+  defp own_pending?(_comment, _user), do: false
 
   # Render a readable person mention with their avatar and display name.
   # The chip is built after markdown rendering because the sanitiser
@@ -2275,12 +2306,15 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
   end
 
   # A `[removed]` placeholder keeps its text in the row; it is never shown.
+  # Someone else's pending comment arrives blanked; only the reader's own
+  # comes with its text.
   defp comments_with_text(comments) do
     Enum.flat_map(comments, fn comment ->
       own =
-        if comment.status == "published" and is_binary(comment.content) and comment.content != "",
-          do: [comment],
-          else: []
+        if comment.status in ["published", "pending"] and is_binary(comment.content) and
+             comment.content != "",
+           do: [comment],
+           else: []
 
       own ++ comments_with_text(comment.children || [])
     end)
@@ -2530,9 +2564,11 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
              a reply showed the parent's actions too (2026-11-02). --%>
         <div class="group/comment min-w-0">
         <%!-- Any comment that is not published is here only as the parent of
-             published replies (`get_comment_tree/2`): deleted, hidden or
-             pending, it shows as the same placeholder. --%>
-        <%= if @comment.status != "published" do %>
+             published replies (`get_comment_tree/3`): deleted, hidden or
+             pending, it shows as the same placeholder. The one exception is
+             the reader's own comment waiting for approval, shown to them
+             whole and marked. --%>
+        <%= if @comment.status != "published" and not own_pending?(@comment, @current_user) do %>
           <div class="text-sm text-base-content/50 italic py-1">{gettext("[removed]")}</div>
         <% else %>
         <%!-- One line (the compact look, 2026-10-31): a small avatar, the  --%>
@@ -2555,6 +2591,18 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
           >
             {header_name(@comment, acting_mode)}
           </span>
+          <span
+            :if={@comment.status == "pending"}
+            data-awaiting-approval
+            class="badge badge-warning badge-xs shrink-0 whitespace-nowrap"
+            title={
+              gettext(
+                "Waiting for a moderator. Until it is approved, only you can see this comment."
+              )
+            }
+          >
+            {gettext("Awaiting approval")}
+          </span>
           <%!-- Kept current in the browser ("now", "1 min ago", … in the
                page's language): a stuck "0s ago" read as broken (the boss,
                2026-11-02). The server's text is the first paint. --%>
@@ -2572,8 +2620,8 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
           <div class="ml-auto flex items-center gap-0.5 shrink-0">
             <button
               :if={
-                @ctx.can_post? and @ctx.composer_position != nil and
-                  reply_fits?(@comment, @ctx.max_depth)
+                @comment.status == "published" and @ctx.can_post? and
+                  @ctx.composer_position != nil and reply_fits?(@comment, @ctx.max_depth)
               }
               type="button"
               phx-click="reply_to"
@@ -2585,7 +2633,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
             >
               <.icon name="hero-arrow-uturn-left" class="w-3.5 h-3.5" />
             </button>
-            <%= if @show_likes do %>
+            <%= if @show_likes and @comment.status == "published" do %>
               <.reaction_button
                 event="toggle_like"
                 icon="hero-hand-thumb-up"

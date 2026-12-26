@@ -82,7 +82,7 @@ defmodule PhoenixKitComments do
   - `delete_comment/1` - Delete a comment
   - `get_comment/2`, `get_comment!/2` - Get by ID
   - `list_comments/3` - Flat list for a resource
-  - `get_comment_tree/2` - Nested tree for a resource
+  - `get_comment_tree/3` - Nested tree for a resource
   - `count_comments/3` - Count comments for a resource
 
   ### Moderation
@@ -1257,9 +1257,19 @@ defmodule PhoenixKitComments do
   Only deleted comments used to be kept. A hidden one was not loaded at all,
   so hiding a comment silently took its published replies out of the thread
   — while `count_comments/3` still counted them.
+
+  ## Options
+
+  - `:viewer_uuid` - the user reading the thread. Their own comments waiting
+    for approval (`"pending"`, new or edited under Require Moderation) come
+    whole, as a published one does, so the author keeps seeing what they
+    wrote; check `status` to mark them. Everyone else's pending comments are
+    placeholders as before.
   """
-  @spec get_comment_tree(String.t(), term()) :: [Comment.t()]
-  def get_comment_tree(resource_type, resource_uuid) do
+  @spec get_comment_tree(String.t(), term(), keyword()) :: [Comment.t()]
+  def get_comment_tree(resource_type, resource_uuid, opts \\ []) do
+    viewer_uuid = Keyword.get(opts, :viewer_uuid)
+
     comments =
       from(c in Comment,
         where:
@@ -1275,7 +1285,7 @@ defmodule PhoenixKitComments do
       )
       |> repo().all()
 
-    build_comment_tree(comments)
+    build_comment_tree(comments, viewer_uuid)
   end
 
   @doc """
@@ -1286,7 +1296,7 @@ defmodule PhoenixKitComments do
 
   Only deleted rows are left out: comments **waiting for approval and hidden
   ones are returned too**. Pass `status: "published"` for what a reader of
-  the thread sees (`get_comment_tree/2` shows only published comments).
+  the thread sees (`get_comment_tree/3` shows only published comments).
 
   ## Options
 
@@ -2589,34 +2599,40 @@ defmodule PhoenixKitComments do
     end
   end
 
-  defp build_comment_tree(comments) do
+  defp build_comment_tree(comments, viewer_uuid) do
     children_by_parent = Enum.group_by(comments, & &1.parent_uuid)
 
     children_by_parent
     |> Map.get(nil, [])
-    |> Enum.map(&add_children(&1, children_by_parent))
-    |> Enum.reject(&placeholder_without_replies?/1)
+    |> Enum.map(&add_children(&1, children_by_parent, viewer_uuid))
+    |> Enum.reject(&placeholder_without_replies?(&1, viewer_uuid))
   end
 
-  defp add_children(comment, children_by_parent) do
+  defp add_children(comment, children_by_parent, viewer_uuid) do
     children =
       children_by_parent
       |> Map.get(comment.uuid, [])
-      |> Enum.map(&add_children(&1, children_by_parent))
-      |> Enum.reject(&placeholder_without_replies?/1)
+      |> Enum.map(&add_children(&1, children_by_parent, viewer_uuid))
+      |> Enum.reject(&placeholder_without_replies?(&1, viewer_uuid))
 
-    comment
-    |> Map.put(:children, children)
-    |> as_placeholder()
+    comment = Map.put(comment, :children, children)
+
+    if shown_whole?(comment, viewer_uuid), do: comment, else: as_placeholder(comment)
   end
+
+  # Published, or the reader's own comment waiting for approval.
+  defp shown_whole?(%{status: "published"}, _viewer_uuid), do: true
+
+  defp shown_whole?(%{status: "pending", user_uuid: user_uuid}, viewer_uuid)
+       when is_binary(viewer_uuid),
+       do: user_uuid == viewer_uuid
+
+  defp shown_whole?(_comment, _viewer_uuid), do: false
 
   # Pruned bottom-up, so a placeholder whose replies were all placeholders
   # without replies goes too.
-  defp placeholder_without_replies?(%{status: "published"}), do: false
-  defp placeholder_without_replies?(%{children: []}), do: true
-  defp placeholder_without_replies?(_comment), do: false
-
-  defp as_placeholder(%{status: "published"} = comment), do: comment
+  defp placeholder_without_replies?(comment, viewer_uuid),
+    do: not shown_whole?(comment, viewer_uuid) and comment.children == []
 
   # Deleted, hidden and pending alike, and the GIF with the text: it is a
   # body too, and it sits in `metadata`.
