@@ -82,7 +82,7 @@ defmodule PhoenixKitComments do
   - `delete_comment/1` - Delete a comment
   - `get_comment/2`, `get_comment!/2` - Get by ID
   - `list_comments/3` - Flat list for a resource
-  - `get_comment_tree/2` - Nested tree for a resource
+  - `get_comment_tree/3` - Nested tree for a resource
   - `count_comments/3` - Count comments for a resource
 
   ### Moderation
@@ -439,13 +439,16 @@ defmodule PhoenixKitComments do
   """
   @spec giphy_url?(term()) :: boolean()
   def giphy_url?(url) when is_binary(url) do
-    case URI.parse(url) do
-      %URI{scheme: "https", host: host} when is_binary(host) ->
-        host = String.downcase(host)
-        String.ends_with?(host, ".giphy.com") or host == "giphy.com"
-
-      _ ->
-        false
+    # A browser reads `\` as `/` and drops tab, CR and LF, so
+    # `https://evil.example\@media.giphy.com/x.gif` is `evil.example` to it
+    # and `media.giphy.com` to `URI.parse/1`. No Giphy address carries a
+    # backslash, a control character or a `user@` part.
+    with false <- String.contains?(url, "\\") or String.match?(url, ~r/[\x00-\x20\x7F]/),
+         %URI{scheme: "https", host: host, userinfo: nil} when is_binary(host) <- URI.parse(url) do
+      host = String.downcase(host)
+      String.ends_with?(host, ".giphy.com") or host == "giphy.com"
+    else
+      _ -> false
     end
   end
 
@@ -1067,8 +1070,12 @@ defmodule PhoenixKitComments do
     %{action: :updated}}` on the resource's topic, the same message
     create/delete send, so a host rendering a preview or count of this
     resource's comments refreshes; a caller that broadcasts its own pass
-    `broadcast: false`. `:log` and the actor keys are forwarded to the
-    activity log.
+    `broadcast: false`. `:require_status` (a status or a list) — the stored
+    row must be in one of these statuses, read under the lock, or nothing is
+    written and the answer is `{:error, :status_changed}` (an edit that sends
+    a published comment back to moderation must not revive one a moderator
+    hid or deleted in the meantime). `:log` and the actor keys are forwarded
+    to the activity log.
 
   The change is made on the stored row, read under `FOR UPDATE`, not on
   `comment` (only its uuid and its loaded associations are used), so a
@@ -1078,10 +1085,17 @@ defmodule PhoenixKitComments do
   mention pings. A row that no longer exists is `{:error, :not_found}`.
   """
   @spec update_comment(Comment.t(), map(), keyword()) ::
-          {:ok, Comment.t()} | {:error, :not_found | Ecto.Changeset.t()}
+          {:ok, Comment.t()} | {:error, :not_found | :status_changed | Ecto.Changeset.t()}
   def update_comment(%Comment{} = comment, attrs, opts \\ []) do
-    with {:ok, {:changed, updated, previous}} <-
-           transition_locked(comment.uuid, fn _ -> {:change, attrs} end) do
+    {required, opts} = Keyword.pop(opts, :require_status)
+
+    decide = fn %Comment{status: status} ->
+      if is_nil(required) or status in List.wrap(required),
+        do: {:change, attrs},
+        else: {:error, :status_changed}
+    end
+
+    with {:ok, {:changed, updated, previous}} <- transition_locked(comment.uuid, decide) do
       # The caller's loaded associations come back loaded, except those
       # the update itself read (`:media`): those are the current ones.
       preloads =
@@ -1144,17 +1158,22 @@ defmodule PhoenixKitComments do
   #
   # Returns `{:ok, {:changed | :unchanged, comment, previous_comment}}`. The
   # caller runs the side effects (callbacks, broadcast, audit row) only for
-  # `:changed`, after the transaction has released the lock.
+  # `:changed`, after the transaction has released the lock. A refusal is
+  # `{:error, reason}`.
   defp transition_locked(uuid, decide) do
     repo().transaction(fn ->
       case repo().one(from(c in Comment, where: c.uuid == ^uuid, lock: "FOR UPDATE")) do
         nil ->
-          repo().rollback(:not_found)
+          {:refused, :not_found}
 
         %Comment{} = current ->
           apply_transition(current, decide.(current))
       end
     end)
+    |> case do
+      {:ok, {:refused, reason}} -> {:error, reason}
+      other -> other
+    end
   end
 
   defp apply_transition(current, {:change, attrs}) do
@@ -1171,7 +1190,14 @@ defmodule PhoenixKitComments do
   end
 
   defp apply_transition(current, :unchanged), do: {:unchanged, current, current}
-  defp apply_transition(_current, {:error, reason}), do: repo().rollback(reason)
+
+  # A refusal is an answer, not a failure: nothing has been written, so the
+  # transaction ends normally and `transition_locked/2` hands the reason
+  # back as `{:error, reason}`. `rollback/1` here also marked a HOST's
+  # enclosing transaction as rolled back, so deleting a record and its
+  # comments in one transaction lost everything to one comment that was
+  # already deleted. Only a failed write rolls back.
+  defp apply_transition(_current, {:error, reason}), do: {:refused, reason}
 
   @doc """
   Gets a single comment by ID with optional preloads.
@@ -1224,15 +1250,26 @@ defmodule PhoenixKitComments do
   that is not published — deleted, hidden by a moderator, or back in the
   moderation queue — is kept as a placeholder while it has published
   replies, so they stay attached and readable, and pruned otherwise. A
-  hidden or pending placeholder comes with its `content` blanked and its
-  `media` empty: what a moderator took down is never handed to a page.
+  placeholder comes with its `content` blanked, its `media` empty and its
+  GIF (`metadata["giphy"]`) removed: what was deleted or taken down is never
+  handed to a page.
 
   Only deleted comments used to be kept. A hidden one was not loaded at all,
   so hiding a comment silently took its published replies out of the thread
   — while `count_comments/3` still counted them.
+
+  ## Options
+
+  - `:viewer_uuid` - the user reading the thread. Their own comments waiting
+    for approval (`"pending"`, new or edited under Require Moderation) come
+    whole, as a published one does, so the author keeps seeing what they
+    wrote; check `status` to mark them. Everyone else's pending comments are
+    placeholders as before.
   """
-  @spec get_comment_tree(String.t(), term()) :: [Comment.t()]
-  def get_comment_tree(resource_type, resource_uuid) do
+  @spec get_comment_tree(String.t(), term(), keyword()) :: [Comment.t()]
+  def get_comment_tree(resource_type, resource_uuid, opts \\ []) do
+    viewer_uuid = Keyword.get(opts, :viewer_uuid)
+
     comments =
       from(c in Comment,
         where:
@@ -1248,7 +1285,7 @@ defmodule PhoenixKitComments do
       )
       |> repo().all()
 
-    build_comment_tree(comments)
+    build_comment_tree(comments, viewer_uuid)
   end
 
   @doc """
@@ -1256,6 +1293,10 @@ defmodule PhoenixKitComments do
 
   Soft-deleted comments are excluded by default. Pass `include_deleted: true`
   (or an explicit `status:`) for admin callers that need them.
+
+  Only deleted rows are left out: comments **waiting for approval and hidden
+  ones are returned too**. Pass `status: "published"` for what a reader of
+  the thread sees (`get_comment_tree/3` shows only published comments).
 
   ## Options
 
@@ -1309,6 +1350,8 @@ defmodule PhoenixKitComments do
 
   Deleted replies are excluded unless `:status` is set explicitly or
   `include_deleted: true` is passed — the same rule the other reads follow.
+  Pending and hidden replies are counted; pass `status: "published"` for the
+  number a reader of the thread sees.
   """
   @spec count_replies([Ecto.UUID.t()], keyword()) ::
           %{optional(Ecto.UUID.t()) => non_neg_integer()}
@@ -1354,12 +1397,17 @@ defmodule PhoenixKitComments do
   N+1 (see `count_comments/3` with a list below).
 
   Mirrors `list_comments/3`: deleted rows are excluded unless `:status` is
-  set explicitly or `include_deleted: true` is passed.
+  set explicitly or `include_deleted: true` is passed. Pending and hidden
+  comments **are counted**; for a badge that matches the thread a reader
+  sees, pass `status: "published"`.
 
   ## Examples
 
       iex> count_comments("order", order_uuid)
       3
+
+      iex> count_comments("order", order_uuid, status: "published")
+      2
 
       iex> count_comments("order", [uuid_a, uuid_b, uuid_c])
       %{uuid_a => 3, uuid_b => 0, uuid_c => 7}
@@ -1861,6 +1909,13 @@ defmodule PhoenixKitComments do
   hidden one, which the moderation page then offered to Approve — the
   "approve never means undelete" rule, sidestepped in two clicks. One that
   is already hidden is returned as it is, with no side effects.
+
+  Hiding forgets what the comment's mentions quoted, as deleting does
+  (core's `Mentions.forget_source/2`): the people mentioned keep their
+  notification and its link, but the comment's words leave it for good.
+  Approving the comment later neither brings them back nor notifies those
+  people again. Sending a comment back to `pending` does not do this: an
+  edit held for moderation would otherwise blank pings that were approved.
   """
   @spec hide_comment(Comment.t(), keyword()) ::
           {:ok, Comment.t()} | {:error, :comment_deleted | :not_found | Ecto.Changeset.t()}
@@ -1872,7 +1927,9 @@ defmodule PhoenixKitComments do
     end
 
     with {:ok, result} <- transition_locked(uuid, decide) do
-      after_transition(result, "comments.comment_hidden", opts)
+      after_transition(result, "comments.comment_hidden", opts, fn hidden, _previous ->
+        forget_mentions(hidden)
+      end)
     end
   end
 
@@ -2195,6 +2252,70 @@ defmodule PhoenixKitComments do
 
   defp uuid?(value), do: is_binary(value) and UUIDUtils.valid?(value)
 
+  @doc """
+  Removes one attachment from a comment, as a moderator does from the
+  moderation page, and logs it (`comments.media_detached`, with the file's
+  uuid in the metadata).
+
+  The comment stays as it is; only its link to the file goes, so the media
+  library may trash the file afterwards (`PhoenixKitComments.RemovalGuard`
+  counts every attachment row, whatever the comment's status, and deleting a
+  comment is a soft delete that keeps them). The thread showing the comment
+  is told to reload. Returns `{:ok, %CommentMedia{}}`, `{:error, :not_found}`
+  when the comment does not carry that file, or `{:error, :only_content}`
+  when the file is all a comment that is not deleted shows (no text, no GIF,
+  no other attachment): taking it would leave a blank comment on the page,
+  so the comment is deleted first, then the file detached.
+  """
+  @spec detach_comment_media(Comment.t(), term(), keyword()) ::
+          {:ok, CommentMedia.t()} | {:error, :not_found | :only_content | Ecto.Changeset.t()}
+  def detach_comment_media(%Comment{} = comment, file_uuid, opts \\ []) do
+    with {:ok, media} <- detach_locked(comment.uuid, file_uuid) do
+      Activity.log_comment(
+        {:ok, comment},
+        "comments.media_detached",
+        Keyword.put(opts, :extra_metadata, %{"file_uuid" => media.file_uuid})
+      )
+
+      broadcast_change(comment.resource_type, comment.resource_uuid, :updated)
+      {:ok, media}
+    end
+  end
+
+  # The "only content" check and the detach run under the comment row's
+  # lock, on the row as it is now: unlocked, two removals at the same moment
+  # each counted the other's attachment and left a blank comment. Text and
+  # GIF are read from the locked row too, so an edit clearing them
+  # (`update_comment/3` takes the same lock) is seen.
+  defp detach_locked(comment_uuid, file_uuid) do
+    repo().transaction(fn ->
+      with %Comment{} = current <-
+             repo().one(from(c in Comment, where: c.uuid == ^comment_uuid, lock: "FOR UPDATE")),
+           :ok <- leaves_something?(current),
+           {:ok, media} <- detach_media(comment_uuid, file_uuid) do
+        media
+      else
+        nil -> repo().rollback(:not_found)
+        {:error, reason} -> repo().rollback(reason)
+      end
+    end)
+  end
+
+  defp leaves_something?(%Comment{status: "deleted"}), do: :ok
+
+  defp leaves_something?(%Comment{} = comment) do
+    blank_text? = String.trim(comment.content || "") == ""
+    gif? = match?(%{"giphy" => %{"url" => _}}, comment.metadata || %{})
+
+    if blank_text? and not gif? and
+         repo().aggregate(
+           from(m in CommentMedia, where: m.comment_uuid == ^comment.uuid),
+           :count
+         ) <= 1,
+       do: {:error, :only_content},
+       else: :ok
+  end
+
   @doc "Detaches a media row by its own uuid."
   @spec detach_media_by_uuid(term()) ::
           {:ok, CommentMedia.t()} | {:error, :not_found | Ecto.Changeset.t()}
@@ -2358,18 +2479,16 @@ defmodule PhoenixKitComments do
 
     result =
       repo().transaction(fn ->
-        lock_comment!(comment_uuid)
-        removed? = maybe_remove_reaction(opposite, comment_uuid, user_uuid, opposite_counter)
-
-        action =
-          if insert_reaction(schema, comment_uuid, user_uuid, counter),
-            do: added,
-            else: already(added)
-
-        {action, removed?}
+        with :locked <- lock_comment(comment_uuid) do
+          removed? = maybe_remove_reaction(opposite, comment_uuid, user_uuid, opposite_counter)
+          {reaction_action(schema, comment_uuid, user_uuid, counter, added), removed?}
+        end
       end)
 
     case result do
+      {:ok, {:refused, reason}} ->
+        {:error, reason}
+
       {:ok, {action, removed?}} ->
         # A switch is two state changes; a host keeping tallies from the
         # callbacks drifted when it heard only the second.
@@ -2389,8 +2508,9 @@ defmodule PhoenixKitComments do
 
     result =
       repo().transaction(fn ->
-        lock_comment!(comment_uuid)
-        maybe_remove_reaction(schema, comment_uuid, user_uuid, counter)
+        with :locked <- lock_comment(comment_uuid) do
+          maybe_remove_reaction(schema, comment_uuid, user_uuid, counter)
+        end
       end)
 
     case result do
@@ -2401,6 +2521,12 @@ defmodule PhoenixKitComments do
       _ ->
         {:error, :not_found}
     end
+  end
+
+  defp reaction_action(schema, comment_uuid, user_uuid, counter, added) do
+    if insert_reaction(schema, comment_uuid, user_uuid, counter),
+      do: added,
+      else: already(added)
   end
 
   defp reaction_meta(CommentLike), do: {:like_count, :unliked}
@@ -2491,37 +2617,48 @@ defmodule PhoenixKitComments do
     end
   end
 
-  defp build_comment_tree(comments) do
+  defp build_comment_tree(comments, viewer_uuid) do
     children_by_parent = Enum.group_by(comments, & &1.parent_uuid)
 
     children_by_parent
     |> Map.get(nil, [])
-    |> Enum.map(&add_children(&1, children_by_parent))
-    |> Enum.reject(&placeholder_without_replies?/1)
+    |> Enum.map(&add_children(&1, children_by_parent, viewer_uuid))
+    |> Enum.reject(&placeholder_without_replies?(&1, viewer_uuid))
   end
 
-  defp add_children(comment, children_by_parent) do
+  defp add_children(comment, children_by_parent, viewer_uuid) do
     children =
       children_by_parent
       |> Map.get(comment.uuid, [])
-      |> Enum.map(&add_children(&1, children_by_parent))
-      |> Enum.reject(&placeholder_without_replies?/1)
+      |> Enum.map(&add_children(&1, children_by_parent, viewer_uuid))
+      |> Enum.reject(&placeholder_without_replies?(&1, viewer_uuid))
 
-    comment
-    |> Map.put(:children, children)
-    |> as_placeholder()
+    comment = Map.put(comment, :children, children)
+
+    if shown_whole?(comment, viewer_uuid), do: comment, else: as_placeholder(comment)
   end
+
+  # Published, or the reader's own comment waiting for approval.
+  defp shown_whole?(%{status: "published"}, _viewer_uuid), do: true
+
+  defp shown_whole?(%{status: "pending", user_uuid: user_uuid}, viewer_uuid)
+       when is_binary(viewer_uuid),
+       do: user_uuid == viewer_uuid
+
+  defp shown_whole?(_comment, _viewer_uuid), do: false
 
   # Pruned bottom-up, so a placeholder whose replies were all placeholders
   # without replies goes too.
-  defp placeholder_without_replies?(%{status: "published"}), do: false
-  defp placeholder_without_replies?(%{children: []}), do: true
-  defp placeholder_without_replies?(_comment), do: false
+  defp placeholder_without_replies?(comment, viewer_uuid),
+    do: not shown_whole?(comment, viewer_uuid) and comment.children == []
 
-  defp as_placeholder(%{status: status} = comment) when status in ["hidden", "pending"],
-    do: %{comment | content: "", media: []}
+  # Deleted, hidden and pending alike, and the GIF with the text: it is a
+  # body too, and it sits in `metadata`.
+  defp as_placeholder(%{metadata: metadata} = comment) do
+    metadata = if is_map(metadata), do: Map.delete(metadata, "giphy"), else: metadata
 
-  defp as_placeholder(comment), do: comment
+    %{comment | content: "", media: [], metadata: metadata}
+  end
 
   # Insert a like/dislike via the changeset, then bump the counter.
   #
@@ -2534,7 +2671,7 @@ defmodule PhoenixKitComments do
   # matching index, `ON CONFLICT (comment_uuid, user_uuid)` raises
   # Postgrex "no unique or exclusion constraint matching" on every
   # insert. The `reaction_exists?/3` precheck is therefore the dedup.
-  # Runs under the comment-row lock its caller took (`lock_comment!/1`).
+  # Runs under the comment-row lock its caller took (`lock_comment/1`).
   # Without it this is a check-then-insert with nothing underneath it.
   defp insert_reaction(schema, comment_uuid, user_uuid, counter_field) do
     if reaction_exists?(schema, comment_uuid, user_uuid) do
@@ -2578,11 +2715,15 @@ defmodule PhoenixKitComments do
   # this correct even for writers that bypass this function — but this
   # closes the hole without a cross-repo migration.
   #
-  # A comment that does not exist rolls the transaction back as
-  # `:not_found`. There is no rescue here: it used to swallow every error,
-  # and inside a transaction a swallowed one only moved the failure to the
-  # next statement, as a baffling "current transaction is aborted".
-  defp lock_comment!(comment_uuid) do
+  # A comment that does not exist is answered `{:refused, :not_found}`, a
+  # value, not a rollback: nothing has been written yet, and a rollback
+  # inside a host's own `Repo.transaction` aborted the host's whole
+  # transaction for a missing comment (the moderation transitions answer the
+  # same way, `transition_locked/2`). There is no rescue here: it used to
+  # swallow every error, and inside a transaction a swallowed one only moved
+  # the failure to the next statement, as a baffling "current transaction is
+  # aborted".
+  defp lock_comment(comment_uuid) do
     with true <- is_binary(comment_uuid) and UUIDUtils.valid?(comment_uuid),
          uuid when is_binary(uuid) <-
            repo().one(
@@ -2592,9 +2733,9 @@ defmodule PhoenixKitComments do
                select: c.uuid
              )
            ) do
-      uuid
+      :locked
     else
-      _ -> repo().rollback(:not_found)
+      _ -> {:refused, :not_found}
     end
   end
 
@@ -2970,12 +3111,17 @@ defmodule PhoenixKitComments do
     end
   end
 
-  # A deleted comment stops being quoted in the notifications its mentions
-  # sent (core's `Mentions.forget_source/2`). Never fails the delete.
+  # A deleted or hidden comment stops being quoted in the notifications its
+  # mentions sent (core's `Mentions.forget_source/2`). Checked on the locked
+  # row, so a delivery running at the same time finishes first or sees the
+  # forgotten rows. Never fails the delete or the hide.
   defp forget_mentions(%Comment{uuid: uuid}) do
     with_locked_comment(uuid, fn
-      %Comment{status: "deleted"} -> PhoenixKit.Mentions.forget_source("comment", uuid)
-      _ -> :ok
+      %Comment{status: status} when status in ["deleted", "hidden"] ->
+        PhoenixKit.Mentions.forget_source("comment", uuid)
+
+      _ ->
+        :ok
     end)
 
     :ok

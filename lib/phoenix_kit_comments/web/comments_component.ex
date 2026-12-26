@@ -89,6 +89,22 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     person the draft mentions who will not hear of it ("can't open this
     project"). Each message shows under the composer while that draft is
     being written. A raise or exit from it counts as no warning.
+  - `text_transform` - `(stage, text -> text)`: the host's rewrite of what
+    people write in this thread's boxes. `:write` is applied to the text of
+    a new comment, a reply or an edit as it is submitted, before it is
+    checked and stored; `:edit` to the stored text an edit box opens on and
+    to the value a `@` / `#` pick inserts in the rich editor. A host whose
+    records have short names uses it to let people type and read `#ACME-42`
+    while the stored text keeps the full mention token. The two must be
+    inverses: what `:edit` shows, `:write` must turn back into the stored
+    text. Anything but a string back, a raise, a throw or an exit leaves the
+    text as it was. The length limit is checked on the text `:write`
+    answers, the stored one, while the composer's counter counts what is
+    typed: a transform that lengthens text can have a comment refused as too
+    long under a counter that reads below the limit. Text already over the
+    limit as typed is refused without `:write` being called. Not applied to
+    `create_comment/4` / `update_comment/3` called directly: such a caller
+    rewrites its own text.
   - `withhold_mention_titles` - Set on PUBLIC pages: a `#[type:uuid]`
     mention of a record the reader cannot open renders without its title
     (default: `false`). Nothing validates mention tokens on write, so a
@@ -133,11 +149,19 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     merged into `comment.metadata` on submit. The `"giphy"` key is reserved for the
     built-in Giphy picker, and any key listed in `decoration_keys` is dropped —
     a client may not claim the link between a comment and one of your records.
-    Make that link server-side, in your own `create_comment/4` call.
+    Make that link server-side, in your own `create_comment/4` call. At most
+    50 keys are kept, of up to 100 characters, with values no longer than the
+    comment length limit; the rest is dropped.
 
         <:form_extras>
           <input type="color" name="metadata[box_color]" value="#ff5555" />
         </:form_extras>
+
+    The form is re-rendered while the comment is typed, and LiveView then
+    sets every input that does not have the focus back to the `value` (or
+    `checked`) the server rendered. Render an input from your own state, or
+    put the inputs in a `phx-update="ignore"` container with a stable `id`,
+    or what the person chose is gone by the time they press Post.
 
   ## The person behind an organization
 
@@ -238,6 +262,12 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
      # never render twice.
      |> assign(:composer_open_at, nil)
      |> assign(:new_comment, "")
+     # The "Post as <project>" box as the person left it: nil until they
+     # touch it (the host's `default_on` then decides), else a boolean.
+     # Kept here because the composer is re-rendered on every draft change
+     # and LiveView sets an unfocused checkbox back to what the server
+     # rendered — a tick made before typing was gone by the time of Post.
+     |> assign(:post_as_project, nil)
      |> assign(:editing_uuid, nil)
      |> assign(:editing_content, "")
      # The component's one message area: nil or `{place, kind, message}`
@@ -365,6 +395,8 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
       # mentioned in the draft will hear of it ("Anna can't open this
       # project, so she won't be told."). Shown under the composer.
       |> assign_new(:mention_warning, fn -> nil end)
+      # `(stage, text -> text)`, see the moduledoc; nil rewrites nothing.
+      |> assign_new(:text_transform, fn -> nil end)
       # `{draft, [message]}`: the warnings and the draft they were worked out
       # for. Shown only while that is still the draft, so a posted, cancelled
       # or replaced draft takes its warnings with it (`mention_warnings/1`).
@@ -448,6 +480,13 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
       |> assign(:giphy_enabled?, PhoenixKitComments.giphy_enabled?())
       |> assign(:attachments_enabled?, PhoenixKitComments.attachments_enabled?())
       |> assign(:max_length, PhoenixKitComments.get_max_length())
+      # A reply to a comment at `max_depth - 1` is refused on save
+      # (`validate_depth/1`), so Reply is not offered there.
+      |> assign(:max_depth, PhoenixKitComments.get_max_depth())
+      # Whether "Post as <project>" is offered: the host's `verify`, asked
+      # once per update, not once per render of the composer (every draft
+      # keystroke). `resolve_attribution/2` asks again at submit.
+      |> then(&assign(&1, :project_voice?, project_voice_offered?(&1.assigns)))
       |> assign_editor_flags()
       # Site-wide default editor mode (admin-set under Settings → Content
       # Editor); passed to every Leaf instance this component renders.
@@ -511,6 +550,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
         reply_to: nil,
         composer_open_at: nil,
         new_comment: "",
+        post_as_project: nil,
         editing_uuid: nil,
         editing_content: "",
         editing_decoration_uuid: nil,
@@ -566,6 +606,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     :leaf_notify?,
     :editor_mode,
     :mentions_on,
+    :max_depth,
     :expanded_comments,
     :rendered_bodies,
     :notice,
@@ -656,12 +697,19 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
           text
       end
 
+    typed_text = comment_text
+    comment_text = write_text(socket, typed_text)
     metadata_params = client_metadata(params, socket)
 
-    if inline_image?(comment_text) do
-      {:noreply, put_notice(socket, :composer, :error, inline_image_message())}
-    else
-      create_comment_from(socket, params, comment_text, metadata_params)
+    cond do
+      expanded_too_long?(typed_text, comment_text) ->
+        {:noreply, put_notice(socket, :composer, :error, expanded_too_long_message(comment_text))}
+
+      inline_image?(comment_text) ->
+        {:noreply, put_notice(socket, :composer, :error, inline_image_message())}
+
+      true ->
+        create_comment_from(socket, params, comment_text, metadata_params)
     end
   end
 
@@ -720,9 +768,17 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     {:noreply, assign(socket, :expanded_comments, expanded)}
   end
 
-  defp handle("update_comment_draft", %{"comment" => text}, socket) when is_binary(text) do
-    {:noreply, put_draft(socket, text)}
+  # The composer form's change event: the whole form each time, so the
+  # "Post as <project>" box is in it when ticked and absent when not. With
+  # the Leaf editor the text arrives through `update/2` instead and only the
+  # box (and a host's `form_extras`) come this way.
+  defp handle("update_comment_draft", %{"comment" => text} = params, socket)
+       when is_binary(text) do
+    {:noreply, socket |> put_post_as_project(params) |> put_draft(text)}
   end
+
+  defp handle("update_comment_draft", %{} = params, socket),
+    do: {:noreply, put_post_as_project(socket, params)}
 
   defp handle("update_comment_draft", _params, socket), do: {:noreply, socket}
 
@@ -731,6 +787,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
      socket
      |> cancel_staged_files()
      |> assign(:new_comment, "")
+     |> assign(:post_as_project, nil)
      |> assign(:reply_to, nil)
      |> assign(:composer_open_at, nil)
      |> assign(:giphy_selected, nil)
@@ -838,7 +895,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     # that a comment belongs to the current resource; the reply path took
     # any string. A uuid from another resource was accepted by
     # `create_comment/4` (the FK is to comments, not to the resource), and
-    # `get_comment_tree/2` only walks roots of this resource — so the reply
+    # `get_comment_tree/3` only walks roots of this resource — so the reply
     # was stored, published and counted, and rendered in neither thread. The
     # author saw "Comment added" and their comment nowhere. A malformed uuid
     # raised CastError on submit and killed the LiveView.
@@ -847,13 +904,22 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     # to a live comment: a `[removed]` placeholder has no Reply button, and a
     # crafted event opened a full composer — file input and recorder
     # included — for an anonymous visitor.
+    #
+    # And only where a reply can be saved: one written under a comment at
+    # the depth limit could only be refused ("Reply nesting is too deep").
+    #
+    # The draft moves with it: text, staged files and the picked GIF are one
+    # composer's state, so a Reply click carries all three into the reply
+    # box. Clearing only the text lost what was typed while the files and
+    # the GIF reappeared under the reply.
     with true <- socket.assigns.can_post? and socket.assigns.composer_position != nil,
-         %{status: "published"} <- find_comment_in_tree(socket.assigns.comments, comment_uuid) do
+         %{status: "published"} = parent <-
+           find_comment_in_tree(socket.assigns.comments, comment_uuid),
+         true <- reply_fits?(parent, socket.assigns.max_depth) do
       {:noreply,
        socket
        |> assign(:reply_to, comment_uuid)
        |> assign(:composer_open_at, nil)
-       |> assign(:new_comment, "")
        |> assign(:editing_uuid, nil)
        |> assign(:editing_content, "")}
     else
@@ -871,38 +937,15 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
         {:noreply, put_notice(socket, :thread, :error, gettext("Comment not found"))}
 
       # Read fresh, so a comment deleted or hidden since this thread loaded
-      # (another tab, a moderator) is not opened for editing.
-      %{status: status} when status != "published" ->
-        {:noreply, gone_from_thread(socket, comment_uuid)}
+      # (another tab, a moderator) is not opened for editing. The author's
+      # own comment waiting for approval may still be reworded.
+      %{status: status} = comment when status != "published" ->
+        if own_pending?(comment, socket.assigns[:current_user]),
+          do: open_edit(socket, comment),
+          else: {:noreply, gone_from_thread(socket, comment_uuid)}
 
       comment ->
-        if can_edit_comment?(socket, comment) do
-          # When the comment has a matching decoration entry,
-          # pre-fill `:editing_decoration_value` so the unified
-          # edit form opens with the live label. No-op for comments
-          # with no decoration — the input renders behind a guard.
-          decoration_label =
-            decoration_label_for(comment, socket.assigns.comment_decorations)
-
-          # A title-only edit left open on another comment shares
-          # `:editing_decoration_value` with this form, so it is closed: it
-          # would otherwise show — and save — this comment's label.
-          {:noreply,
-           socket
-           |> assign(:editing_uuid, comment_uuid)
-           |> assign(:editing_content, comment.content)
-           |> assign(:editing_decoration_uuid, nil)
-           |> assign(:editing_decoration_value, decoration_label)
-           |> assign(:reply_to, nil)}
-        else
-          {:noreply,
-           put_notice(
-             socket,
-             {:comment, comment_uuid},
-             :error,
-             gettext("You don't have permission to edit this comment")
-           )}
-        end
+        open_edit(socket, comment)
     end
   end
 
@@ -918,7 +961,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     comment_uuid = socket.assigns.editing_uuid
 
     # Same Leaf-vs-textarea source split as `add_comment`.
-    content =
+    typed =
       params
       |> Map.get("content")
       |> case do
@@ -937,14 +980,19 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
           ""
       end
 
+    content = write_text(socket, typed)
+
     # Preload :media so `do_save_edit` can tell a genuinely-empty edit apart
     # from clearing the text of a GIF/attachment comment (which is allowed).
-    case PhoenixKitComments.get_comment(comment_uuid, preload: [:media]) do
-      nil ->
-        {:noreply, put_notice(socket, :thread, :error, gettext("Comment not found"))}
+    cond do
+      expanded_too_long?(typed, content) ->
+        {:noreply, put_notice(socket, :edit, :error, expanded_too_long_message(content))}
 
-      comment ->
+      comment = PhoenixKitComments.get_comment(comment_uuid, preload: [:media]) ->
         save_edit_for(socket, comment, content, params)
+
+      true ->
+        {:noreply, put_notice(socket, :thread, :error, gettext("Comment not found"))}
     end
   end
 
@@ -1029,6 +1077,38 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
   # to raise FunctionClauseError — and a LiveComponent that raises takes the
   # whole host LiveView with it, for a payload anyone can send at the cid.
   defp handle(_event, _params, socket), do: {:noreply, socket}
+
+  defp open_edit(socket, comment) do
+    comment_uuid = comment.uuid
+
+    if can_edit_comment?(socket, comment) do
+      # When the comment has a matching decoration entry,
+      # pre-fill `:editing_decoration_value` so the unified
+      # edit form opens with the live label. No-op for comments
+      # with no decoration — the input renders behind a guard.
+      decoration_label =
+        decoration_label_for(comment, socket.assigns.comment_decorations)
+
+      # A title-only edit left open on another comment shares
+      # `:editing_decoration_value` with this form, so it is closed: it
+      # would otherwise show — and save — this comment's label.
+      {:noreply,
+       socket
+       |> assign(:editing_uuid, comment_uuid)
+       |> assign(:editing_content, transform_text(socket, :edit, comment.content))
+       |> assign(:editing_decoration_uuid, nil)
+       |> assign(:editing_decoration_value, decoration_label)
+       |> assign(:reply_to, nil)}
+    else
+      {:noreply,
+       put_notice(
+         socket,
+         {:comment, comment_uuid},
+         :error,
+         gettext("You don't have permission to edit this comment")
+       )}
+    end
+  end
 
   # Forward a decoration label captured by the comment-edit form
   # to the parent component (only when the comment has a matching
@@ -1156,14 +1236,33 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
   # a map, was stored, and then reached an HTML attribute at render, which
   # cannot print a map — every later render of the thread raised, for every
   # reader, until the comment was hidden.
+  #
+  # And only so MUCH comes through. The length limit covered the text alone:
+  # a pushed event could store thousands of keys with long values in the
+  # jsonb column, which every reader then loads with the thread and the
+  # settings page lists key by key. A `form_extras` slot is a handful of
+  # short fields; what is over the limits is dropped, like a non-string.
+  @client_metadata_max_keys 50
+  @client_metadata_max_key_length 100
+
   defp client_metadata(params, socket) do
     case Map.get(params, "metadata") do
       # `metadata=foo` rather than `metadata[k]=v` arrives as a binary and
       # used to raise BadMapError before any validation ran.
       %{} = metadata ->
+        max_value = PhoenixKitComments.get_max_length()
+
         metadata
         |> Map.drop(["giphy" | decoration_keys(socket)])
-        |> Map.filter(fn {key, value} -> is_binary(key) and is_binary(value) end)
+        |> Map.filter(fn {key, value} ->
+          is_binary(key) and is_binary(value) and
+            String.length(key) <= @client_metadata_max_key_length and
+            String.length(value) <= max_value
+        end)
+        # Sorted first, so which keys survive does not depend on map order.
+        |> Enum.sort()
+        |> Enum.take(@client_metadata_max_keys)
+        |> Map.new()
 
       _ ->
         %{}
@@ -1289,14 +1388,14 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
 
   # "Comment added" shows on the new comment, where the eye already is —
   # not at the top of the thread, which a bottom box's writer never sees.
-  # A comment waiting for approval is not shown, so its word stays on the
-  # thread.
-  defp added_notice_place(%{status: "published", uuid: uuid}), do: {:comment, uuid}
-  defp added_notice_place(_comment), do: :thread
+  # A comment waiting for approval shows to its author too (marked), so its
+  # word goes there as well; `put_notice/4` falls back to the thread for a
+  # comment the tree does not hold.
+  defp added_notice_place(%{uuid: uuid}), do: {:comment, uuid}
 
-  # With moderation on, the new comment is `pending` and not in the thread.
-  # "Comment added" over a thread without it read as a lost comment, and
-  # people posted it again.
+  # With moderation on, the new comment is `pending`: shown only to its
+  # author, marked. "Comment added" over a thread without it read as a lost
+  # comment, and people posted it again.
   defp added_message(%{status: "pending"}), do: gettext("Your comment is awaiting approval.")
   defp added_message(_comment), do: gettext("Comment added")
 
@@ -1338,6 +1437,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
             {:noreply,
              socket
              |> assign(:new_comment, "")
+             |> assign(:post_as_project, nil)
              |> update(:draft_seq, &(&1 + 1))
              |> assign(:reply_to, nil)
              |> assign(:composer_open_at, nil)
@@ -1643,8 +1743,9 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     # `actor_opts/1` also names the person behind an organization's session:
     # the one editing now. The comment keeps the person who wrote it.
     opts = actor_opts(socket)
+    {attrs, opts, requeued?} = moderated_edit(socket, comment, content, opts)
 
-    case PhoenixKitComments.update_comment(comment, %{content: content}, opts) do
+    case PhoenixKitComments.update_comment(comment, attrs, opts) do
       {:ok, updated} ->
         # The decoration label the edit form carried (a comment whose
         # decoration has an `on_save`) goes to the host only once the body
@@ -1675,7 +1776,11 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
          |> assign(:editing_uuid, nil)
          |> assign(:editing_content, "")
          |> load_comments()
-         |> put_notice({:comment, comment.uuid}, :info, gettext("Comment updated"))}
+         |> edit_saved_notice(comment.uuid, requeued?)}
+
+      # Hidden or deleted by a moderator between the read and the write.
+      {:error, :status_changed} ->
+        {:noreply, gone_from_thread(socket, comment.uuid)}
 
       {:error, :not_found} ->
         {:noreply,
@@ -1691,6 +1796,45 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
         {:noreply, put_notice(socket, :edit, :error, message)}
     end
   end
+
+  # Require Moderation covers edits too: an author's (or anyone's who does
+  # not moderate the record) changed text goes back to pending, like a new
+  # comment, instead of going public at once with its new mention pings. The
+  # moderator is asked afresh (`event_scope/1`), not the render-time assign.
+  # Under the row lock the comment must still be published, so an edit
+  # racing a hide or delete cannot bring the comment back.
+  # A comment already waiting for approval (its author rewording it) stays
+  # pending, and must still be pending under the lock: a moderator who
+  # approved or hid it meanwhile has had their say on that text.
+  defp moderated_edit(_socket, %{status: "pending"}, content, opts),
+    do: {%{content: content}, Keyword.put(opts, :require_status, "pending"), true}
+
+  defp moderated_edit(socket, comment, content, opts) do
+    requeue? =
+      PhoenixKitComments.moderation_enabled?() and
+        content != String.trim(comment.content || "") and
+        not viewer_moderates?(event_scope(socket), comment.resource_type, comment.resource_uuid)
+
+    if requeue?,
+      do:
+        {%{content: content, status: "pending"}, Keyword.put(opts, :require_status, "published"),
+         true},
+      else: {%{content: content}, opts, false}
+  end
+
+  defp edit_saved_notice(socket, comment_uuid, true),
+    do:
+      put_notice(
+        socket,
+        {:comment, comment_uuid},
+        :info,
+        gettext(
+          "Your edit is waiting for approval. Until a moderator approves it, the comment is not shown to others."
+        )
+      )
+
+  defp edit_saved_notice(socket, comment_uuid, false),
+    do: put_notice(socket, {:comment, comment_uuid}, :info, gettext("Comment updated"))
 
   defp execute_delete(socket, comment) do
     # Same reason as `do_update_comment/4`: the deletion is logged either
@@ -1808,7 +1952,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
       # comment was deleted or hidden elsewhere saved into it anyway: new text
       # on a deleted row, "Comment updated", and @-pings for a comment
       # nobody can read.
-      comment.status != "published" ->
+      comment.status != "published" and not own_pending?(comment, socket.assigns[:current_user]) ->
         {:noreply, gone_from_thread(socket, comment.uuid)}
 
       not can_edit_comment?(socket, comment) ->
@@ -1942,7 +2086,8 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     comments =
       PhoenixKitComments.get_comment_tree(
         socket.assigns.resource_type,
-        socket.assigns.resource_uuid
+        socket.assigns.resource_uuid,
+        viewer_uuid: current_user_uuid(socket)
       )
 
     socket
@@ -1966,6 +2111,21 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
 
     assign(socket, :rendered_bodies, bodies)
   end
+
+  defp current_user_uuid(socket) do
+    case socket.assigns[:current_user] do
+      %{uuid: uuid} -> uuid
+      _ -> nil
+    end
+  end
+
+  # The author's own comment waiting for approval (new, or edited under
+  # Require Moderation): `get_comment_tree/3` hands it over whole for them,
+  # and it is shown as theirs, marked, with no reply or reaction.
+  defp own_pending?(%{status: "pending", user_uuid: user_uuid}, %{uuid: uuid}),
+    do: user_uuid == uuid
+
+  defp own_pending?(_comment, _user), do: false
 
   # Render a readable person mention with their avatar and display name.
   # The chip is built after markdown rendering because the sanitiser
@@ -2146,12 +2306,15 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
   end
 
   # A `[removed]` placeholder keeps its text in the row; it is never shown.
+  # Someone else's pending comment arrives blanked; only the reader's own
+  # comes with its text.
   defp comments_with_text(comments) do
     Enum.flat_map(comments, fn comment ->
       own =
-        if comment.status == "published" and is_binary(comment.content) and comment.content != "",
-          do: [comment],
-          else: []
+        if comment.status in ["published", "pending"] and is_binary(comment.content) and
+             comment.content != "",
+           do: [comment],
+           else: []
 
       own ++ comments_with_text(comment.children || [])
     end)
@@ -2401,9 +2564,11 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
              a reply showed the parent's actions too (2026-11-02). --%>
         <div class="group/comment min-w-0">
         <%!-- Any comment that is not published is here only as the parent of
-             published replies (`get_comment_tree/2`): deleted, hidden or
-             pending, it shows as the same placeholder. --%>
-        <%= if @comment.status != "published" do %>
+             published replies (`get_comment_tree/3`): deleted, hidden or
+             pending, it shows as the same placeholder. The one exception is
+             the reader's own comment waiting for approval, shown to them
+             whole and marked. --%>
+        <%= if @comment.status != "published" and not own_pending?(@comment, @current_user) do %>
           <div class="text-sm text-base-content/50 italic py-1">{gettext("[removed]")}</div>
         <% else %>
         <%!-- One line (the compact look, 2026-10-31): a small avatar, the  --%>
@@ -2426,6 +2591,18 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
           >
             {header_name(@comment, acting_mode)}
           </span>
+          <span
+            :if={@comment.status == "pending"}
+            data-awaiting-approval
+            class="badge badge-warning badge-xs shrink-0 whitespace-nowrap"
+            title={
+              gettext(
+                "Waiting for a moderator. Until it is approved, only you can see this comment."
+              )
+            }
+          >
+            {gettext("Awaiting approval")}
+          </span>
           <%!-- Kept current in the browser ("now", "1 min ago", … in the
                page's language): a stuck "0s ago" read as broken (the boss,
                2026-11-02). The server's text is the first paint. --%>
@@ -2442,7 +2619,10 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
           </span>
           <div class="ml-auto flex items-center gap-0.5 shrink-0">
             <button
-              :if={@ctx.can_post? and @ctx.composer_position != nil}
+              :if={
+                @comment.status == "published" and @ctx.can_post? and
+                  @ctx.composer_position != nil and reply_fits?(@comment, @ctx.max_depth)
+              }
               type="button"
               phx-click="reply_to"
               phx-value-id={@comment.uuid}
@@ -2453,7 +2633,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
             >
               <.icon name="hero-arrow-uturn-left" class="w-3.5 h-3.5" />
             </button>
-            <%= if @show_likes do %>
+            <%= if @show_likes and @comment.status == "published" do %>
               <.reaction_button
                 event="toggle_like"
                 icon="hero-hand-thumb-up"
@@ -2688,7 +2868,6 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
                 name="content"
                 class="textarea w-full"
                 rows="3"
-                required
                 phx-hook={@ctx.mentions_on && "MentionInput"}
                 id={@ctx.mentions_on && "#{@ctx.id}-edit-comment"}
               ><%= @editing_content %></textarea>
@@ -2914,7 +3093,10 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
 
   attr(:media, :map, required: true)
 
-  defp render_attachment(%{media: %{file: %{file_type: "image"} = file}} = assigns) do
+  # Public for the moderation page's comment window, which shows the
+  # attachments the way the thread does.
+  @doc false
+  def render_attachment(%{media: %{file: %{file_type: "image"} = file}} = assigns) do
     assigns = assign(assigns, :src, signed_url(file, "medium"))
 
     ~H"""
@@ -2934,7 +3116,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     """
   end
 
-  defp render_attachment(%{media: %{file: %{file_type: "video"} = file}} = assigns) do
+  def render_attachment(%{media: %{file: %{file_type: "video"} = file}} = assigns) do
     assigns =
       assigns
       |> assign(:src, signed_url(file, "original"))
@@ -2948,7 +3130,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     """
   end
 
-  defp render_attachment(%{media: %{file: %{file_type: "audio"} = file}} = assigns) do
+  def render_attachment(%{media: %{file: %{file_type: "audio"} = file}} = assigns) do
     assigns = assign(assigns, :src, signed_url(file, "original"))
 
     ~H"""
@@ -2959,7 +3141,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     """
   end
 
-  defp render_attachment(%{media: %{file: file}} = assigns) do
+  def render_attachment(%{media: %{file: file}} = assigns) do
     assigns =
       assigns
       |> assign(:href, signed_url(file, "original"))
@@ -3062,10 +3244,16 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
   defp viewer_moderates?(scope, type, uuid),
     do: PhoenixKitComments.may_moderate_resource?(scope, type, uuid)
 
+  # Only a GIF that Giphy serves: the picker stores no other, but a host that
+  # forwards a client's `"metadata"` to `create_comment/4` can be handed any
+  # address, and an image is fetched by every reader's browser.
   defp comment_gif(%{metadata: metadata}) when is_map(metadata) do
     case Map.get(metadata, "giphy") do
-      %{"url" => url} = gif when is_binary(url) and url != "" -> gif
-      _ -> nil
+      %{"url" => url} = gif when is_binary(url) ->
+        if PhoenixKitComments.giphy_url?(url), do: gif
+
+      _ ->
+        nil
     end
   end
 
@@ -3248,7 +3436,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     if own_editor(socket, editor_id) != :pass do
       results =
         if socket.assigns[:mentions_on],
-          do: mention_suggestions(socket.assigns, trigger, query),
+          do: socket.assigns |> mention_suggestions(trigger, query) |> transform_values(socket),
           else: []
 
       send_update(Leaf,
@@ -3265,6 +3453,97 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
   end
 
   defp handle_leaf(socket, _message), do: socket
+
+  # A picked suggestion goes into an edit box, so it is shown the way the
+  # host shows stored text there (`text_transform`'s `:edit`).
+  defp transform_values(results, socket) do
+    Enum.map(results, fn
+      %{value: value} = row when is_binary(value) ->
+        %{row | value: transform_text(socket, :edit, value)}
+
+      row ->
+        row
+    end)
+  end
+
+  # Submitted text on its way to the checks: the host's `:write`. Text already
+  # over the length limit is not handed to the host at all: it is refused as
+  # too long whatever the host would make of it, and the event can be sent
+  # with text of any size, each reference in it a lookup for a host like
+  # projects. Counted trimmed, as the longest text any check lets through.
+  defp write_text(socket, text) when is_binary(text) do
+    if String.length(String.trim(text)) > PhoenixKitComments.get_max_length(),
+      do: text,
+      else: transform_text(socket, :write, text)
+  end
+
+  defp write_text(_socket, text), do: text
+
+  # Text within the limit as typed that the host's `:write` lengthened past
+  # it (on a projects host each `#KEY-42` becomes a ~60-character token). The
+  # counter under the box counts what was typed, so the plain "exceeds
+  # maximum length" refusal contradicted it; this one says why.
+  defp expanded_too_long?(typed, written) when is_binary(typed) and is_binary(written) do
+    max = PhoenixKitComments.get_max_length()
+    String.length(String.trim(typed)) <= max and String.length(String.trim(written)) > max
+  end
+
+  defp expanded_too_long?(_typed, _written), do: false
+
+  defp expanded_too_long_message(written) do
+    max = PhoenixKitComments.get_max_length()
+
+    gettext(
+      "Too long once references are expanded: the saved text would be %{length} characters, the limit is %{max}. Shorten the comment or use fewer references.",
+      length: String.length(String.trim(written)),
+      max: max
+    )
+  end
+
+  # The host's `text_transform` (see the moduledoc) for `stage`. Whatever goes
+  # wrong in the host's function, the text goes on as it was: a host bug must
+  # not lose what someone wrote, or take the page down.
+  @doc false
+  @spec transform_text(Phoenix.LiveView.Socket.t() | map(), :write | :edit, term()) :: term()
+  def transform_text(%Phoenix.LiveView.Socket{assigns: assigns}, stage, text),
+    do: transform_text(assigns, stage, text)
+
+  def transform_text(%{text_transform: fun}, stage, text)
+      when is_function(fun, 2) and is_binary(text) do
+    case fun.(stage, text) do
+      transformed when is_binary(transformed) ->
+        if String.valid?(transformed) do
+          transformed
+        else
+          Logger.warning(
+            "[PhoenixKitComments] text_transform answered bytes that are no text; text kept as written"
+          )
+
+          text
+        end
+
+      _ ->
+        Logger.warning(
+          "[PhoenixKitComments] text_transform answered something that is no string; text kept as written"
+        )
+
+        text
+    end
+  rescue
+    error ->
+      Logger.warning(
+        "[PhoenixKitComments] text_transform raised #{inspect(error.__struct__)}; text kept as written"
+      )
+
+      text
+  catch
+    kind, _ ->
+      Logger.warning("[PhoenixKitComments] text_transform #{kind}; text kept as written")
+
+      text
+  end
+
+  def transform_text(_assigns, _stage, text), do: text
 
   defp own_editor(socket, editor_id) when is_binary(editor_id) do
     own_id = socket.assigns[:id]
@@ -3632,16 +3911,18 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
             host supplied a verifier AND that verifier says this person
             qualifies right now — no control, no hint, for everyone else.
             The checked state is a suggestion; `resolve_attribution/2` asks
-            again at submit and quietly downgrades a stale claim. --%>
+            again at submit and quietly downgrades a stale claim. It is
+            rendered from what the person last chose (`:post_as_project`),
+            or every re-render of this form would undo their click. --%>
       <label
-        :if={project_voice_offered?(@ctx)}
+        :if={@ctx.project_voice?}
         class="label cursor-pointer justify-start gap-2 py-1"
       >
         <input
           type="checkbox"
           name="post_as_project"
           class="checkbox checkbox-sm"
-          checked={@ctx.project_attribution[:default_on] == true}
+          checked={post_as_project?(@ctx)}
         />
         <span class="fieldset-legend text-sm">
           {gettext("Post as %{project}", project: @ctx.project_attribution[:label])}
@@ -4044,12 +4325,62 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
 
   defp eligible_for_project_voice?(%{verify: verify} = attribution, user)
        when is_function(verify, 1) do
-    is_binary(attribution[:label]) and attribution[:label] != "" and verify.(user.uuid) == true
+    is_binary(attribution[:label]) and attribution[:label] != "" and
+      safe_verify(verify, user.uuid) == true
   end
 
   # No verifier supplied means the host cannot vouch for anyone, so nobody
   # speaks for the project. Fail closed.
   defp eligible_for_project_voice?(_attribution, _user), do: false
+
+  # The host's function, which may query its database. A raise or an exit
+  # in it is a "no", like every other host callback here: let through, it
+  # took the host LiveView down from inside this component, with the draft
+  # and the staged files. Only the kind of failure is logged; the message
+  # may quote the host's data.
+  defp safe_verify(verify, user_uuid) do
+    verify.(user_uuid)
+  rescue
+    error ->
+      Logger.warning(
+        "[Comments] project_attribution verify raised #{inspect(error.__struct__)}; " <>
+          "not offering the project voice"
+      )
+
+      false
+  catch
+    kind, _reason ->
+      Logger.warning(
+        "[Comments] project_attribution verify failed (#{kind}); not offering the project voice"
+      )
+
+      false
+  end
+
+  # The box as the person left it, or the host's default until they touch it.
+  defp post_as_project?(ctx) do
+    case ctx[:post_as_project] do
+      choice when is_boolean(choice) -> choice
+      _ -> ctx.project_attribution[:default_on] == true
+    end
+  end
+
+  # Recorded only while the box is on the page: without it a missing
+  # parameter means "no box", not "unticked".
+  defp put_post_as_project(socket, params) do
+    if socket.assigns[:project_voice?] do
+      assign(socket, :post_as_project, params["post_as_project"] in ["true", "on"])
+    else
+      socket
+    end
+  end
+
+  # A reply is one level below its parent, and `create_comment/4` refuses a
+  # depth at or past the limit.
+  defp reply_fits?(%{depth: depth}, max_depth) when is_integer(depth) and is_integer(max_depth),
+    do: depth + 1 < max_depth
+
+  defp reply_fits?(_comment, _max_depth), do: true
 
   # Who a comment is FROM, for the header.
   #

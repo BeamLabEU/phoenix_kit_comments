@@ -17,7 +17,18 @@
 
     <div class={["card bg-base-100 shadow-xl", @active_tab == "links" && "hidden"]}>
       <div class="card-body overflow-hidden">
-        <.form for={%{}} id="comments-settings-form" phx-submit="save" class="space-y-6">
+        <%!-- `phx-change` keeps what is being edited on the server (`@form`).
+             The tabs are switched by a server event, and each re-render sets
+             every input without the focus back to what the server rendered:
+             bound to the STORED values, a change made on one tab was gone
+             after a visit to another, and Save then stored the old value. --%>
+        <.form
+          for={%{}}
+          id="comments-settings-form"
+          phx-submit="save"
+          phx-change="change_settings"
+          class="space-y-6"
+        >
           <div class={@active_tab != "general" && "hidden"}>
           <.settings_section_header
             icon="hero-cog-6-tooth"
@@ -34,7 +45,7 @@
                 name="settings[comments_enabled]"
                 value="true"
                 class="toggle toggle-primary shrink-0"
-                checked={@comments_enabled == "true"}
+                checked={@form["comments_enabled"] == "true"}
               />
               <span class="fieldset-legend font-medium">{gettext("Enable Comments")}</span>
             </label>
@@ -54,7 +65,7 @@
                 name="settings[comments_rich_text]"
                 value="true"
                 class="toggle toggle-primary shrink-0"
-                checked={@comments_rich_text == "true"}
+                checked={@form["comments_rich_text"] == "true"}
               />
               <span class="fieldset-legend font-medium">{gettext("Rich-Text Editor")}</span>
             </label>
@@ -80,7 +91,7 @@
                 name="settings[comments_moderation]"
                 value="true"
                 class="toggle toggle-warning shrink-0"
-                checked={@comments_moderation == "true"}
+                checked={@form["comments_moderation"] == "true"}
               />
               <span class="fieldset-legend font-medium">{gettext("Require Moderation")}</span>
             </label>
@@ -108,14 +119,16 @@
               <input
                 type="number"
                 name="settings[comments_max_depth]"
-                value={@comments_max_depth}
+                value={@form["comments_max_depth"]}
                 min="1"
                 max="50"
                 class="input w-full focus:input-primary"
               />
               <div class="label">
                 <span class="fieldset-label text-xs text-base-content/50">
-                  {gettext("Maximum nesting level for reply threads (default: 10)")}
+                  {gettext(
+                    "How many levels a thread may have, the first comment included: 1 means no replies (default: 10)"
+                  )}
                 </span>
               </div>
             </div>
@@ -129,7 +142,7 @@
               <input
                 type="number"
                 name="settings[comments_max_length]"
-                value={@comments_max_length}
+                value={@form["comments_max_length"]}
                 min="100"
                 max="100000"
                 class="input w-full focus:input-primary"
@@ -155,7 +168,7 @@
                 name="settings[comments_giphy_enabled]"
                 value="true"
                 class="toggle toggle-primary shrink-0"
-                checked={@comments_giphy_enabled == "true"}
+                checked={@form["comments_giphy_enabled"] == "true"}
               />
               <span class="fieldset-legend font-medium">{gettext("Enable Giphy Picker")}</span>
             </label>
@@ -177,7 +190,7 @@
               <input
                 type="password"
                 name="settings[comments_giphy_api_key]"
-                value={@comments_giphy_api_key}
+                value={@form["comments_giphy_api_key"]}
                 autocomplete="new-password"
                 placeholder={gettext("Paste your Giphy API key")}
                 class="input w-full focus:input-primary"
@@ -195,12 +208,12 @@
               </label>
               <label class="select w-full focus:select-primary">
                 <select name="settings[comments_giphy_rating]">
-                  <option value="g" selected={@comments_giphy_rating == "g"}>G</option>
-                  <option value="pg" selected={@comments_giphy_rating == "pg"}>PG</option>
-                  <option value="pg-13" selected={@comments_giphy_rating == "pg-13"}>
+                  <option value="g" selected={@form["comments_giphy_rating"] == "g"}>G</option>
+                  <option value="pg" selected={@form["comments_giphy_rating"] == "pg"}>PG</option>
+                  <option value="pg-13" selected={@form["comments_giphy_rating"] == "pg-13"}>
                     PG-13
                   </option>
-                  <option value="r" selected={@comments_giphy_rating == "r"}>R</option>
+                  <option value="r" selected={@form["comments_giphy_rating"] == "r"}>R</option>
                 </select>
               </label>
               <div class="label">
@@ -224,7 +237,7 @@
                 name="settings[comments_attachments_enabled]"
                 value="true"
                 class="toggle toggle-primary shrink-0"
-                checked={@comments_attachments_enabled == "true"}
+                checked={@form["comments_attachments_enabled"] == "true"}
               />
               <span class="fieldset-legend font-medium">
                 {gettext("Enable Comment Attachments")}
@@ -249,7 +262,7 @@
               <input
                 type="number"
                 name="settings[comments_max_attachments]"
-                value={@comments_max_attachments}
+                value={@form["comments_max_attachments"]}
                 min="1"
                 max="10"
                 class="input w-full focus:input-primary"
@@ -270,7 +283,7 @@
               <input
                 type="number"
                 name="settings[comments_attachment_max_size_mb]"
-                value={@comments_attachment_max_size_mb}
+                value={@form["comments_attachment_max_size_mb"]}
                 min="1"
                 max="500"
                 class="input w-full focus:input-primary"

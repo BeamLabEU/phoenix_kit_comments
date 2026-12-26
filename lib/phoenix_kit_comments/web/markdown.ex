@@ -170,7 +170,18 @@ defmodule PhoenixKitComments.Web.Markdown do
     ~s(<a href="#{escape(src)}" rel="noopener noreferrer nofollow">#{escape(text)}</a>)
   end
 
+  # Read the way a browser reads it, not the way `URI.parse/1` does: a
+  # browser takes `\` for `/`, drops tab, CR and LF, and skips leading
+  # spaces, so `/\evil.example/p.png` and `/<tab>/evil.example/p.png` are
+  # off-site images that parse here as a path with no host. Neither
+  # character belongs in an image address, so such a `src` is never shown.
   defp allowed_image?(src) do
+    src = String.trim(src)
+
+    if unsafe_address?(src), do: false, else: allowed_address?(src)
+  end
+
+  defp allowed_address?(src) do
     case URI.parse(src) do
       # A relative path is this site's own ("//host/…" has a host).
       %URI{scheme: nil, host: nil} ->
@@ -183,6 +194,9 @@ defmodule PhoenixKitComments.Web.Markdown do
         false
     end
   end
+
+  defp unsafe_address?(src),
+    do: String.contains?(src, "\\") or String.match?(src, ~r/[\x00-\x1F\x7F]/)
 
   # Asked only for an absolute, non-Giphy image: the site's base URL is a
   # settings read, which every other comment never needs.

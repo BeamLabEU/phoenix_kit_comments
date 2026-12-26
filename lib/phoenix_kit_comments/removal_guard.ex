@@ -19,7 +19,12 @@ defmodule PhoenixKitComments.RemovalGuard do
 
   `release/2` is deliberately not implemented: freeing a file would strip the
   picture from someone's comment, which is not a decision for a media-page
-  button. Delete the comment, or detach the attachment in the comment.
+  button. Every attachment row counts, whatever the comment's status, and
+  deleting a comment is a soft delete that keeps its attachments, so deleting
+  the comment does not free the file. A moderator frees it with "Remove
+  attachment" in the comment's window on the moderation page
+  (`PhoenixKitComments.detach_comment_media/3`); the file can then be
+  trashed.
 
   The label is `nil` — "not available to you" in the browser — unless the
   viewer may moderate comments on the resource. The base comments key alone

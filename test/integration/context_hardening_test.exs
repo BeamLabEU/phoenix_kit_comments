@@ -402,6 +402,77 @@ defmodule PhoenixKitComments.Integration.ContextHardeningTest do
     end
   end
 
+  describe "get_comment_tree/2 placeholders, whatever took the comment down" do
+    for status <- ~w(deleted hidden pending) do
+      test "a #{status} parent comes without its text, files or GIF", %{author: author} do
+        resource_uuid = Ecto.UUID.generate()
+
+        parent =
+          comment_fixture(author, %{
+            resource_type: @type_name,
+            resource_uuid: resource_uuid,
+            content: "SECRET-BODY",
+            metadata: %{
+              "giphy" => %{"url" => "https://media.giphy.com/media/a/giphy.gif"},
+              "box_color" => "#ff5555"
+            }
+          })
+
+        comment_fixture(author, %{
+          resource_type: @type_name,
+          resource_uuid: resource_uuid,
+          parent_uuid: parent.uuid,
+          content: "reply"
+        })
+
+        {:ok, _} =
+          case unquote(status) do
+            "deleted" -> PhoenixKitComments.delete_comment(parent)
+            "hidden" -> PhoenixKitComments.hide_comment(parent)
+            "pending" -> {:ok, PhoenixKitComments.bulk_update_status([parent.uuid], "pending")}
+          end
+
+        assert [%Comment{status: unquote(status)} = placeholder] =
+                 PhoenixKitComments.get_comment_tree(@type_name, resource_uuid)
+
+        assert placeholder.content == ""
+        assert placeholder.media == []
+        refute Map.has_key?(placeholder.metadata, "giphy")
+        # What is not the comment's body stays.
+        assert placeholder.metadata["box_color"] == "#ff5555"
+        assert [%Comment{content: "reply"}] = placeholder.children
+      end
+    end
+  end
+
+  describe "a refusal inside a caller's transaction" do
+    # `rollback/1` in the nested transaction marked the caller's as rolled
+    # back: one comment that was already deleted undid the whole batch,
+    # under an ordinary `{:error, :already_deleted}`.
+    test "leaves the caller's transaction usable", %{author: author} do
+      resource_uuid = Ecto.UUID.generate()
+      attrs = %{resource_type: @type_name, resource_uuid: resource_uuid}
+      gone = comment_fixture(author, attrs)
+      live = comment_fixture(author, attrs)
+      {:ok, _} = PhoenixKitComments.delete_comment(gone)
+
+      result =
+        Repo.transaction(fn ->
+          assert {:error, :already_deleted} = PhoenixKitComments.delete_comment(gone)
+          assert {:error, :not_deleted} = PhoenixKitComments.restore_comment(live)
+
+          assert {:error, :not_found} =
+                   PhoenixKitComments.delete_comment(%Comment{uuid: Ecto.UUID.generate()})
+
+          {:ok, deleted} = PhoenixKitComments.delete_comment(live)
+          deleted.uuid
+        end)
+
+      assert result == {:ok, live.uuid}
+      assert Repo.get!(Comment, live.uuid).status == "deleted"
+    end
+  end
+
   describe "status from params" do
     test "neither changeset casts it", %{comment: comment} do
       refute Map.has_key?(

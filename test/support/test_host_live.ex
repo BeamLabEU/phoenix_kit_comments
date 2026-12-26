@@ -57,6 +57,12 @@ defmodule PhoenixKitComments.Test.HostLive do
      # `acting_person` attr. Absent, the attr is not passed at all — the
      # host that has never heard of it.
      |> assign(:acting_attrs, acting_attrs(params["acting"]))
+     # `?transform=short|raises|junk|throws|exits|shrinks|picks`: the `text_transform` attr, merged
+     # into the same attrs map. Absent, the attr is not passed.
+     |> update(:acting_attrs, &Map.merge(&1, transform_attrs(params["transform"])))
+     # `?project=on|default_on|raises|exits|counts`: the `project_attribution`
+     # attr ("Post as Acme"). Absent, the attr is not passed.
+     |> update(:acting_attrs, &Map.merge(&1, project_attrs(params["project"])))
      |> assign(:comments_updated, nil)}
   end
 
@@ -114,6 +120,68 @@ defmodule PhoenixKitComments.Test.HostLive do
   defp acting_attrs("by_viewer"), do: %{acting_person: &__MODULE__.acting_by_viewer/2}
   defp acting_attrs("raises"), do: %{acting_person: fn _comment, _scope -> raise "host bug" end}
   defp acting_attrs("junk"), do: %{acting_person: fn _comment, _scope -> :everything end}
+
+  defp transform_attrs(nil), do: %{}
+  defp transform_attrs("short"), do: %{text_transform: &__MODULE__.short_refs/2}
+  defp transform_attrs("raises"), do: %{text_transform: fn _stage, _text -> raise "host bug" end}
+  defp transform_attrs("junk"), do: %{text_transform: fn _stage, _text -> :junk end}
+  defp transform_attrs("picks"), do: %{text_transform: &__MODULE__.short_picks/2}
+  defp transform_attrs("throws"), do: %{text_transform: fn _stage, _text -> throw(:nope) end}
+  defp transform_attrs("exits"), do: %{text_transform: fn _stage, _text -> exit(:gone) end}
+  # Whatever is written is stored as "short": only a host that was asked.
+  defp transform_attrs("shrinks"), do: %{text_transform: &__MODULE__.shrink/2}
+
+  defp project_attrs(nil), do: %{}
+  defp project_attrs("on"), do: project_voice(fn _uuid -> true end, false)
+  defp project_attrs("default_on"), do: project_voice(fn _uuid -> true end, true)
+  defp project_attrs("raises"), do: project_voice(fn _uuid -> raise "host bug" end, false)
+  defp project_attrs("exits"), do: project_voice(fn _uuid -> exit(:gone) end, false)
+  defp project_attrs("counts"), do: project_voice(&__MODULE__.counted_verify/1, false)
+
+  defp project_voice(verify, default_on) do
+    %{
+      project_attribution: %{
+        project_uuid: project_uuid(),
+        label: "Acme",
+        verify: verify,
+        default_on: default_on
+      }
+    }
+  end
+
+  @doc "The project a `?project=` host lets its members speak for."
+  def project_uuid, do: "0190c000-0000-7000-8000-0000000000b2"
+
+  @doc """
+  A `verify` that reports each call to the process registered as
+  `:project_voice_test`, so a test can count how often the host is asked.
+  """
+  def counted_verify(user_uuid) do
+    if pid = Process.whereis(:project_voice_test), do: send(pid, {:verify_called, user_uuid})
+    true
+  end
+
+  @doc "The uuid `short_refs/2` writes `#REF-1` as."
+  def ref_uuid, do: "0190c000-0000-7000-8000-0000000000a1"
+
+  @doc """
+  A host whose records have short names: `#REF-1` typed in a box is stored as
+  the full mention token, and the token is shown as `#REF-1` again in an edit
+  box (`text_transform`).
+  """
+  def short_refs(:write, text),
+    do: String.replace(text, "#REF-1", "#[test_resource:#{ref_uuid()}|REF-1]")
+
+  def short_refs(:edit, text),
+    do: String.replace(text, "#[test_resource:#{ref_uuid()}|REF-1]", "#REF-1")
+
+  @doc "Stores whatever is written as `short`."
+  def shrink(:write, _text), do: "short"
+  def shrink(_stage, text), do: text
+
+  @doc "Shows every picked person as `@picked` (a pick goes into an edit box)."
+  def short_picks(:edit, "@[" <> _), do: "@picked"
+  def short_picks(_stage, text), do: text
 
   @doc """
   A host's per-viewer rule: staff (here, whoever holds

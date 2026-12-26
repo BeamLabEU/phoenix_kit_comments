@@ -135,13 +135,22 @@ defmodule PhoenixKitComments.ResourceHandler do
   @callback on_comment_created(resource_type(), resource_uuid(), Comment.t()) :: any()
 
   @doc """
-  A previously unpublished comment became visible for the first time after
-  creation, through approval, restoration, or a server-side status update.
-  A comment published at creation is announced by `on_comment_created/3`.
+  A comment that had never been published became visible for the first time,
+  through approval, restoration, or a server-side status update. A comment
+  published at creation is announced by `on_comment_created/3`.
+
+  Fires once per comment, never again: restoring a deleted comment that was
+  published before, or approving one again after it was hidden, fires no
+  callback at all. So the callbacks cannot carry a running tally (created
+  minus deleted drifts down with every restore); a host that shows a count
+  asks `PhoenixKitComments.count_comments/3` instead.
   """
   @callback on_comment_published(resource_type(), resource_uuid(), Comment.t()) :: any()
 
-  @doc "A comment was soft-deleted."
+  @doc """
+  A comment was soft-deleted. Restoring it later fires nothing (see
+  `on_comment_published/3`).
+  """
   @callback on_comment_deleted(resource_type(), resource_uuid(), Comment.t()) :: any()
 
   @doc "Someone liked a comment. Fires only on an actual change of state."

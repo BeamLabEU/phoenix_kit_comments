@@ -282,6 +282,39 @@ defmodule PhoenixKitComments.Web.ModerationScopeTest do
       assert html =~ ctx.author.email
     end
 
+    @tag :capture_log
+    test "an organization's comment shows its contact address or name, never its placeholder",
+         ctx do
+      org = user_fixture(%{first_name: "Oak", last_name: "Works"})
+      placeholder = "org-#{System.unique_integer([:positive])}@organization.invalid"
+
+      Repo.update_all(
+        from(u in PhoenixKit.Users.Auth.User, where: u.uuid == ^org.uuid),
+        set: [account_type: "organization", managed_by_members: true, email: placeholder]
+      )
+
+      {:ok, _} =
+        PhoenixKitComments.create_comment("whole_type", Ecto.UUID.generate(), org.uuid, %{
+          content: "said by the company",
+          status: "pending"
+        })
+
+      {:ok, _view, html} = open(ctx.conn, ctx.all_scope)
+      assert html =~ "said by the company"
+      # No contact address: the name stands in, the cell is not left empty.
+      assert html =~ "Oak Works"
+      refute html =~ placeholder
+
+      Repo.update_all(
+        from(u in PhoenixKit.Users.Auth.User, where: u.uuid == ^org.uuid),
+        set: [contact_email: "hello@oak.example"]
+      )
+
+      {:ok, _view, html} = open(ctx.conn, ctx.all_scope)
+      assert html =~ "hello@oak.example"
+      refute html =~ placeholder
+    end
+
     test "acts on a comment no handler knows", ctx do
       {:ok, view, _html} = open(ctx.conn, ctx.all_scope)
 

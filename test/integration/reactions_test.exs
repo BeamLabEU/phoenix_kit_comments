@@ -15,6 +15,36 @@ defmodule PhoenixKitComments.Integration.ReactionsTest do
     {:ok, user: user, other: other, comment: comment_fixture(user)}
   end
 
+  describe "a missing comment inside a host's transaction" do
+    # A refusal is a value, as the moderation transitions answer it: a
+    # rollback here aborted the HOST's enclosing transaction for a comment
+    # that was simply gone.
+    test "every reaction answers :not_found and the host's transaction commits",
+         %{user: user, comment: comment} do
+      missing = Ecto.UUID.generate()
+
+      assert {:ok, :committed} =
+               Repo.transaction(fn ->
+                 assert {:error, :not_found} = PhoenixKitComments.like_comment(missing, user.uuid)
+
+                 assert {:error, :not_found} =
+                          PhoenixKitComments.unlike_comment(missing, user.uuid)
+
+                 assert {:error, :not_found} =
+                          PhoenixKitComments.dislike_comment(missing, user.uuid)
+
+                 assert {:error, :not_found} =
+                          PhoenixKitComments.undislike_comment(missing, user.uuid)
+
+                 # The host's own write after the refusals still lands.
+                 {:ok, :liked} = PhoenixKitComments.like_comment(comment.uuid, user.uuid)
+                 :committed
+               end)
+
+      assert Repo.get(PhoenixKitComments.Comment, comment.uuid).like_count == 1
+    end
+  end
+
   describe "counters follow the rows" do
     test "a like counts once", %{user: user, comment: comment} do
       assert {:ok, :liked} = PhoenixKitComments.like_comment(comment.uuid, user.uuid)

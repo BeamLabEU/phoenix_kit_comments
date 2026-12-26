@@ -31,6 +31,7 @@ defmodule PhoenixKitComments.Web.Index do
   require Logger
 
   alias PhoenixKit.Settings
+  alias PhoenixKit.Users.Auth.User
   alias PhoenixKit.Utils.Routes
   alias PhoenixKitComments.Comment
   alias PhoenixKitComments.Web.CommentsComponent
@@ -161,6 +162,51 @@ defmodule PhoenixKitComments.Web.Index do
        |> assign(:viewing_comment, comment)
        |> assign(:resource_context, modal_context(socket.assigns.resource_context, comment))}
     end)
+  end
+
+  # A moderator takes one attachment off a comment (the comment stays). Only
+  # from the modal, on a comment inside the viewer's moderation rule, read
+  # fresh: the same check every other moderation write makes. Without it a
+  # file shown in any comment could never leave the media library: the
+  # removal guard counts every attachment row, and deleting the comment is a
+  # soft delete that keeps them.
+  @impl true
+  def handle_event("detach_attachment", params, socket) do
+    rule = moderation_rule(socket)
+
+    with :ok <- check_authorization(socket),
+         %Comment{} = comment <-
+           PhoenixKitComments.get_comment_for_moderation(params["uuid"], rule),
+         {:ok, _media} <-
+           PhoenixKitComments.detach_comment_media(comment, params["file"], Actor.opts(socket)) do
+      {:noreply,
+       socket
+       |> reload_viewing_comment(comment.uuid, rule)
+       |> refresh(rule)
+       |> put_flash(:info, gettext("Attachment removed from the comment"))}
+    else
+      {:error, :unauthorized} ->
+        {:noreply, put_flash(socket, :error, gettext("Not authorized"))}
+
+      nil ->
+        {:noreply, put_flash(socket, :error, gettext("Comment not found"))}
+
+      {:error, :only_content} ->
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           gettext(
+             "This attachment is all the comment shows. Delete the comment first, then remove the attachment."
+           )
+         )}
+
+      {:error, _reason} ->
+        {:noreply,
+         socket
+         |> reload_viewing_comment(params["uuid"], rule)
+         |> put_flash(:error, gettext("Could not remove this attachment"))}
+    end
   end
 
   @impl true
@@ -323,6 +369,22 @@ defmodule PhoenixKitComments.Web.Index do
   # field, the message and the validation options and nothing else. Same
   # reason the settings-save path logs a struct name rather than
   # `Exception.message/1`.
+  defp reload_viewing_comment(socket, uuid, rule) do
+    case socket.assigns[:viewing_comment] do
+      %{uuid: ^uuid} ->
+        assign(
+          socket,
+          :viewing_comment,
+          PhoenixKitComments.get_comment_for_moderation(uuid, rule,
+            preload: [:user, media: :file]
+          )
+        )
+
+      _ ->
+        socket
+    end
+  end
+
   defp failure_reason(%Ecto.Changeset{errors: errors}), do: inspect(errors)
   defp failure_reason(reason), do: inspect(reason)
 
@@ -588,8 +650,13 @@ defmodule PhoenixKitComments.Web.Index do
   # Who wrote it. The email only for a `comments.moderate_all` holder:
   # seeing a comment on a record you manage is not a licence to its author's
   # address. Everyone else sees the name the public thread shows.
+  # The address goes through `User.delivery_email/1`: an organization's
+  # `email` is an internal `.invalid` placeholder never shown to anyone, and
+  # its contact address may be missing, when the name stands in.
   defp author_label(%{user: nil}, _show_emails), do: nil
-  defp author_label(%{user: %{email: email}}, true), do: email
+
+  defp author_label(%{user: user} = comment, true),
+    do: User.delivery_email(user) || CommentsComponent.author_name(comment)
 
   defp author_label(comment, false), do: CommentsComponent.author_name(comment)
 
@@ -834,9 +901,11 @@ defmodule PhoenixKitComments.Web.Index do
   # modal surface the media instead of an empty body.
   defp blank_content?(content), do: String.trim(to_string(content)) == ""
 
-  defp comment_gif_url(%{metadata: %{"giphy" => %{"url" => url}}})
-       when is_binary(url) and url != "",
-       do: url
+  # Only a GIF that Giphy serves, as in the thread: a moderator's browser
+  # fetches what is printed here.
+  defp comment_gif_url(%{metadata: %{"giphy" => %{"url" => url}}}) when is_binary(url) do
+    if PhoenixKitComments.giphy_url?(url), do: url
+  end
 
   defp comment_gif_url(_comment), do: nil
 
@@ -844,6 +913,13 @@ defmodule PhoenixKitComments.Web.Index do
   # unloaded (an `Ecto.Association.NotLoaded`), which falls through to 0.
   defp attachment_count(%{media: media}) when is_list(media), do: length(media)
   defp attachment_count(_comment), do: 0
+
+  # The modal's attachments, in order, each with its file (a row whose file
+  # is gone has nothing to show).
+  defp modal_attachments(%{media: media}) when is_list(media),
+    do: media |> Enum.filter(&match?(%{file: %{}}, &1)) |> Enum.sort_by(& &1.position)
+
+  defp modal_attachments(_comment), do: []
 
   defp media_placeholder(comment) do
     if comment_gif_url(comment), do: gettext("GIF"), else: gettext("Attachment")
@@ -877,6 +953,11 @@ defmodule PhoenixKitComments.Web.Index do
         phx-click="hide"
         phx-disable-with={gettext("Hiding…")}
         phx-value-uuid={@comment.uuid}
+        data-confirm={
+          gettext(
+            "Hide this comment? The people it mentions keep their notification and its link, but the comment's words are removed from it for good. Approving it later will not bring them back or notify them again."
+          )
+        }
         icon="hero-eye-slash"
         label={gettext("Hide")}
         variant="warning"
