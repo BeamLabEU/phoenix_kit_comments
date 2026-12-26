@@ -200,6 +200,22 @@ defmodule PhoenixKitComments.Web.ModerationLiveTest do
       refute_activity_logged("comments.comment_updated", resource_uuid: comment.uuid)
     end
 
+    test "hide, from a row and from the bulk bar, first says what it does to mention notifications",
+         %{conn: conn, scope: scope, author: author} do
+      comment_with_status(author, "published")
+      {:ok, view, _html} = live(put_test_scope(conn, scope), @path)
+
+      assert has_element?(
+               view,
+               ~s([phx-click="hide"][data-confirm*="removed from it for good"])
+             )
+
+      assert has_element?(
+               view,
+               ~s([data-bulk-action="bulk_hide"][data-confirm*="removed from them for good"])
+             )
+    end
+
     test "delete soft-deletes and logs against the moderator",
          %{conn: conn, scope: scope, moderator: moderator, author: author} do
       comment = comment_with_status(author, "published")

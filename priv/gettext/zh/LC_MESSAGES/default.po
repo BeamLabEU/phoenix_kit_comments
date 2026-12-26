@@ -11,13 +11,13 @@ msgstr ""
 "Language: zh\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: lib/phoenix_kit_comments/web/index.html.heex:395
+#: lib/phoenix_kit_comments/web/index.html.heex:404
 #, elixir-autogen, elixir-format
 msgid "%{count} attachment"
 msgid_plural "%{count} attachments"
 msgstr[0] "%{count} 个附件"
 
-#: lib/phoenix_kit_comments/web/index.html.heex:253
+#: lib/phoenix_kit_comments/web/index.html.heex:262
 #: lib/phoenix_kit_comments/web/settings.html.heex:650
 #, elixir-autogen, elixir-format
 msgid "%{count} comment"
@@ -25,7 +25,7 @@ msgid_plural "%{count} comments"
 msgstr[0] "%{count} 条评论"
 
 #: lib/phoenix_kit_comments/web/index.html.heex:33
-#: lib/phoenix_kit_comments/web/index.html.heex:280
+#: lib/phoenix_kit_comments/web/index.html.heex:289
 #, elixir-autogen, elixir-format
 msgid "Actions"
 msgstr "操作"
@@ -75,8 +75,8 @@ msgstr "附件"
 msgid "Attachments are disabled"
 msgstr "附件功能已禁用"
 
-#: lib/phoenix_kit_comments/web/index.html.heex:236
-#: lib/phoenix_kit_comments/web/index.html.heex:276
+#: lib/phoenix_kit_comments/web/index.html.heex:245
+#: lib/phoenix_kit_comments/web/index.html.heex:285
 #, elixir-autogen, elixir-format
 msgid "Author"
 msgstr "作者"
@@ -111,13 +111,13 @@ msgstr "清除搜索"
 msgid "Click to read the full comment"
 msgstr "点击查看完整评论"
 
-#: lib/phoenix_kit_comments/web/index.html.heex:360
-#: lib/phoenix_kit_comments/web/index.html.heex:432
+#: lib/phoenix_kit_comments/web/index.html.heex:369
+#: lib/phoenix_kit_comments/web/index.html.heex:441
 #, elixir-autogen, elixir-format
 msgid "Close"
 msgstr "关闭"
 
-#: lib/phoenix_kit_comments/web/index.html.heex:351
+#: lib/phoenix_kit_comments/web/index.html.heex:360
 #, elixir-autogen, elixir-format
 msgid "Comment"
 msgstr "评论"
@@ -193,35 +193,35 @@ msgstr "评论"
 msgid "Comments module is not enabled"
 msgstr "评论模块未启用"
 
-#: lib/phoenix_kit_comments/web/index.html.heex:275
+#: lib/phoenix_kit_comments/web/index.html.heex:284
 #, elixir-autogen, elixir-format
 msgid "Content"
 msgstr "内容"
 
-#: lib/phoenix_kit_comments/web/index.html.heex:240
-#: lib/phoenix_kit_comments/web/index.html.heex:278
+#: lib/phoenix_kit_comments/web/index.html.heex:249
+#: lib/phoenix_kit_comments/web/index.html.heex:287
 #, elixir-autogen, elixir-format
 msgid "Date"
 msgstr "日期"
 
 #: lib/phoenix_kit_comments/web/comments_component.ex:2663
-#: lib/phoenix_kit_comments/web/index.ex:977
-#: lib/phoenix_kit_comments/web/index.html.heex:220
+#: lib/phoenix_kit_comments/web/index.ex:982
+#: lib/phoenix_kit_comments/web/index.html.heex:229
 #, elixir-autogen, elixir-format
 msgid "Delete"
 msgstr "删除"
 
-#: lib/phoenix_kit_comments/web/index.html.heex:218
+#: lib/phoenix_kit_comments/web/index.html.heex:227
 #, elixir-autogen, elixir-format
 msgid "Delete selected comments?"
 msgstr "删除所选评论？"
 
-#: lib/phoenix_kit_comments/web/index.ex:975
+#: lib/phoenix_kit_comments/web/index.ex:980
 #, elixir-autogen, elixir-format
 msgid "Delete this comment?"
 msgstr "删除这条评论？"
 
-#: lib/phoenix_kit_comments/web/index.ex:998
+#: lib/phoenix_kit_comments/web/index.ex:1003
 #: lib/phoenix_kit_comments/web/index.html.heex:26
 #: lib/phoenix_kit_comments/web/index.html.heex:100
 #: lib/phoenix_kit_comments/web/index.html.heex:168
@@ -298,7 +298,7 @@ msgstr "Giphy 选择器"
 msgid "Giphy search failed. Check the API key in settings."
 msgstr "Giphy 搜索失败。请在设置中检查 API 密钥。"
 
-#: lib/phoenix_kit_comments/web/index.ex:997
+#: lib/phoenix_kit_comments/web/index.ex:1002
 #: lib/phoenix_kit_comments/web/index.html.heex:22
 #: lib/phoenix_kit_comments/web/index.html.heex:97
 #: lib/phoenix_kit_comments/web/index.html.heex:165
@@ -306,8 +306,8 @@ msgstr "Giphy 搜索失败。请在设置中检查 API 密钥。"
 msgid "Hidden"
 msgstr "已隐藏"
 
-#: lib/phoenix_kit_comments/web/index.ex:957
-#: lib/phoenix_kit_comments/web/index.html.heex:212
+#: lib/phoenix_kit_comments/web/index.ex:962
+#: lib/phoenix_kit_comments/web/index.html.heex:221
 #, elixir-autogen, elixir-format
 msgid "Hide"
 msgstr "隐藏"
@@ -341,7 +341,7 @@ msgstr "点赞"
 msgid "Moderate comments across all content"
 msgstr "审核所有内容下的评论"
 
-#: lib/phoenix_kit_comments/web/index.html.heex:319
+#: lib/phoenix_kit_comments/web/index.html.heex:328
 #, elixir-autogen, elixir-format
 msgid "No comments found"
 msgstr "未找到任何评论"
@@ -365,7 +365,7 @@ msgid "Not authorized"
 msgstr "没有权限"
 
 #: lib/phoenix_kit_comments.ex:184
-#: lib/phoenix_kit_comments/web/index.ex:996
+#: lib/phoenix_kit_comments/web/index.ex:1001
 #: lib/phoenix_kit_comments/web/index.html.heex:18
 #: lib/phoenix_kit_comments/web/index.html.heex:94
 #: lib/phoenix_kit_comments/web/index.html.heex:162
@@ -384,7 +384,7 @@ msgid "Post Reply"
 msgstr "发表回复"
 
 #: lib/phoenix_kit_comments.ex:183
-#: lib/phoenix_kit_comments/web/index.ex:995
+#: lib/phoenix_kit_comments/web/index.ex:1000
 #: lib/phoenix_kit_comments/web/index.html.heex:14
 #: lib/phoenix_kit_comments/web/index.html.heex:91
 #: lib/phoenix_kit_comments/web/index.html.heex:159
@@ -426,7 +426,7 @@ msgid "Replying here"
 msgstr "回复此评论"
 
 #: lib/phoenix_kit_comments/web/index.ex:805
-#: lib/phoenix_kit_comments/web/index.html.heex:277
+#: lib/phoenix_kit_comments/web/index.html.heex:286
 #, elixir-autogen, elixir-format
 msgid "Resource"
 msgstr "资源"
@@ -439,7 +439,7 @@ msgstr "资源"
 msgid "Resource Type"
 msgstr "资源类型"
 
-#: lib/phoenix_kit_comments/web/index.ex:966
+#: lib/phoenix_kit_comments/web/index.ex:971
 #, elixir-autogen, elixir-format
 msgid "Restore"
 msgstr "恢复"
@@ -512,8 +512,8 @@ msgstr "登录后即可对评论做出反应"
 
 #: lib/phoenix_kit_comments/web/index.html.heex:86
 #: lib/phoenix_kit_comments/web/index.html.heex:154
-#: lib/phoenix_kit_comments/web/index.html.heex:243
-#: lib/phoenix_kit_comments/web/index.html.heex:279
+#: lib/phoenix_kit_comments/web/index.html.heex:252
+#: lib/phoenix_kit_comments/web/index.html.heex:288
 #, elixir-autogen, elixir-format
 msgid "Status"
 msgstr "状态"
@@ -924,7 +924,7 @@ msgid "Comments are turned off here."
 msgstr "此处已关闭评论。"
 
 #: lib/phoenix_kit_comments/web/comments_component.ex:2656
-#: lib/phoenix_kit_comments/web/index.ex:974
+#: lib/phoenix_kit_comments/web/index.ex:979
 #, elixir-autogen, elixir-format
 msgid "Deleting…"
 msgstr "正在删除…"
@@ -980,7 +980,7 @@ msgstr "正在发表…"
 msgid "Resource type is required"
 msgstr "资源类型为必填项"
 
-#: lib/phoenix_kit_comments/web/index.ex:963
+#: lib/phoenix_kit_comments/web/index.ex:968
 #, elixir-autogen, elixir-format
 msgid "Restoring…"
 msgstr "正在恢复…"
@@ -996,7 +996,7 @@ msgstr "正在恢复…"
 msgid "Saving…"
 msgstr "正在保存…"
 
-#: lib/phoenix_kit_comments/web/index.html.heex:274
+#: lib/phoenix_kit_comments/web/index.html.heex:283
 #, elixir-autogen, elixir-format
 msgid "Select all comments"
 msgstr "全选评论"
@@ -1077,7 +1077,7 @@ msgstr "无法恢复这条评论"
 msgid "Moderate comments on records you manage"
 msgstr "审核您所管理记录下的评论"
 
-#: lib/phoenix_kit_comments/web/index.html.heex:321
+#: lib/phoenix_kit_comments/web/index.html.heex:330
 #, elixir-autogen, elixir-format
 msgid "This page shows comments on records you manage."
 msgstr "此页面显示您所管理记录下的评论。"
@@ -1299,12 +1299,12 @@ msgstr "已从评论中移除附件"
 msgid "Could not remove this attachment"
 msgstr "无法移除此附件"
 
-#: lib/phoenix_kit_comments/web/index.html.heex:425
+#: lib/phoenix_kit_comments/web/index.html.heex:434
 #, elixir-autogen, elixir-format
 msgid "Remove attachment"
 msgstr "移除附件"
 
-#: lib/phoenix_kit_comments/web/index.html.heex:418
+#: lib/phoenix_kit_comments/web/index.html.heex:427
 #, elixir-autogen, elixir-format
 msgid "Remove this attachment from the comment? The comment stays; the file can then be deleted from the media library."
 msgstr "要从评论中移除此附件吗？评论会保留；之后可以从媒体库中删除该文件。"
@@ -1323,3 +1323,13 @@ msgstr "展开引用后过长：保存的文本将有 %{length} 个字符，上�
 #, elixir-autogen, elixir-format
 msgid "Your edit is waiting for approval. Until a moderator approves it, the comment is not shown to others."
 msgstr "你的修改正在等待审核。在版主批准之前，其他人看不到这条评论。"
+
+#: lib/phoenix_kit_comments/web/index.html.heex:216
+#, elixir-autogen, elixir-format
+msgid "Hide selected comments? The people they mention keep their notifications and links, but the comments' words are removed from them for good. Approving them later will not bring the words back or notify anyone again."
+msgstr "隐藏所选评论？被提及的人仍会保留通知及其链接，但评论内容将从通知中永久移除。之后再批准也不会恢复内容，也不会再次通知任何人。"
+
+#: lib/phoenix_kit_comments/web/index.ex:957
+#, elixir-autogen, elixir-format
+msgid "Hide this comment? The people it mentions keep their notification and its link, but the comment's words are removed from it for good. Approving it later will not bring them back or notify them again."
+msgstr "隐藏此评论？被提及的人仍会保留通知及其链接，但评论内容将从通知中永久移除。之后再批准也不会恢复内容，也不会再次通知他们。"

@@ -11,14 +11,14 @@ msgstr ""
 "Language: it\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: lib/phoenix_kit_comments/web/index.html.heex:395
+#: lib/phoenix_kit_comments/web/index.html.heex:404
 #, elixir-autogen, elixir-format
 msgid "%{count} attachment"
 msgid_plural "%{count} attachments"
 msgstr[0] "%{count} allegato"
 msgstr[1] "%{count} allegati"
 
-#: lib/phoenix_kit_comments/web/index.html.heex:253
+#: lib/phoenix_kit_comments/web/index.html.heex:262
 #: lib/phoenix_kit_comments/web/settings.html.heex:650
 #, elixir-autogen, elixir-format
 msgid "%{count} comment"
@@ -27,7 +27,7 @@ msgstr[0] "%{count} commento"
 msgstr[1] "%{count} commenti"
 
 #: lib/phoenix_kit_comments/web/index.html.heex:33
-#: lib/phoenix_kit_comments/web/index.html.heex:280
+#: lib/phoenix_kit_comments/web/index.html.heex:289
 #, elixir-autogen, elixir-format
 msgid "Actions"
 msgstr "Azioni"
@@ -77,8 +77,8 @@ msgstr "Allegato"
 msgid "Attachments are disabled"
 msgstr "Gli allegati sono disattivati"
 
-#: lib/phoenix_kit_comments/web/index.html.heex:236
-#: lib/phoenix_kit_comments/web/index.html.heex:276
+#: lib/phoenix_kit_comments/web/index.html.heex:245
+#: lib/phoenix_kit_comments/web/index.html.heex:285
 #, elixir-autogen, elixir-format
 msgid "Author"
 msgstr "Autore"
@@ -113,13 +113,13 @@ msgstr "Cancella ricerca"
 msgid "Click to read the full comment"
 msgstr "Fai clic per leggere il commento completo"
 
-#: lib/phoenix_kit_comments/web/index.html.heex:360
-#: lib/phoenix_kit_comments/web/index.html.heex:432
+#: lib/phoenix_kit_comments/web/index.html.heex:369
+#: lib/phoenix_kit_comments/web/index.html.heex:441
 #, elixir-autogen, elixir-format
 msgid "Close"
 msgstr "Chiudi"
 
-#: lib/phoenix_kit_comments/web/index.html.heex:351
+#: lib/phoenix_kit_comments/web/index.html.heex:360
 #, elixir-autogen, elixir-format
 msgid "Comment"
 msgstr "Commento"
@@ -195,35 +195,35 @@ msgstr "Commenti"
 msgid "Comments module is not enabled"
 msgstr "Il modulo Commenti non è attivo"
 
-#: lib/phoenix_kit_comments/web/index.html.heex:275
+#: lib/phoenix_kit_comments/web/index.html.heex:284
 #, elixir-autogen, elixir-format
 msgid "Content"
 msgstr "Contenuto"
 
-#: lib/phoenix_kit_comments/web/index.html.heex:240
-#: lib/phoenix_kit_comments/web/index.html.heex:278
+#: lib/phoenix_kit_comments/web/index.html.heex:249
+#: lib/phoenix_kit_comments/web/index.html.heex:287
 #, elixir-autogen, elixir-format
 msgid "Date"
 msgstr "Data"
 
 #: lib/phoenix_kit_comments/web/comments_component.ex:2663
-#: lib/phoenix_kit_comments/web/index.ex:977
-#: lib/phoenix_kit_comments/web/index.html.heex:220
+#: lib/phoenix_kit_comments/web/index.ex:982
+#: lib/phoenix_kit_comments/web/index.html.heex:229
 #, elixir-autogen, elixir-format
 msgid "Delete"
 msgstr "Elimina"
 
-#: lib/phoenix_kit_comments/web/index.html.heex:218
+#: lib/phoenix_kit_comments/web/index.html.heex:227
 #, elixir-autogen, elixir-format
 msgid "Delete selected comments?"
 msgstr "Eliminare i commenti selezionati?"
 
-#: lib/phoenix_kit_comments/web/index.ex:975
+#: lib/phoenix_kit_comments/web/index.ex:980
 #, elixir-autogen, elixir-format
 msgid "Delete this comment?"
 msgstr "Eliminare questo commento?"
 
-#: lib/phoenix_kit_comments/web/index.ex:998
+#: lib/phoenix_kit_comments/web/index.ex:1003
 #: lib/phoenix_kit_comments/web/index.html.heex:26
 #: lib/phoenix_kit_comments/web/index.html.heex:100
 #: lib/phoenix_kit_comments/web/index.html.heex:168
@@ -300,7 +300,7 @@ msgstr "Selettore Giphy"
 msgid "Giphy search failed. Check the API key in settings."
 msgstr "Ricerca su Giphy non riuscita. Controlla la chiave API nelle impostazioni."
 
-#: lib/phoenix_kit_comments/web/index.ex:997
+#: lib/phoenix_kit_comments/web/index.ex:1002
 #: lib/phoenix_kit_comments/web/index.html.heex:22
 #: lib/phoenix_kit_comments/web/index.html.heex:97
 #: lib/phoenix_kit_comments/web/index.html.heex:165
@@ -308,8 +308,8 @@ msgstr "Ricerca su Giphy non riuscita. Controlla la chiave API nelle impostazion
 msgid "Hidden"
 msgstr "Nascosto"
 
-#: lib/phoenix_kit_comments/web/index.ex:957
-#: lib/phoenix_kit_comments/web/index.html.heex:212
+#: lib/phoenix_kit_comments/web/index.ex:962
+#: lib/phoenix_kit_comments/web/index.html.heex:221
 #, elixir-autogen, elixir-format
 msgid "Hide"
 msgstr "Nascondi"
@@ -343,7 +343,7 @@ msgstr "Mi piace"
 msgid "Moderate comments across all content"
 msgstr "Modera i commenti su tutti i contenuti"
 
-#: lib/phoenix_kit_comments/web/index.html.heex:319
+#: lib/phoenix_kit_comments/web/index.html.heex:328
 #, elixir-autogen, elixir-format
 msgid "No comments found"
 msgstr "Nessun commento trovato"
@@ -367,7 +367,7 @@ msgid "Not authorized"
 msgstr "Non autorizzato"
 
 #: lib/phoenix_kit_comments.ex:184
-#: lib/phoenix_kit_comments/web/index.ex:996
+#: lib/phoenix_kit_comments/web/index.ex:1001
 #: lib/phoenix_kit_comments/web/index.html.heex:18
 #: lib/phoenix_kit_comments/web/index.html.heex:94
 #: lib/phoenix_kit_comments/web/index.html.heex:162
@@ -386,7 +386,7 @@ msgid "Post Reply"
 msgstr "Pubblica risposta"
 
 #: lib/phoenix_kit_comments.ex:183
-#: lib/phoenix_kit_comments/web/index.ex:995
+#: lib/phoenix_kit_comments/web/index.ex:1000
 #: lib/phoenix_kit_comments/web/index.html.heex:14
 #: lib/phoenix_kit_comments/web/index.html.heex:91
 #: lib/phoenix_kit_comments/web/index.html.heex:159
@@ -428,7 +428,7 @@ msgid "Replying here"
 msgstr "Risposta a questo commento"
 
 #: lib/phoenix_kit_comments/web/index.ex:805
-#: lib/phoenix_kit_comments/web/index.html.heex:277
+#: lib/phoenix_kit_comments/web/index.html.heex:286
 #, elixir-autogen, elixir-format
 msgid "Resource"
 msgstr "Risorsa"
@@ -441,7 +441,7 @@ msgstr "Risorsa"
 msgid "Resource Type"
 msgstr "Tipo di risorsa"
 
-#: lib/phoenix_kit_comments/web/index.ex:966
+#: lib/phoenix_kit_comments/web/index.ex:971
 #, elixir-autogen, elixir-format
 msgid "Restore"
 msgstr "Ripristina"
@@ -514,8 +514,8 @@ msgstr "Accedi per reagire ai commenti"
 
 #: lib/phoenix_kit_comments/web/index.html.heex:86
 #: lib/phoenix_kit_comments/web/index.html.heex:154
-#: lib/phoenix_kit_comments/web/index.html.heex:243
-#: lib/phoenix_kit_comments/web/index.html.heex:279
+#: lib/phoenix_kit_comments/web/index.html.heex:252
+#: lib/phoenix_kit_comments/web/index.html.heex:288
 #, elixir-autogen, elixir-format
 msgid "Status"
 msgstr "Stato"
@@ -926,7 +926,7 @@ msgid "Comments are turned off here."
 msgstr "Qui i commenti sono disattivati."
 
 #: lib/phoenix_kit_comments/web/comments_component.ex:2656
-#: lib/phoenix_kit_comments/web/index.ex:974
+#: lib/phoenix_kit_comments/web/index.ex:979
 #, elixir-autogen, elixir-format
 msgid "Deleting…"
 msgstr "Eliminazione…"
@@ -982,7 +982,7 @@ msgstr "Pubblicazione…"
 msgid "Resource type is required"
 msgstr "Il tipo di risorsa è obbligatorio"
 
-#: lib/phoenix_kit_comments/web/index.ex:963
+#: lib/phoenix_kit_comments/web/index.ex:968
 #, elixir-autogen, elixir-format
 msgid "Restoring…"
 msgstr "Ripristino…"
@@ -998,7 +998,7 @@ msgstr "Ripristino…"
 msgid "Saving…"
 msgstr "Salvataggio…"
 
-#: lib/phoenix_kit_comments/web/index.html.heex:274
+#: lib/phoenix_kit_comments/web/index.html.heex:283
 #, elixir-autogen, elixir-format
 msgid "Select all comments"
 msgstr "Seleziona tutti i commenti"
@@ -1079,7 +1079,7 @@ msgstr "Impossibile ripristinare questo commento"
 msgid "Moderate comments on records you manage"
 msgstr "Modera i commenti sui record che gestisci"
 
-#: lib/phoenix_kit_comments/web/index.html.heex:321
+#: lib/phoenix_kit_comments/web/index.html.heex:330
 #, elixir-autogen, elixir-format
 msgid "This page shows comments on records you manage."
 msgstr "Questa pagina mostra i commenti sui record che gestisci."
@@ -1310,12 +1310,12 @@ msgstr "Allegato rimosso dal commento"
 msgid "Could not remove this attachment"
 msgstr "Impossibile rimuovere questo allegato"
 
-#: lib/phoenix_kit_comments/web/index.html.heex:425
+#: lib/phoenix_kit_comments/web/index.html.heex:434
 #, elixir-autogen, elixir-format
 msgid "Remove attachment"
 msgstr "Rimuovi allegato"
 
-#: lib/phoenix_kit_comments/web/index.html.heex:418
+#: lib/phoenix_kit_comments/web/index.html.heex:427
 #, elixir-autogen, elixir-format
 msgid "Remove this attachment from the comment? The comment stays; the file can then be deleted from the media library."
 msgstr "Rimuovere questo allegato dal commento? Il commento resta; il file potrà poi essere eliminato dalla libreria multimediale."
@@ -1334,3 +1334,13 @@ msgstr "Troppo lungo una volta espansi i riferimenti: il testo salvato sarebbe d
 #, elixir-autogen, elixir-format
 msgid "Your edit is waiting for approval. Until a moderator approves it, the comment is not shown to others."
 msgstr "La tua modifica è in attesa di approvazione. Finché un moderatore non la approva, il commento non è visibile agli altri."
+
+#: lib/phoenix_kit_comments/web/index.html.heex:216
+#, elixir-autogen, elixir-format
+msgid "Hide selected comments? The people they mention keep their notifications and links, but the comments' words are removed from them for good. Approving them later will not bring the words back or notify anyone again."
+msgstr "Nascondere i commenti selezionati? Le persone menzionate conservano le notifiche e i link, ma il testo dei commenti viene rimosso definitivamente. Approvarli in seguito non ripristinerà il testo né invierà nuove notifiche a nessuno."
+
+#: lib/phoenix_kit_comments/web/index.ex:957
+#, elixir-autogen, elixir-format
+msgid "Hide this comment? The people it mentions keep their notification and its link, but the comment's words are removed from it for good. Approving it later will not bring them back or notify them again."
+msgstr "Nascondere questo commento? Le persone menzionate conservano la notifica e il relativo link, ma il testo del commento viene rimosso definitivamente. Approvarlo in seguito non lo ripristinerà né invierà nuove notifiche."

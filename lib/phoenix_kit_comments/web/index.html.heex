@@ -208,7 +208,16 @@
         <button type="button" data-bulk-action="bulk_approve" class="btn btn-success btn-xs">
           {gettext("Approve")}
         </button>
-        <button type="button" data-bulk-action="bulk_hide" class="btn btn-warning btn-xs">
+        <button
+          type="button"
+          data-bulk-action="bulk_hide"
+          class="btn btn-warning btn-xs"
+          data-confirm={
+            gettext(
+              "Hide selected comments? The people they mention keep their notifications and links, but the comments' words are removed from them for good. Approving them later will not bring the words back or notify anyone again."
+            )
+          }
+        >
           {gettext("Hide")}
         </button>
         <button

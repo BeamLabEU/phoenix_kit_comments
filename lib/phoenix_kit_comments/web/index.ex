@@ -953,6 +953,11 @@ defmodule PhoenixKitComments.Web.Index do
         phx-click="hide"
         phx-disable-with={gettext("Hiding…")}
         phx-value-uuid={@comment.uuid}
+        data-confirm={
+          gettext(
+            "Hide this comment? The people it mentions keep their notification and its link, but the comment's words are removed from it for good. Approving it later will not bring them back or notify them again."
+          )
+        }
         icon="hero-eye-slash"
         label={gettext("Hide")}
         variant="warning"
