@@ -697,13 +697,20 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
           text
       end
 
-    comment_text = write_text(socket, comment_text)
+    typed_text = comment_text
+    comment_text = write_text(socket, typed_text)
     metadata_params = client_metadata(params, socket)
 
-    if inline_image?(comment_text) do
-      {:noreply, put_notice(socket, :composer, :error, inline_image_message())}
-    else
-      create_comment_from(socket, params, comment_text, metadata_params)
+    cond do
+      expanded_too_long?(typed_text, comment_text) ->
+        {:noreply,
+         put_notice(socket, :composer, :error, expanded_too_long_message(comment_text))}
+
+      inline_image?(comment_text) ->
+        {:noreply, put_notice(socket, :composer, :error, inline_image_message())}
+
+      true ->
+        create_comment_from(socket, params, comment_text, metadata_params)
     end
   end
 
@@ -978,7 +985,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     comment_uuid = socket.assigns.editing_uuid
 
     # Same Leaf-vs-textarea source split as `add_comment`.
-    content =
+    typed =
       params
       |> Map.get("content")
       |> case do
@@ -996,16 +1003,20 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
         _ ->
           ""
       end
-      |> then(&write_text(socket, &1))
+
+    content = write_text(socket, typed)
 
     # Preload :media so `do_save_edit` can tell a genuinely-empty edit apart
     # from clearing the text of a GIF/attachment comment (which is allowed).
-    case PhoenixKitComments.get_comment(comment_uuid, preload: [:media]) do
-      nil ->
-        {:noreply, put_notice(socket, :thread, :error, gettext("Comment not found"))}
+    cond do
+      expanded_too_long?(typed, content) ->
+        {:noreply, put_notice(socket, :edit, :error, expanded_too_long_message(content))}
 
-      comment ->
+      comment = PhoenixKitComments.get_comment(comment_uuid, preload: [:media]) ->
         save_edit_for(socket, comment, content, params)
+
+      true ->
+        {:noreply, put_notice(socket, :thread, :error, gettext("Comment not found"))}
     end
   end
 
@@ -3379,6 +3390,27 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
   end
 
   defp write_text(_socket, text), do: text
+
+  # Text within the limit as typed that the host's `:write` lengthened past
+  # it (on a projects host each `#KEY-42` becomes a ~60-character token). The
+  # counter under the box counts what was typed, so the plain "exceeds
+  # maximum length" refusal contradicted it; this one says why.
+  defp expanded_too_long?(typed, written) when is_binary(typed) and is_binary(written) do
+    max = PhoenixKitComments.get_max_length()
+    String.length(String.trim(typed)) <= max and String.length(String.trim(written)) > max
+  end
+
+  defp expanded_too_long?(_typed, _written), do: false
+
+  defp expanded_too_long_message(written) do
+    max = PhoenixKitComments.get_max_length()
+
+    gettext(
+      "Too long once references are expanded: the saved text would be %{length} characters, the limit is %{max}. Shorten the comment or use fewer references.",
+      length: String.length(String.trim(written)),
+      max: max
+    )
+  end
 
   # The host's `text_transform` (see the moduledoc) for `stage`. Whatever goes
   # wrong in the host's function, the text goes on as it was: a host bug must

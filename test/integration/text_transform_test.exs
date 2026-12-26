@@ -145,6 +145,41 @@ defmodule PhoenixKitComments.Web.TextTransformTest do
     end
   end
 
+  describe "text the host lengthens past the limit" do
+    # Within the limit as typed (what the counter counts), over it once each
+    # `#REF-1` is written as its full token: the refusal says why, instead of
+    # a bare "exceeds maximum length" under a counter that reads below it.
+    defp expanding_text do
+      String.duplicate("#REF-1 ", div(PhoenixKitComments.get_max_length(), 7))
+    end
+
+    test "a new comment is refused with the reason", %{conn: conn, scope: scope, resource_uuid: r} do
+      html = conn |> open(scope, r, "short") |> post_text(expanding_text())
+
+      assert html =~ "Too long once references are expanded"
+      assert stored(r) == []
+    end
+
+    test "an edit is too", %{conn: conn, scope: scope, user: user, resource_uuid: r} do
+      {:ok, comment} =
+        PhoenixKitComments.create_comment("test_resource", r, user.uuid, %{content: "Mine"})
+
+      view = open(conn, scope, r, "short")
+
+      view
+      |> element("button[phx-click='edit_comment'][phx-value-id='#{comment.uuid}']")
+      |> render_click()
+
+      html =
+        view
+        |> element("form[phx-submit='save_edit']")
+        |> render_submit(%{"content" => expanding_text()})
+
+      assert html =~ "Too long once references are expanded"
+      assert Repo.get!(Comment, comment.uuid).content == "Mine"
+    end
+  end
+
   describe "a host function that fails keeps the text" do
     @describetag :capture_log
 
