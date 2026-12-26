@@ -1899,6 +1899,13 @@ defmodule PhoenixKitComments do
   hidden one, which the moderation page then offered to Approve — the
   "approve never means undelete" rule, sidestepped in two clicks. One that
   is already hidden is returned as it is, with no side effects.
+
+  Hiding forgets what the comment's mentions quoted, as deleting does
+  (core's `Mentions.forget_source/2`): the people mentioned keep their
+  notification and its link, but the comment's words leave it for good.
+  Approving the comment later neither brings them back nor notifies those
+  people again. Sending a comment back to `pending` does not do this: an
+  edit held for moderation would otherwise blank pings that were approved.
   """
   @spec hide_comment(Comment.t(), keyword()) ::
           {:ok, Comment.t()} | {:error, :comment_deleted | :not_found | Ecto.Changeset.t()}
@@ -1910,7 +1917,9 @@ defmodule PhoenixKitComments do
     end
 
     with {:ok, result} <- transition_locked(uuid, decide) do
-      after_transition(result, "comments.comment_hidden", opts)
+      after_transition(result, "comments.comment_hidden", opts, fn hidden, _previous ->
+        forget_mentions(hidden)
+      end)
     end
   end
 
@@ -3068,12 +3077,17 @@ defmodule PhoenixKitComments do
     end
   end
 
-  # A deleted comment stops being quoted in the notifications its mentions
-  # sent (core's `Mentions.forget_source/2`). Never fails the delete.
+  # A deleted or hidden comment stops being quoted in the notifications its
+  # mentions sent (core's `Mentions.forget_source/2`). Checked on the locked
+  # row, so a delivery running at the same time finishes first or sees the
+  # forgotten rows. Never fails the delete or the hide.
   defp forget_mentions(%Comment{uuid: uuid}) do
     with_locked_comment(uuid, fn
-      %Comment{status: "deleted"} -> PhoenixKit.Mentions.forget_source("comment", uuid)
-      _ -> :ok
+      %Comment{status: status} when status in ["deleted", "hidden"] ->
+        PhoenixKit.Mentions.forget_source("comment", uuid)
+
+      _ ->
+        :ok
     end)
 
     :ok
