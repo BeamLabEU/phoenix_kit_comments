@@ -344,6 +344,108 @@ defmodule PhoenixKitComments.Web.ModerationLiveTest do
     end
   end
 
+  describe "attachments in the comment window" do
+    defp image_fixture!(user) do
+      n = System.unique_integer([:positive])
+      checksum = :crypto.strong_rand_bytes(16) |> Base.encode16(case: :lower)
+
+      %PhoenixKit.Modules.Storage.File{}
+      |> Ecto.Changeset.change(%{
+        original_file_name: "shown-#{n}.png",
+        file_name: "shown-#{n}.png",
+        mime_type: "image/png",
+        file_type: "image",
+        ext: "png",
+        file_checksum: checksum,
+        user_file_checksum: checksum,
+        size: 1024,
+        status: "active",
+        user_uuid: user.uuid
+      })
+      |> Repo.insert!()
+    end
+
+    defp with_attachment(author) do
+      comment = comment_with_status(author, "pending")
+      file = image_fixture!(author)
+      {:ok, _} = PhoenixKitComments.attach_media(comment.uuid, file.uuid)
+      {comment, file}
+    end
+
+    test "shows the attachment itself, not only a count",
+         %{conn: conn, scope: scope, author: author} do
+      {comment, file} = with_attachment(author)
+      {:ok, view, _html} = live(put_test_scope(conn, scope), @path)
+
+      render_hook(view, "view_comment", %{"uuid" => comment.uuid})
+
+      assert has_element?(view, "#modal-attachment-#{file.uuid} img")
+      assert has_element?(view, "#modal-attachment-#{file.uuid} button[phx-click='detach_attachment']")
+    end
+
+    test "Remove attachment takes the file off the comment, logged, comment kept",
+         %{conn: conn, scope: scope, moderator: moderator, author: author} do
+      {comment, file} = with_attachment(author)
+      {:ok, view, _html} = live(put_test_scope(conn, scope), @path)
+      render_hook(view, "view_comment", %{"uuid" => comment.uuid})
+
+      html =
+        view
+        |> element("#modal-attachment-#{file.uuid} button[phx-click='detach_attachment']")
+        |> render_click()
+
+      assert html =~ "Attachment removed from the comment"
+      refute has_element?(view, "#modal-attachment-#{file.uuid}")
+      assert PhoenixKitComments.list_comment_media(comment.uuid) == []
+      assert Repo.get!(Comment, comment.uuid).status == "pending"
+
+      row =
+        assert_activity_logged("comments.media_detached",
+          resource_uuid: comment.uuid,
+          actor_uuid: moderator.uuid
+        )
+
+      assert row.metadata["file_uuid"] == file.uuid
+    end
+
+    test "the only thing an attachment-only comment shows is kept until it is deleted",
+         %{conn: conn, scope: scope, author: author} do
+      {comment, file} = with_attachment(author)
+      Repo.update_all(from(c in Comment, where: c.uuid == ^comment.uuid), set: [content: ""])
+      {:ok, view, _html} = live(put_test_scope(conn, scope), @path)
+      render_hook(view, "view_comment", %{"uuid" => comment.uuid})
+
+      detach = fn ->
+        view
+        |> element("#modal-attachment-#{file.uuid} button[phx-click='detach_attachment']")
+        |> render_click()
+      end
+
+      assert detach.() =~ "Delete the comment first"
+      assert [_] = PhoenixKitComments.list_comment_media(comment.uuid)
+
+      {:ok, _} = PhoenixKitComments.delete_comment(Repo.get!(Comment, comment.uuid))
+      assert detach.() =~ "Attachment removed from the comment"
+      assert PhoenixKitComments.list_comment_media(comment.uuid) == []
+    end
+
+    test "a crafted detach for a file the comment does not carry changes nothing",
+         %{conn: conn, scope: scope, author: author} do
+      {comment, file} = with_attachment(author)
+      {:ok, view, _html} = live(put_test_scope(conn, scope), @path)
+
+      assert render_hook(view, "detach_attachment", %{
+               "uuid" => comment.uuid,
+               "file" => Ecto.UUID.generate()
+             }) =~ "Could not remove this attachment"
+
+      assert render_hook(view, "detach_attachment", %{"file" => file.uuid}) =~
+               "Comment not found"
+
+      assert [_] = PhoenixKitComments.list_comment_media(comment.uuid)
+    end
+  end
+
   describe "crafted events and URLs" do
     test "a row action without a uuid answers like a missing comment",
          %{conn: conn, scope: scope} do

@@ -238,6 +238,12 @@ says so. Core takes one guard module, so a host with its own calls
 The dialog names only resources the viewer may moderate; other uses still block
 removal with a private label.
 
+Deleting a comment keeps its attachments (it is a soft delete), so it does not
+free the file. A moderator frees it with **Remove attachment** in the comment's
+window on the moderation page, which shows each attachment as the thread does;
+the comment stays, the removal is logged (`comments.media_detached`), and the
+file can then be trashed.
+
 ### Live updates across sessions
 
 `CommentsComponent` keeps the **posting** user's own view fresh automatically.

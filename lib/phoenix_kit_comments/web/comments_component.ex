@@ -3008,7 +3008,10 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
 
   attr(:media, :map, required: true)
 
-  defp render_attachment(%{media: %{file: %{file_type: "image"} = file}} = assigns) do
+  # Public for the moderation page's comment window, which shows the
+  # attachments the way the thread does.
+  @doc false
+  def render_attachment(%{media: %{file: %{file_type: "image"} = file}} = assigns) do
     assigns = assign(assigns, :src, signed_url(file, "medium"))
 
     ~H"""
@@ -3028,7 +3031,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     """
   end
 
-  defp render_attachment(%{media: %{file: %{file_type: "video"} = file}} = assigns) do
+  def render_attachment(%{media: %{file: %{file_type: "video"} = file}} = assigns) do
     assigns =
       assigns
       |> assign(:src, signed_url(file, "original"))
@@ -3042,7 +3045,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     """
   end
 
-  defp render_attachment(%{media: %{file: %{file_type: "audio"} = file}} = assigns) do
+  def render_attachment(%{media: %{file: %{file_type: "audio"} = file}} = assigns) do
     assigns = assign(assigns, :src, signed_url(file, "original"))
 
     ~H"""
@@ -3053,7 +3056,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     """
   end
 
-  defp render_attachment(%{media: %{file: file}} = assigns) do
+  def render_attachment(%{media: %{file: file}} = assigns) do
     assigns =
       assigns
       |> assign(:href, signed_url(file, "original"))

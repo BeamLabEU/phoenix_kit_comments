@@ -2222,6 +2222,52 @@ defmodule PhoenixKitComments do
 
   defp uuid?(value), do: is_binary(value) and UUIDUtils.valid?(value)
 
+  @doc """
+  Removes one attachment from a comment, as a moderator does from the
+  moderation page, and logs it (`comments.media_detached`, with the file's
+  uuid in the metadata).
+
+  The comment stays as it is; only its link to the file goes, so the media
+  library may trash the file afterwards (`PhoenixKitComments.RemovalGuard`
+  counts every attachment row, whatever the comment's status, and deleting a
+  comment is a soft delete that keeps them). The thread showing the comment
+  is told to reload. Returns `{:ok, %CommentMedia{}}`, `{:error, :not_found}`
+  when the comment does not carry that file, or `{:error, :only_content}`
+  when the file is all a comment that is not deleted shows (no text, no GIF,
+  no other attachment): taking it would leave a blank comment on the page,
+  so the comment is deleted first, then the file detached.
+  """
+  @spec detach_comment_media(Comment.t(), term(), keyword()) ::
+          {:ok, CommentMedia.t()} | {:error, :not_found | :only_content | Ecto.Changeset.t()}
+  def detach_comment_media(%Comment{} = comment, file_uuid, opts \\ []) do
+    with :ok <- leaves_something?(comment),
+         {:ok, media} <- detach_media(comment.uuid, file_uuid) do
+      Activity.log_comment(
+        {:ok, comment},
+        "comments.media_detached",
+        Keyword.put(opts, :extra_metadata, %{"file_uuid" => media.file_uuid})
+      )
+
+      broadcast_change(comment.resource_type, comment.resource_uuid, :updated)
+      {:ok, media}
+    end
+  end
+
+  defp leaves_something?(%Comment{status: "deleted"}), do: :ok
+
+  defp leaves_something?(%Comment{} = comment) do
+    blank_text? = String.trim(comment.content || "") == ""
+    gif? = match?(%{"giphy" => %{"url" => _}}, comment.metadata || %{})
+
+    if blank_text? and not gif? and
+         repo().aggregate(
+           from(m in CommentMedia, where: m.comment_uuid == ^comment.uuid),
+           :count
+         ) <= 1,
+       do: {:error, :only_content},
+       else: :ok
+  end
+
   @doc "Detaches a media row by its own uuid."
   @spec detach_media_by_uuid(term()) ::
           {:ok, CommentMedia.t()} | {:error, :not_found | Ecto.Changeset.t()}
