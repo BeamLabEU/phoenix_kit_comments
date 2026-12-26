@@ -175,7 +175,9 @@ Handler modules can implement:
 
 - `on_comment_created/3` — called after a comment is created
 - `on_comment_published/3` — called when a previously unpublished comment first becomes visible after creation
-- `on_comment_deleted/3` — called after a comment is deleted
+- `on_comment_deleted/3` — called after a comment is deleted. Restoring it
+  fires nothing, so these callbacks cannot keep a running count; call
+  `PhoenixKitComments.count_comments/3` for one
 - `on_comment_liked/3`, `on_comment_unliked/3`, `on_comment_disliked/3`,
   `on_comment_undisliked/3` — called when a reaction actually changes, never on
   an "already reacted" no-op
