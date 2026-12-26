@@ -2385,18 +2385,22 @@ defmodule PhoenixKitComments do
 
     result =
       repo().transaction(fn ->
-        lock_comment!(comment_uuid)
-        removed? = maybe_remove_reaction(opposite, comment_uuid, user_uuid, opposite_counter)
+        with :locked <- lock_comment(comment_uuid) do
+          removed? = maybe_remove_reaction(opposite, comment_uuid, user_uuid, opposite_counter)
 
-        action =
-          if insert_reaction(schema, comment_uuid, user_uuid, counter),
-            do: added,
-            else: already(added)
+          action =
+            if insert_reaction(schema, comment_uuid, user_uuid, counter),
+              do: added,
+              else: already(added)
 
-        {action, removed?}
+          {action, removed?}
+        end
       end)
 
     case result do
+      {:ok, {:refused, reason}} ->
+        {:error, reason}
+
       {:ok, {action, removed?}} ->
         # A switch is two state changes; a host keeping tallies from the
         # callbacks drifted when it heard only the second.
@@ -2416,8 +2420,9 @@ defmodule PhoenixKitComments do
 
     result =
       repo().transaction(fn ->
-        lock_comment!(comment_uuid)
-        maybe_remove_reaction(schema, comment_uuid, user_uuid, counter)
+        with :locked <- lock_comment(comment_uuid) do
+          maybe_remove_reaction(schema, comment_uuid, user_uuid, counter)
+        end
       end)
 
     case result do
@@ -2566,7 +2571,7 @@ defmodule PhoenixKitComments do
   # matching index, `ON CONFLICT (comment_uuid, user_uuid)` raises
   # Postgrex "no unique or exclusion constraint matching" on every
   # insert. The `reaction_exists?/3` precheck is therefore the dedup.
-  # Runs under the comment-row lock its caller took (`lock_comment!/1`).
+  # Runs under the comment-row lock its caller took (`lock_comment/1`).
   # Without it this is a check-then-insert with nothing underneath it.
   defp insert_reaction(schema, comment_uuid, user_uuid, counter_field) do
     if reaction_exists?(schema, comment_uuid, user_uuid) do
@@ -2610,11 +2615,15 @@ defmodule PhoenixKitComments do
   # this correct even for writers that bypass this function — but this
   # closes the hole without a cross-repo migration.
   #
-  # A comment that does not exist rolls the transaction back as
-  # `:not_found`. There is no rescue here: it used to swallow every error,
-  # and inside a transaction a swallowed one only moved the failure to the
-  # next statement, as a baffling "current transaction is aborted".
-  defp lock_comment!(comment_uuid) do
+  # A comment that does not exist is answered `{:refused, :not_found}`, a
+  # value, not a rollback: nothing has been written yet, and a rollback
+  # inside a host's own `Repo.transaction` aborted the host's whole
+  # transaction for a missing comment (the moderation transitions answer the
+  # same way, `transition_locked/2`). There is no rescue here: it used to
+  # swallow every error, and inside a transaction a swallowed one only moved
+  # the failure to the next statement, as a baffling "current transaction is
+  # aborted".
+  defp lock_comment(comment_uuid) do
     with true <- is_binary(comment_uuid) and UUIDUtils.valid?(comment_uuid),
          uuid when is_binary(uuid) <-
            repo().one(
@@ -2624,9 +2633,9 @@ defmodule PhoenixKitComments do
                select: c.uuid
              )
            ) do
-      uuid
+      :locked
     else
-      _ -> repo().rollback(:not_found)
+      _ -> {:refused, :not_found}
     end
   end
 
