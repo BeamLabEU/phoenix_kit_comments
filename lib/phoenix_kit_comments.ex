@@ -2270,8 +2270,7 @@ defmodule PhoenixKitComments do
   @spec detach_comment_media(Comment.t(), term(), keyword()) ::
           {:ok, CommentMedia.t()} | {:error, :not_found | :only_content | Ecto.Changeset.t()}
   def detach_comment_media(%Comment{} = comment, file_uuid, opts \\ []) do
-    with :ok <- leaves_something?(comment),
-         {:ok, media} <- detach_media(comment.uuid, file_uuid) do
+    with {:ok, media} <- detach_locked(comment.uuid, file_uuid) do
       Activity.log_comment(
         {:ok, comment},
         "comments.media_detached",
@@ -2281,6 +2280,25 @@ defmodule PhoenixKitComments do
       broadcast_change(comment.resource_type, comment.resource_uuid, :updated)
       {:ok, media}
     end
+  end
+
+  # The "only content" check and the detach run under the comment row's
+  # lock, on the row as it is now: unlocked, two removals at the same moment
+  # each counted the other's attachment and left a blank comment. Text and
+  # GIF are read from the locked row too, so an edit clearing them
+  # (`update_comment/3` takes the same lock) is seen.
+  defp detach_locked(comment_uuid, file_uuid) do
+    repo().transaction(fn ->
+      with %Comment{} = current <-
+             repo().one(from(c in Comment, where: c.uuid == ^comment_uuid, lock: "FOR UPDATE")),
+           :ok <- leaves_something?(current),
+           {:ok, media} <- detach_media(comment_uuid, file_uuid) do
+        media
+      else
+        nil -> repo().rollback(:not_found)
+        {:error, reason} -> repo().rollback(reason)
+      end
+    end)
   end
 
   defp leaves_something?(%Comment{status: "deleted"}), do: :ok
