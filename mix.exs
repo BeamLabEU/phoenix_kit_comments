@@ -74,7 +74,7 @@ defmodule PhoenixKitComments.MixProject do
   defp deps do
     [
       # PhoenixKit provides the Module behaviour and Settings API.
-      # Floor 3.13.0, the core this module is built and tested against.
+      # Floor 3.14.0, the core this module is built and tested against.
       # It requires Leaf 0.15 (`~> 0.15`), so
       # every Leaf this module meets has `notify`, `style_nonce` and
       # `Leaf.Markdown.to_html/2`, which comments are drawn with. It also
@@ -89,7 +89,7 @@ defmodule PhoenixKitComments.MixProject do
       # attribution columns.
       # Patch-precise floor in the compound form, so the ceiling stays open
       # through every core 3.x (see test/core_pin_conformance_test.exs).
-      pk_dep(:phoenix_kit, ">= 3.13.0 and < 4.0.0"),
+      pk_dep(:phoenix_kit, ">= 3.14.0 and < 4.0.0"),
 
       # LiveView is needed for the admin pages.
       {:phoenix_live_view, "~> 1.1"},

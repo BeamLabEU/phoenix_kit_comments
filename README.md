@@ -20,7 +20,7 @@ Resource-agnostic, polymorphic commenting module for [PhoenixKit](https://github
 
 ## Installation
 
-This module requires PhoenixKit `>= 3.13.0 and < 4.0.0`. Add
+This module requires PhoenixKit `>= 3.14.0 and < 4.0.0`. Add
 `phoenix_kit_comments` to your dependencies in `mix.exs`.
 
 ```elixir
