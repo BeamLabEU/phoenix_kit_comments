@@ -208,7 +208,16 @@
         <button type="button" data-bulk-action="bulk_approve" class="btn btn-success btn-xs">
           {gettext("Approve")}
         </button>
-        <button type="button" data-bulk-action="bulk_hide" class="btn btn-warning btn-xs">
+        <button
+          type="button"
+          data-bulk-action="bulk_hide"
+          class="btn btn-warning btn-xs"
+          data-confirm={
+            gettext(
+              "Hide selected comments? The people they mention keep their notifications and links, but the comments' words are removed from them for good. Approving them later will not bring the words back or notify anyone again."
+            )
+          }
+        >
           {gettext("Hide")}
         </button>
         <button
@@ -394,6 +403,37 @@
             <.icon name="hero-paper-clip" class="w-4 h-4 shrink-0" />
             {ngettext("%{count} attachment", "%{count} attachments",
               attachment_count(@viewing_comment))}
+          </div>
+          <%!-- The attachments themselves, drawn as the thread draws them
+               (same signed URLs), so a moderator does not approve a file
+               unseen; each can be taken off the comment. --%>
+          <div
+            :if={modal_attachments(@viewing_comment) != []}
+            id={"modal-attachments-#{@viewing_comment.uuid}"}
+            class="flex flex-wrap gap-3"
+          >
+            <div
+              :for={media <- modal_attachments(@viewing_comment)}
+              id={"modal-attachment-#{media.file_uuid}"}
+              class="flex flex-col items-start gap-1"
+            >
+              <CommentsComponent.render_attachment media={media} />
+              <button
+                type="button"
+                phx-click="detach_attachment"
+                phx-value-uuid={@viewing_comment.uuid}
+                phx-value-file={media.file_uuid}
+                data-confirm={
+                  gettext(
+                    "Remove this attachment from the comment? The comment stays; the file can then be deleted from the media library."
+                  )
+                }
+                class="btn btn-ghost btn-xs text-error"
+              >
+                <.icon name="hero-x-mark" class="w-3.5 h-3.5" />
+                {gettext("Remove attachment")}
+              </button>
+            </div>
           </div>
         </div>
 
