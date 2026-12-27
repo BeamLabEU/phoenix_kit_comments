@@ -43,6 +43,7 @@ defmodule PhoenixKitComments.Activity do
   def log_comment(result, action, opts \\ [])
 
   def log_comment({:ok, comment} = result, action, opts) do
+    # `extra_metadata:` adds uuids/enums to the line (never text).
     # `log: false` lets a caller that wraps another mutation keep one line
     # in the trail instead of two — `delete_comment/2` goes through
     # `update_comment/3`, and "updated" then "deleted" reads like two
@@ -51,14 +52,15 @@ defmodule PhoenixKitComments.Activity do
       log(
         action,
         opts
-        |> Keyword.drop([:log])
+        |> Keyword.drop([:log, :extra_metadata])
         |> then(
           &Keyword.merge(
             [
               resource_type: "comment",
               resource_uuid: comment.uuid,
               target_uuid: comment.user_uuid,
-              metadata: comment_metadata(comment)
+              metadata:
+                Map.merge(comment_metadata(comment), Keyword.get(opts, :extra_metadata, %{}))
             ],
             &1
           )

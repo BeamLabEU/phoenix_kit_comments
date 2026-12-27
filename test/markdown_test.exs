@@ -193,6 +193,35 @@ defmodule PhoenixKitComments.Web.MarkdownTest do
       refute Markdown.render_markdown("![](http://media2.giphy.com/a.gif)") =~ "<img"
     end
 
+    # A browser reads `\\` as `/`, drops tab, CR and LF and skips leading
+    # spaces; `URI.parse/1` does none of that and saw a path on this site.
+    test "an address a browser reads as another site's is not shown" do
+      for src <- [
+            "/\\evil.example/p.png",
+            "\\\\evil.example\\p.png",
+            "/\t/evil.example/p.png",
+            " //evil.example/p.png",
+            "https://evil.example\\@media.giphy.com/x.gif",
+            "https://media.giphy.com@evil.example/x.gif"
+          ] do
+        html = Markdown.render_markdown(~s(<img src="#{src}">))
+
+        refute html =~ "<img", "shown: #{inspect(src)}"
+      end
+    end
+
+    test "a Giphy address with a user part, a backslash or a control character is not Giphy" do
+      assert PhoenixKitComments.giphy_url?("https://media.giphy.com/media/a/giphy.gif")
+
+      for url <- [
+            "https://user@media.giphy.com/x.gif",
+            "https://evil.example\\@media.giphy.com/x.gif",
+            "https://media.giphy.com/x.gif\n"
+          ] do
+        refute PhoenixKitComments.giphy_url?(url), "accepted: #{inspect(url)}"
+      end
+    end
+
     test "text that only mentions an image tag is left alone" do
       assert Markdown.render_markdown("use `<img>` for pictures") =~ "&lt;img&gt;"
     end

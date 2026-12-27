@@ -137,6 +137,104 @@ defmodule PhoenixKitComments.MentionModerationTest do
     assert pings(ada) == 1
   end
 
+  # The words a mention notification quoted. A test resource has no
+  # visibility handler, so core stores no quote itself; one is written in, as
+  # for a record the person may read.
+  defp quote_ping(user) do
+    entry =
+      Repo.one!(
+        from(e in PhoenixKit.Activity.Entry,
+          where: e.action == "mention.created" and e.target_uuid == ^user.uuid
+        )
+      )
+
+    entry
+    |> Ecto.Changeset.change(
+      metadata:
+        Map.merge(entry.metadata, %{
+          "preview" => "the client offered 40k",
+          "quote" => %{"text" => "the client offered 40k"}
+        })
+    )
+    |> Repo.update!()
+  end
+
+  defp ping_metadata(user) do
+    Repo.one!(
+      from(e in PhoenixKit.Activity.Entry,
+        where: e.action == "mention.created" and e.target_uuid == ^user.uuid,
+        select: e.metadata
+      )
+    )
+  end
+
+  describe "hiding a published comment" do
+    test "removes its words from the mention notification for good; the ping stays",
+         %{author: author, ada: ada, resource_uuid: r} do
+      {:ok, approved} =
+        author |> pending_mentioning(ada, r) |> PhoenixKitComments.approve_comment()
+
+      quote_ping(ada)
+
+      {:ok, hidden} = PhoenixKitComments.hide_comment(approved)
+
+      metadata = ping_metadata(ada)
+      refute Map.has_key?(metadata, "quote")
+      refute Map.has_key?(metadata, "preview")
+      assert metadata["mention_source_uuid"] == approved.uuid
+      assert pings(ada) == 1
+
+      # Approving it again neither restores the words nor pings again.
+      {:ok, _} = PhoenixKitComments.approve_comment(hidden)
+      refute Map.has_key?(ping_metadata(ada), "quote")
+      assert pings(ada) == 1
+    end
+
+    test "bulk hide does the same", %{author: author, ada: ada, resource_uuid: r} do
+      {:ok, approved} =
+        author |> pending_mentioning(ada, r) |> PhoenixKitComments.approve_comment()
+
+      quote_ping(ada)
+
+      assert PhoenixKitComments.bulk_hide([approved.uuid]) == {1, 0}
+      refute Map.has_key?(ping_metadata(ada), "quote")
+    end
+
+    test "sending it back to pending keeps the words",
+         %{author: author, ada: ada, resource_uuid: r} do
+      {:ok, approved} =
+        author |> pending_mentioning(ada, r) |> PhoenixKitComments.approve_comment()
+
+      quote_ping(ada)
+
+      assert PhoenixKitComments.bulk_update_status([approved.uuid], "pending") == {1, 0}
+      assert ping_metadata(ada)["quote"] == %{"text" => "the client offered 40k"}
+      assert ping_metadata(ada)["preview"] == "the client offered 40k"
+    end
+
+    test "an author's edit held for moderation keeps the words",
+         %{author: author, ada: ada, resource_uuid: r} do
+      {:ok, approved} =
+        author |> pending_mentioning(ada, r) |> PhoenixKitComments.approve_comment()
+
+      quote_ping(ada)
+
+      # What the composer sends for an author who does not moderate.
+      {:ok, edited} =
+        PhoenixKitComments.update_comment(
+          approved,
+          %{
+            content: "Hi @[user:#{ada.uuid}|Ada Lovelace], the client offered 45k",
+            status: "pending"
+          },
+          require_status: "published"
+        )
+
+      assert edited.status == "pending"
+      assert ping_metadata(ada)["quote"] == %{"text" => "the client offered 40k"}
+    end
+  end
+
   describe "the link of a record whose path has a fragment" do
     setup do
       previous = PhoenixKit.ResourceLinks.get_resource_path_templates()
