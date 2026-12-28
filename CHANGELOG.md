@@ -2,6 +2,46 @@
 
 All notable changes to PhoenixKitComments will be documented in this file.
 
+## 0.11.0 - 2026-12-28
+
+No migration. **Requires PhoenixKit 3.14.1** (`>= 3.14.1 and < 4.0.0`; it was `>= 3.12.0`): update core and this module together (`mix deps.update phoenix_kit leaf phoenix_kit_comments`). If attachments are on, 0.9.0 and 0.10.0 crash the page on core 3.13.0 and later; this release fixes it.
+
+**Behaviour to know about before upgrading:** under Require Moderation an author's edit of a published comment now waits for approval, and hiding a comment now removes its words from the mention notifications it sent, for good.
+
+### Added
+
+- **`text_transform` on `CommentsComponent`**: `(stage, text -> text)`, the host's rewrite of what people type. `:write` runs on a new comment, a reply or an edit as submitted; `:edit` on the stored text an edit box opens on and on a picked `@` / `#` suggestion. A host can let people type `#ACME-42` and store the full mention. A host function that raises, exits or answers no text leaves the text as written. Text that becomes too long once expanded is refused with a message giving the final length and the limit.
+- **Attachments in the moderation window.** The comment's files are shown as the thread shows them, and each has a **Remove attachment** button. This is the way to free a file for deletion from the media library, since deleting a comment keeps its attachments. New `PhoenixKitComments.detach_comment_media/3`, logged as `comments.media_detached`; it refuses (`{:error, :only_content}`) to leave a live comment blank.
+- **Authors see their own comments waiting for approval**, marked "Awaiting approval", and can still edit or delete them. `get_comment_tree/3` takes `viewer_uuid:` for this.
+- **`:require_status` on `update_comment/3`**: the edit is written only if the stored comment is in the given status, else `{:error, :status_changed}`.
+
+### Changed
+
+- **Require Moderation covers edits.** An author's changed text sends a published comment back to `pending`, and its new mentions notify people only after approval. A moderator's edit stays published.
+- **Hiding a comment removes its words from mention notifications**, as deleting does. The people mentioned keep the notification and its link; approving the comment later does not bring the words back or notify them again. Hide, single and bulk, asks for confirmation first.
+- **Reply carries the draft with it.** Text, staged files and the picked GIF move into the reply box together; the typed text used to be lost.
+- Reply is not offered where the thread is already at its maximum depth.
+- Metadata from `form_extras` is limited to 50 keys of up to 100 characters, with values no longer than the comment length limit. Anything over is dropped.
+- On the settings page, adding a link pattern for a type that already has one, or that its module already links, is refused instead of replacing it silently or saving a pattern that is never used.
+- The docs say that `list_comments/3`, `count_comments/3` and `count_replies/2` include pending and hidden comments; pass `status: "published"` for what readers see.
+- **The core floor is 3.14.1.** Dependencies updated (`phoenix_kit` 3.14.1, `leaf` 0.17.2, `mdex` 0.16.0, `plug` 1.21.0 and others in the lock).
+
+### Fixed
+
+- The page no longer crashes on core 3.13.0 and later when attachments are on (the voice recorder was missing attributes core now reads).
+- An edit form keeps what was typed when the save is refused (too long, empty); the plain text box went back to the stored text.
+- An author's edit saved at the moment a moderator approves the comment is kept and sent for approval, instead of being dropped with "no longer available". An edit racing a hide or delete no longer rewrites the comment.
+- "Post as project" keeps the person's choice while they type, and a failing host `verify` no longer takes the page down.
+- Changes on one settings tab are no longer lost when switching to another tab before saving.
+- A comment with a GIF or attachment can have its text cleared in the plain text editor.
+- A refused moderation change, reaction or attachment removal no longer rolls back a transaction the host has open around it.
+- The moderation page never shows an organization's internal placeholder email; it shows the contact address or the name.
+
+### Security
+
+- Image and GIF addresses are read as a browser reads them, so an address using a backslash, a control character or a `user@` part can no longer pass as this site's or Giphy's and make readers' browsers fetch from another server. The thread and the moderation page print only GIFs served by Giphy.
+- A deleted comment kept as a placeholder for its replies no longer hands its text, files or GIF to the page.
+
 ## 0.10.0 - 2026-12-16
 
 **Migration V2** — run `mix phoenix_kit.update` after upgrading to add the acting-person columns to `phoenix_kit_comments`. **Requires PhoenixKit 3.12.0** (`>= 3.12.0 and < 4.0.0`; it was `>= 3.11.0`, bringing Leaf `~> 0.15`): update core and this module together (`mix deps.update phoenix_kit leaf phoenix_kit_comments`).
