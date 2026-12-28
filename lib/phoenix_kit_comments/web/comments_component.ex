@@ -982,6 +982,12 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
 
     content = write_text(socket, typed)
 
+    # What was typed is what the form shows if the save is refused: LiveView
+    # sets a field without the focus (Save has it) back to what the server
+    # rendered, and the stored text there lost the whole edit to "too long".
+    # Every path that closes the form clears both.
+    socket = keep_typed_edit(socket, typed, params)
+
     # Preload :media so `do_save_edit` can tell a genuinely-empty edit apart
     # from clearing the text of a GIF/attachment comment (which is allowed).
     cond do
@@ -1077,6 +1083,15 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
   # to raise FunctionClauseError — and a LiveComponent that raises takes the
   # whole host LiveView with it, for a payload anyone can send at the cid.
   defp handle(_event, _params, socket), do: {:noreply, socket}
+
+  defp keep_typed_edit(socket, typed, params) do
+    socket = assign(socket, :editing_content, typed)
+
+    case params["label"] do
+      label when is_binary(label) -> assign(socket, :editing_decoration_value, label)
+      _ -> socket
+    end
+  end
 
   defp open_edit(socket, comment) do
     comment_uuid = comment.uuid
@@ -1778,9 +1793,9 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
          |> load_comments()
          |> edit_saved_notice(comment.uuid, requeued?)}
 
-      # Hidden or deleted by a moderator between the read and the write.
+      # A moderator acted between the read and the write.
       {:error, :status_changed} ->
-        {:noreply, gone_from_thread(socket, comment.uuid)}
+        save_after_status_change(socket, comment, content, params)
 
       {:error, :not_found} ->
         {:noreply,
@@ -1797,15 +1812,31 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     end
   end
 
+  # A pending comment approved while its author was rewording it is an
+  # ordinary published comment now, so the edit is saved as an edit of one
+  # (back to pending under Require Moderation) instead of being thrown away
+  # with "no longer available" on a comment everyone can see. Once only: the
+  # retry starts from "published", and a refusal there means it was hidden,
+  # deleted or sent back, which closes the form.
+  defp save_after_status_change(socket, %{status: "pending"} = comment, content, params) do
+    case PhoenixKitComments.get_comment(comment.uuid, preload: [:media]) do
+      %{status: "published"} = approved -> save_edit_for(socket, approved, content, params)
+      _ -> {:noreply, gone_from_thread(socket, comment.uuid)}
+    end
+  end
+
+  defp save_after_status_change(socket, comment, _content, _params),
+    do: {:noreply, gone_from_thread(socket, comment.uuid)}
+
   # Require Moderation covers edits too: an author's (or anyone's who does
   # not moderate the record) changed text goes back to pending, like a new
   # comment, instead of going public at once with its new mention pings. The
   # moderator is asked afresh (`event_scope/1`), not the render-time assign.
-  # Under the row lock the comment must still be published, so an edit
-  # racing a hide or delete cannot bring the comment back.
-  # A comment already waiting for approval (its author rewording it) stays
-  # pending, and must still be pending under the lock: a moderator who
-  # approved or hid it meanwhile has had their say on that text.
+  #
+  # Every edit requires, under the row lock, the status it was decided on: one
+  # racing a hide or delete neither brings the comment back nor rewrites it
+  # under "Comment updated", and one racing an approval is decided again
+  # (`save_after_status_change/4`).
   defp moderated_edit(_socket, %{status: "pending"}, content, opts),
     do: {%{content: content}, Keyword.put(opts, :require_status, "pending"), true}
 
@@ -1815,11 +1846,9 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
         content != String.trim(comment.content || "") and
         not viewer_moderates?(event_scope(socket), comment.resource_type, comment.resource_uuid)
 
-    if requeue?,
-      do:
-        {%{content: content, status: "pending"}, Keyword.put(opts, :require_status, "published"),
-         true},
-      else: {%{content: content}, opts, false}
+    attrs = if requeue?, do: %{content: content, status: "pending"}, else: %{content: content}
+
+    {attrs, Keyword.put(opts, :require_status, "published"), requeue?}
   end
 
   defp edit_saved_notice(socket, comment_uuid, true),

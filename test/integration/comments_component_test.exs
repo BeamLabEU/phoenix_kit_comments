@@ -1229,6 +1229,46 @@ defmodule PhoenixKitComments.Web.CommentsComponentTest do
     end
   end
 
+  describe "a refused edit" do
+    test "leaves what was typed in the box",
+         %{conn: conn, scope: scope, user: user, resource_uuid: resource_uuid} do
+      PhoenixKit.Settings.update_boolean_setting_with_module(
+        "comments_rich_text",
+        false,
+        "comments"
+      )
+
+      on_exit(fn ->
+        PhoenixKit.Settings.update_boolean_setting_with_module(
+          "comments_rich_text",
+          true,
+          "comments"
+        )
+      end)
+
+      {:ok, comment} =
+        PhoenixKitComments.create_comment("test_resource", resource_uuid, user.uuid, %{
+          content: "stored words"
+        })
+
+      {:ok, view, _html} = live(put_test_scope(conn, scope), host_path(resource_uuid))
+
+      view
+      |> element("button[phx-click='edit_comment'][phx-value-id='#{comment.uuid}']")
+      |> render_click()
+
+      typed = "typed at length " <> String.duplicate("x", 10_000)
+
+      view
+      |> element("form[phx-submit='save_edit']")
+      |> render_submit(%{"content" => typed})
+
+      assert has_element?(view, "[data-notice=edit]")
+      assert view |> element("textarea[name=content]") |> render() =~ "typed at length"
+      assert Repo.get!(Comment, comment.uuid).content == "stored words"
+    end
+  end
+
   describe "an edit under Require Moderation" do
     setup %{user: user, resource_uuid: resource_uuid} do
       {:ok, comment} =
@@ -1343,6 +1383,69 @@ defmodule PhoenixKitComments.Web.CommentsComponentTest do
       save_edit(conn, author, resource_uuid, comment, "approved words")
 
       assert Repo.get!(Comment, comment.uuid).status == "published"
+    end
+
+    test "an edit racing an approval is saved, and waits for approval again",
+         %{conn: conn, user: user, resource_uuid: resource_uuid, comment: comment} do
+      author = fake_scope(user: user, roles: ["User"], permissions: [])
+      view = save_edit(conn, author, resource_uuid, comment, "first rewrite")
+
+      view
+      |> element("button[phx-click='edit_comment'][phx-value-id='#{comment.uuid}']")
+      |> render_click()
+
+      between_read_and_write(fn ->
+        {:ok, %{status: "published"}} = PhoenixKitComments.approve_comment(comment)
+      end)
+
+      view
+      |> element("form[phx-submit='save_edit']")
+      |> render_submit(%{"content" => "second rewrite"})
+
+      assert_received :raced
+      assert %{status: "pending", content: "second rewrite"} = Repo.get!(Comment, comment.uuid)
+      assert notice_text(view, "[data-notice=comment]") =~ "Your edit is waiting for approval"
+    end
+
+    test "an edit racing a hide writes nothing, whoever edits",
+         %{conn: conn, scope: scope, resource_uuid: resource_uuid, comment: comment} do
+      {:ok, view, _html} = live(put_test_scope(conn, scope), host_path(resource_uuid))
+
+      view
+      |> element("button[phx-click='edit_comment'][phx-value-id='#{comment.uuid}']")
+      |> render_click()
+
+      between_read_and_write(fn -> {:ok, _} = PhoenixKitComments.hide_comment(comment) end)
+
+      view
+      |> element("form[phx-submit='save_edit']")
+      |> render_submit(%{"content" => "too late"})
+
+      assert_received :raced
+      assert %{status: "hidden", content: "approved words"} = Repo.get!(Comment, comment.uuid)
+      assert render(view) =~ "This comment is no longer available."
+    end
+
+    # Runs `fun` once, right after the component has read the comment (its
+    # media preload is the last query of that read) and before it writes.
+    defp between_read_and_write(fun) do
+      test = self()
+      id = "race-#{System.unique_integer([:positive])}"
+
+      :telemetry.attach(
+        id,
+        Repo.config()[:telemetry_prefix] ++ [:query],
+        fn _event, _measurements, meta, _config ->
+          if meta.source == "phoenix_kit_comment_media" do
+            :telemetry.detach(id)
+            fun.()
+            send(test, :raced)
+          end
+        end,
+        nil
+      )
+
+      on_exit(fn -> :telemetry.detach(id) end)
     end
 
     test "an edit racing a hide does not bring the comment back", %{comment: comment} do

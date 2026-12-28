@@ -321,6 +321,11 @@ All of them are managed from Settings → Comments.
 ### Moderation Workflow
 
 When `comments_moderation` is enabled:
+
+- An author's edit that changes a published comment sends it back to
+  `"pending"`; a moderator's edit stays published
+- Authors keep seeing their own pending comments in the thread, marked
+  "Awaiting approval"; nobody else does
 - New comments start with status `"pending"`, and the poster is told it awaits approval
 - Moderators approve (`"published"`) or hide (`"hidden"`) them, one at a time or in bulk
 - Approved comments become visible to all users
@@ -354,7 +359,7 @@ No setup: the module declares `css_sources/0`, and core's
 
 ### Embedding the composer
 
-The Leaf version supplied by PhoenixKit 3.13 sends edits and mention
+The Leaf version supplied by PhoenixKit 3.14 sends edits and mention
 requests directly to the comments component via `notify`. Existing
 `use PhoenixKitComments.Embed` declarations can stay in place.
 
