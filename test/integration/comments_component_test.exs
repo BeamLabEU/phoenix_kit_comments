@@ -722,6 +722,65 @@ defmodule PhoenixKitComments.Web.CommentsComponentTest do
       refute render(view) =~ "private.pdf"
     end
 
+    test "Reply takes the typed draft into the reply box, with its files",
+         %{conn: conn, scope: scope, user: user, resource_uuid: resource_uuid} do
+      {:ok, parent} =
+        PhoenixKitComments.create_comment("test_resource", resource_uuid, user.uuid, %{
+          content: "parent"
+        })
+
+      view = open_composer(conn, scope, resource_uuid)
+
+      view
+      |> element("form[phx-submit='add_comment']")
+      |> render_change(%{"comment" => "half-written thought"})
+
+      html =
+        view
+        |> element("button[phx-click='reply_to'][phx-value-id='#{parent.uuid}']")
+        |> render_click()
+
+      assert html =~ "half-written thought"
+
+      view
+      |> element("form[phx-submit='add_comment']")
+      |> render_submit(%{})
+
+      assert [_root, reply] = comments_for(resource_uuid) |> Enum.sort_by(& &1.depth)
+      assert reply.parent_uuid == parent.uuid
+      assert reply.content =~ "half-written thought"
+    end
+
+    test "the draft follows a switch to another reply; Cancel discards it",
+         %{conn: conn, scope: scope, user: user, resource_uuid: resource_uuid} do
+      {:ok, first} =
+        PhoenixKitComments.create_comment("test_resource", resource_uuid, user.uuid, %{
+          content: "first"
+        })
+
+      {:ok, second} =
+        PhoenixKitComments.create_comment("test_resource", resource_uuid, user.uuid, %{
+          content: "second"
+        })
+
+      {:ok, view, _} = live(put_test_scope(conn, scope), host_path(resource_uuid))
+      reply = &"button[phx-click='reply_to'][phx-value-id='#{&1.uuid}']"
+
+      view |> element(reply.(first)) |> render_click()
+
+      view
+      |> element("form[phx-submit='add_comment']")
+      |> render_change(%{"comment" => "kept across moves"})
+
+      assert view |> element(reply.(second)) |> render_click() =~ "kept across moves"
+
+      # Cancel discards the draft as a whole, text with its files.
+      view |> element("button[phx-click='cancel_new_comment']", "Cancel") |> render_click()
+
+      refute view |> element("button[phx-click='open_composer']") |> render_click() =~
+               "kept across moves"
+    end
+
     test "several pasted files are staged together",
          %{conn: conn, scope: scope, resource_uuid: resource_uuid} do
       set_attachments(true)
@@ -1167,6 +1226,136 @@ defmodule PhoenixKitComments.Web.CommentsComponentTest do
 
       assert Repo.get!(Comment, comment.uuid).content == "original"
       assert render(view) =~ "original"
+    end
+  end
+
+  describe "an edit under Require Moderation" do
+    setup %{user: user, resource_uuid: resource_uuid} do
+      {:ok, comment} =
+        PhoenixKitComments.create_comment("test_resource", resource_uuid, user.uuid, %{
+          content: "approved words"
+        })
+
+      PhoenixKit.Settings.update_boolean_setting_with_module(
+        "comments_moderation",
+        true,
+        "comments"
+      )
+
+      on_exit(fn ->
+        PhoenixKit.Settings.update_boolean_setting_with_module(
+          "comments_moderation",
+          false,
+          "comments"
+        )
+      end)
+
+      %{comment: comment}
+    end
+
+    defp save_edit(conn, scope, resource_uuid, comment, text) do
+      {:ok, view, _html} = live(put_test_scope(conn, scope), host_path(resource_uuid))
+
+      view
+      |> element("button[phx-click='edit_comment'][phx-value-id='#{comment.uuid}']")
+      |> render_click()
+
+      view
+      |> element("form[phx-submit='save_edit']")
+      |> render_submit(%{"content" => text})
+
+      view
+    end
+
+    test "an author's changed text goes back to pending, and the author is told",
+         %{conn: conn, user: user, resource_uuid: resource_uuid, comment: comment} do
+      author = fake_scope(user: user, roles: ["User"], permissions: [])
+      view = save_edit(conn, author, resource_uuid, comment, "rewritten after approval")
+
+      stored = Repo.get!(Comment, comment.uuid)
+      assert stored.status == "pending"
+      assert stored.content == "rewritten after approval"
+      assert notice_text(view, "[data-notice=comment]") =~ "Your edit is waiting for approval"
+    end
+
+    # The notice says others don't see it; the author still does, marked as
+    # waiting, the way their own new comment waiting for approval shows.
+    test "the author keeps seeing their pending edit, marked; others see nothing",
+         %{conn: conn, user: user, resource_uuid: resource_uuid, comment: comment} do
+      author = fake_scope(user: user, roles: ["User"], permissions: [])
+      view = save_edit(conn, author, resource_uuid, comment, "rewritten after approval")
+
+      html = render(view)
+      assert html =~ "rewritten after approval"
+      assert has_element?(view, "[data-comment-uuid='#{comment.uuid}'] [data-awaiting-approval]")
+
+      other = fake_scope(user: user_fixture(), roles: ["User"], permissions: [])
+      {:ok, other_view, other_html} = live(put_test_scope(conn, other), host_path(resource_uuid))
+      refute other_html =~ "rewritten after approval"
+      refute other_html =~ "approved words"
+      refute has_element?(other_view, "[data-awaiting-approval]")
+    end
+
+    test "the author's own new comment waiting for approval shows to them, marked",
+         %{conn: conn, user: user, resource_uuid: resource_uuid} do
+      author = fake_scope(user: user, roles: ["User"], permissions: [])
+      {:ok, view, _html} = live(put_test_scope(conn, author), host_path(resource_uuid))
+      post_comment(view, %{"comment" => "fresh and unapproved"})
+
+      [pending] = Enum.filter(comments_for(resource_uuid), &(&1.status == "pending"))
+      assert render(view) =~ "fresh and unapproved"
+      assert has_element?(view, "[data-comment-uuid='#{pending.uuid}'] [data-awaiting-approval]")
+      # No reply or reaction on a comment nobody else can see yet.
+      refute has_element?(view, "button[phx-click='reply_to'][phx-value-id='#{pending.uuid}']")
+
+      # Reloaded, it is still there for its author.
+      {:ok, _view, reloaded} = live(put_test_scope(conn, author), host_path(resource_uuid))
+      assert reloaded =~ "fresh and unapproved"
+    end
+
+    test "the author can edit their pending comment again, and it stays pending",
+         %{conn: conn, user: user, resource_uuid: resource_uuid, comment: comment} do
+      author = fake_scope(user: user, roles: ["User"], permissions: [])
+      view = save_edit(conn, author, resource_uuid, comment, "first rewrite")
+
+      view
+      |> element("button[phx-click='edit_comment'][phx-value-id='#{comment.uuid}']")
+      |> render_click()
+
+      view
+      |> element("form[phx-submit='save_edit']")
+      |> render_submit(%{"content" => "second rewrite"})
+
+      assert %{status: "pending", content: "second rewrite"} = Repo.get!(Comment, comment.uuid)
+      assert render(view) =~ "second rewrite"
+    end
+
+    test "a moderator's edit stays published",
+         %{conn: conn, scope: scope, resource_uuid: resource_uuid, comment: comment} do
+      save_edit(conn, scope, resource_uuid, comment, "fixed a typo")
+
+      assert %{status: "published", content: "fixed a typo"} = Repo.get!(Comment, comment.uuid)
+    end
+
+    test "saving the same text changes nothing",
+         %{conn: conn, user: user, resource_uuid: resource_uuid, comment: comment} do
+      author = fake_scope(user: user, roles: ["User"], permissions: [])
+      save_edit(conn, author, resource_uuid, comment, "approved words")
+
+      assert Repo.get!(Comment, comment.uuid).status == "published"
+    end
+
+    test "an edit racing a hide does not bring the comment back", %{comment: comment} do
+      {:ok, _} = PhoenixKitComments.hide_comment(comment)
+
+      assert {:error, :status_changed} =
+               PhoenixKitComments.update_comment(
+                 comment,
+                 %{content: "sneaky", status: "pending"},
+                 require_status: "published"
+               )
+
+      assert %{status: "hidden", content: "approved words"} = Repo.get!(Comment, comment.uuid)
     end
   end
 end

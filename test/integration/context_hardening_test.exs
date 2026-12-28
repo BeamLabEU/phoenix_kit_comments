@@ -402,6 +402,154 @@ defmodule PhoenixKitComments.Integration.ContextHardeningTest do
     end
   end
 
+  describe "get_comment_tree/2 placeholders, whatever took the comment down" do
+    for status <- ~w(deleted hidden pending) do
+      test "a #{status} parent comes without its text, files or GIF", %{author: author} do
+        resource_uuid = Ecto.UUID.generate()
+
+        parent =
+          comment_fixture(author, %{
+            resource_type: @type_name,
+            resource_uuid: resource_uuid,
+            content: "SECRET-BODY",
+            metadata: %{
+              "giphy" => %{"url" => "https://media.giphy.com/media/a/giphy.gif"},
+              "box_color" => "#ff5555"
+            }
+          })
+
+        comment_fixture(author, %{
+          resource_type: @type_name,
+          resource_uuid: resource_uuid,
+          parent_uuid: parent.uuid,
+          content: "reply"
+        })
+
+        {:ok, _} =
+          case unquote(status) do
+            "deleted" -> PhoenixKitComments.delete_comment(parent)
+            "hidden" -> PhoenixKitComments.hide_comment(parent)
+            "pending" -> {:ok, PhoenixKitComments.bulk_update_status([parent.uuid], "pending")}
+          end
+
+        assert [%Comment{status: unquote(status)} = placeholder] =
+                 PhoenixKitComments.get_comment_tree(@type_name, resource_uuid)
+
+        assert placeholder.content == ""
+        assert placeholder.media == []
+        refute Map.has_key?(placeholder.metadata, "giphy")
+        # What is not the comment's body stays.
+        assert placeholder.metadata["box_color"] == "#ff5555"
+        assert [%Comment{content: "reply"}] = placeholder.children
+      end
+    end
+  end
+
+  describe "detach_comment_media/3 refusals" do
+    defp stored_file!(user) do
+      checksum = :crypto.strong_rand_bytes(16) |> Base.encode16(case: :lower)
+
+      %PhoenixKit.Modules.Storage.File{}
+      |> Ecto.Changeset.change(%{
+        original_file_name: "#{checksum}.png",
+        file_name: "#{checksum}.png",
+        mime_type: "image/png",
+        file_type: "image",
+        ext: "png",
+        file_checksum: checksum,
+        user_file_checksum: checksum,
+        size: 1024,
+        status: "active",
+        user_uuid: user.uuid
+      })
+      |> Repo.insert!()
+    end
+
+    # Written to the row directly: the shape of an attachment-only comment.
+    defp attachment_only(author, metadata \\ %{}) do
+      comment = comment_fixture(author, %{resource_type: @type_name})
+      file = stored_file!(author)
+      {:ok, _} = PhoenixKitComments.attach_media(comment.uuid, file.uuid)
+
+      comment =
+        comment |> Ecto.Changeset.change(content: "", metadata: metadata) |> Repo.update!()
+
+      {comment, file}
+    end
+
+    test "leave the caller's transaction usable", %{author: author} do
+      {comment, file} = attachment_only(author)
+      other = comment_fixture(author, %{resource_type: @type_name})
+
+      result =
+        Repo.transaction(fn ->
+          assert {:error, :only_content} =
+                   PhoenixKitComments.detach_comment_media(comment, file.uuid)
+
+          assert {:error, :not_found} =
+                   PhoenixKitComments.detach_comment_media(other, file.uuid)
+
+          {:ok, deleted} = PhoenixKitComments.delete_comment(other)
+          deleted.uuid
+        end)
+
+      assert result == {:ok, other.uuid}
+      assert Repo.get!(Comment, other.uuid).status == "deleted"
+    end
+
+    test "a file the comment does not carry is not_found, not only_content", %{author: author} do
+      {comment, _file} = attachment_only(author)
+
+      for uuid <- [Ecto.UUID.generate(), "not-a-uuid", nil, %{}] do
+        assert {:error, :not_found} = PhoenixKitComments.detach_comment_media(comment, uuid)
+      end
+    end
+
+    test "a GIF the pages do not show does not count as content", %{author: author} do
+      {hidden_gif, file} =
+        attachment_only(author, %{"giphy" => %{"url" => "https://evil.example/x.gif"}})
+
+      assert {:error, :only_content} =
+               PhoenixKitComments.detach_comment_media(hidden_gif, file.uuid)
+
+      {shown_gif, file} =
+        attachment_only(author, %{
+          "giphy" => %{"url" => "https://media.giphy.com/media/a/giphy.gif"}
+        })
+
+      assert {:ok, _} =
+               PhoenixKitComments.detach_comment_media(shown_gif, String.upcase(file.uuid))
+    end
+  end
+
+  describe "a refusal inside a caller's transaction" do
+    # `rollback/1` in the nested transaction marked the caller's as rolled
+    # back: one comment that was already deleted undid the whole batch,
+    # under an ordinary `{:error, :already_deleted}`.
+    test "leaves the caller's transaction usable", %{author: author} do
+      resource_uuid = Ecto.UUID.generate()
+      attrs = %{resource_type: @type_name, resource_uuid: resource_uuid}
+      gone = comment_fixture(author, attrs)
+      live = comment_fixture(author, attrs)
+      {:ok, _} = PhoenixKitComments.delete_comment(gone)
+
+      result =
+        Repo.transaction(fn ->
+          assert {:error, :already_deleted} = PhoenixKitComments.delete_comment(gone)
+          assert {:error, :not_deleted} = PhoenixKitComments.restore_comment(live)
+
+          assert {:error, :not_found} =
+                   PhoenixKitComments.delete_comment(%Comment{uuid: Ecto.UUID.generate()})
+
+          {:ok, deleted} = PhoenixKitComments.delete_comment(live)
+          deleted.uuid
+        end)
+
+      assert result == {:ok, live.uuid}
+      assert Repo.get!(Comment, live.uuid).status == "deleted"
+    end
+  end
+
   describe "status from params" do
     test "neither changeset casts it", %{comment: comment} do
       refute Map.has_key?(

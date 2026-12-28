@@ -191,9 +191,12 @@ defmodule PhoenixKitComments.ComponentHardeningTest do
   describe "a parent taken down under its replies" do
     # Hiding a parent used to take its published replies out of the thread
     # (only a deleted parent was kept), while the count still included them.
+    # Read by someone else: a pending comment's own author sees it whole
+    # (`comments_component_test.exs`, "an edit under Require Moderation").
     for status <- ["hidden", "pending", "deleted"] do
       test "a #{status} parent is a placeholder, and its replies still show",
-           %{conn: conn, scope: scope, user: user, r: r} do
+           %{conn: conn, user: user, r: r} do
+        scope = fake_scope(user: user_fixture())
         parent = comment!(user, r, %{content: "TAKEN-DOWN-TEXT"})
         comment!(user, r, %{content: "the reply survives", parent_uuid: parent.uuid})
 
@@ -705,6 +708,133 @@ defmodule PhoenixKitComments.ComponentHardeningTest do
       assert html =~ "The text contains a character that can&#39;t be saved."
       assert status_of(comment) == "published"
       assert Repo.get!(Comment, comment.uuid).content == "original"
+    end
+  end
+
+  describe "client-supplied metadata is bounded" do
+    # `comments_max_length` covered the text alone: a pushed event could
+    # store thousands of keys with long values, loaded by every reader.
+    test "keys past the fiftieth, long keys and long values are dropped",
+         %{conn: conn, scope: scope, r: r} do
+      PhoenixKit.Settings.update_setting("comments_max_length", "200")
+      {:ok, view, _html} = mount_host(conn, scope, r)
+
+      many = Map.new(1..80, &{"k#{String.pad_leading(to_string(&1), 3, "0")}", "v"})
+
+      metadata =
+        Map.merge(many, %{
+          String.duplicate("x", 101) => "long key",
+          "big" => String.duplicate("y", 201)
+        })
+
+      post_comment(view, %{"comment" => "with a lot", "metadata" => metadata})
+
+      [comment] = PhoenixKitComments.list_comments("test_resource", r)
+      # Fifty of the client's keys (the server adds its own beside them).
+      assert Enum.count(Map.keys(comment.metadata), &String.starts_with?(&1, "k")) == 50
+      refute Map.has_key?(comment.metadata, "big")
+      refute Enum.any?(Map.keys(comment.metadata), &(String.length(&1) > 100))
+    end
+  end
+
+  describe "a GIF that is not Giphy's" do
+    # `create_comment/4` reads `"metadata"` from string keys, so a host that
+    # forwards form params can be handed any address under `giphy`.
+    test "is not a comment's body", %{user: user, r: r} do
+      assert {:error, %Ecto.Changeset{}} =
+               PhoenixKitComments.create_comment("test_resource", r, user.uuid, %{
+                 content: "",
+                 metadata: %{"giphy" => %{"url" => "https://evil.example/p.gif"}}
+               })
+    end
+
+    test "is not printed as an image in the thread", %{conn: conn, scope: scope, user: user, r: r} do
+      comment!(user, r, %{
+        content: "look",
+        metadata: %{"giphy" => %{"url" => "https://evil.example/p.gif"}}
+      })
+
+      comment!(user, r, %{
+        content: "and this",
+        metadata: %{"giphy" => %{"url" => "https://media.giphy.com/media/a/giphy.gif"}}
+      })
+
+      {:ok, _view, html} = mount_host(conn, scope, r)
+
+      refute html =~ "evil.example"
+      assert html =~ ~s(src="https://media.giphy.com/media/a/giphy.gif")
+    end
+  end
+
+  describe "the plain edit box" do
+    # The server lets the text of a comment with a GIF or a file be emptied;
+    # `required` on the textarea made the browser refuse before it was asked.
+    test "does not require text", %{conn: conn, scope: scope, user: user, r: r} do
+      PhoenixKit.Settings.update_boolean_setting_with_module(
+        "comments_rich_text",
+        false,
+        "comments"
+      )
+
+      comment =
+        comment!(user, r, %{
+          content: "lol",
+          metadata: %{"giphy" => %{"url" => "https://media.giphy.com/media/a/giphy.gif"}}
+        })
+
+      {:ok, view, _html} = mount_host(conn, scope, r)
+      open_edit(view, comment)
+
+      assert has_element?(view, "form[phx-submit='save_edit'] textarea[name='content']")
+      refute has_element?(view, "form[phx-submit='save_edit'] textarea[required]")
+
+      view |> element("form[phx-submit='save_edit']") |> render_submit(%{"content" => ""})
+
+      assert Repo.get!(Comment, comment.uuid).content == ""
+    end
+  end
+
+  describe "Reply at the depth limit" do
+    # `create_comment/4` refuses a reply whose depth reaches
+    # `comments_max_depth`, so one written there could only be rejected.
+    setup do
+      on_exit(fn -> PhoenixKit.Settings.update_setting("comments_max_depth", "10") end)
+    end
+
+    defp reply_button(comment),
+      do: "button[phx-click='reply_to'][phx-value-id='#{comment.uuid}']"
+
+    test "is offered only where a reply can be saved",
+         %{conn: conn, scope: scope, user: user, r: r} do
+      root = comment!(user, r)
+      reply = comment!(user, r, %{content: "a reply", parent_uuid: root.uuid})
+      PhoenixKit.Settings.update_setting("comments_max_depth", "2")
+
+      {:ok, view, _html} = mount_host(conn, scope, r)
+
+      assert has_element?(view, reply_button(root))
+      refute has_element?(view, reply_button(reply))
+
+      # The event sent anyway opens no box.
+      push(view, @thread, "reply_to", %{"id" => reply.uuid})
+      refute has_element?(view, "form[phx-submit='add_comment']")
+
+      push(view, @thread, "reply_to", %{"id" => root.uuid})
+      assert has_element?(view, "form[phx-submit='add_comment']")
+    end
+
+    test "is offered nowhere when the limit is one level", %{
+      conn: conn,
+      scope: scope,
+      user: user,
+      r: r
+    } do
+      root = comment!(user, r)
+      PhoenixKit.Settings.update_setting("comments_max_depth", "1")
+
+      {:ok, view, _html} = mount_host(conn, scope, r)
+
+      refute has_element?(view, reply_button(root))
     end
   end
 end

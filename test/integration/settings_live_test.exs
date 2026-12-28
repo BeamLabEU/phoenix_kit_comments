@@ -36,6 +36,75 @@ defmodule PhoenixKitComments.Web.SettingsLiveTest do
 
   defp setting(key), do: Settings.get_setting(key)
 
+  describe "the form across tabs" do
+    defp change_settings(view, settings) do
+      view
+      |> form("form[phx-submit=save]", %{"settings" => settings})
+      |> render_change()
+    end
+
+    # The tabs are switched by a server event. Each re-render sets an input
+    # back to what the server rendered, so a form bound to the stored values
+    # lost an edit as soon as another tab was opened, and Save stored the
+    # old number under "Settings saved successfully".
+    test "an edit on one tab is still there after a visit to another", ctx do
+      Settings.update_setting("comments_max_depth", "10")
+      view = open(ctx)
+
+      change_settings(view, %{"comments_max_depth" => "5"})
+      render_hook(view, "switch_settings_tab", %{"tab" => "attachments"})
+
+      assert has_element?(view, "input[name='settings[comments_max_depth]'][value='5']")
+
+      # Submitted as the page now shows it, the way a browser does.
+      view |> form("form[phx-submit=save]") |> render_submit()
+
+      assert setting("comments_max_depth") == "5"
+    end
+
+    test "editing the form does not write anything", ctx do
+      Settings.update_setting("comments_max_depth", "10")
+      view = open(ctx)
+
+      change_settings(view, %{"comments_max_depth" => "5", "comments_enabled" => "false"})
+
+      assert setting("comments_max_depth") == "10"
+      assert PhoenixKitComments.enabled?()
+    end
+
+    test "a clamped save shows the stored number, not the typed one", ctx do
+      view = open(ctx)
+
+      change_settings(view, %{"comments_max_depth" => "999"})
+      view |> form("form[phx-submit=save]") |> render_submit()
+
+      assert setting("comments_max_depth") == "50"
+      assert has_element?(view, "input[name='settings[comments_max_depth]'][value='50']")
+    end
+
+    test "Reset shows the defaults over what was typed", ctx do
+      view = open(ctx)
+
+      change_settings(view, %{"comments_max_depth" => "7"})
+      render_hook(view, "reset_defaults", %{})
+
+      assert has_element?(view, "input[name='settings[comments_max_depth]'][value='10']")
+    end
+
+    test "an added link pattern does not undo an edit waiting on another tab", ctx do
+      Settings.update_setting("comments_max_depth", "10")
+      view = open(ctx)
+
+      change_settings(view, %{"comments_max_depth" => "5"})
+
+      render_hook(view, "add_resource_path", %{
+        "resource_path" => %{"resource_type" => "widget", "path_template" => "/widgets/:uuid"}
+      })
+
+      assert has_element?(view, "input[name='settings[comments_max_depth]'][value='5']")
+    end
+  end
+
   describe "saving" do
     test "writes the form and names the admin in the settings history", ctx do
       view = open(ctx)
@@ -254,5 +323,44 @@ defmodule PhoenixKitComments.Web.SettingsLiveTest do
       assert has_element?(view, "#draft-path-orphan_thing")
       refute has_element?(view, "#draft-path-user")
     end
+
+    test "adding a template over an existing one is refused, not a silent replace", ctx do
+      Settings.update_json_setting("comment_resource_paths", %{
+        "shoes" => %{"path" => "/shoes/:uuid"}
+      })
+
+      view = open(ctx)
+      html = add_template(view, "shoes", "/other/:uuid")
+
+      assert html =~ "already has a link pattern"
+      refute html =~ "Added path"
+      assert templates() == %{"shoes" => %{"path" => "/shoes/:uuid"}}
+    end
+
+    test "a type a module links with its own template is neither listed nor added", ctx do
+      registry_key = {PhoenixKit, :registered_modules}
+      previous = :persistent_term.get(registry_key, [])
+      :persistent_term.put(registry_key, [__MODULE__.TemplatedModule | previous])
+      on_exit(fn -> :persistent_term.put(registry_key, previous) end)
+
+      author = user_fixture()
+
+      {:ok, _} =
+        PhoenixKitComments.create_comment("gadget", Ecto.UUID.generate(), author.uuid, %{
+          content: "about a gadget"
+        })
+
+      view = open(ctx)
+      refute has_element?(view, "#draft-path-gadget")
+
+      html = add_template(view, "gadget", "/elsewhere/:uuid")
+      assert html =~ "is linked by its module already"
+      assert templates() == %{}
+    end
+  end
+
+  defmodule TemplatedModule do
+    @moduledoc false
+    def resource_links, do: %{"gadget" => "/admin/gadgets/:uuid"}
   end
 end

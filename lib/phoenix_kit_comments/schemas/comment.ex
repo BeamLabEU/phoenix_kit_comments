@@ -456,9 +456,13 @@ defmodule PhoenixKitComments.Comment do
     content = changeset |> get_field(:content) |> to_string() |> String.trim()
     metadata = get_field(changeset, :metadata) || %{}
 
+    # A GIF is a body only when it is one the pages show: Giphy's own
+    # (`PhoenixKitComments.giphy_url?/1`). Any other address under
+    # `metadata["giphy"]` is printed nowhere and would leave an empty row.
     has_gif? =
       is_map(metadata) and
-        match?(%{"url" => u} when is_binary(u) and u != "", metadata["giphy"])
+        match?(%{"url" => _}, metadata["giphy"]) and
+        PhoenixKitComments.giphy_url?(metadata["giphy"]["url"])
 
     has_media? = resolve_has_media(changeset, opts)
 

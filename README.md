@@ -175,7 +175,9 @@ Handler modules can implement:
 
 - `on_comment_created/3` — called after a comment is created
 - `on_comment_published/3` — called when a previously unpublished comment first becomes visible after creation
-- `on_comment_deleted/3` — called after a comment is deleted
+- `on_comment_deleted/3` — called after a comment is deleted. Restoring it
+  fires nothing, so these callbacks cannot keep a running count; call
+  `PhoenixKitComments.count_comments/3` for one
 - `on_comment_liked/3`, `on_comment_unliked/3`, `on_comment_disliked/3`,
   `on_comment_undisliked/3` — called when a reaction actually changes, never on
   an "already reacted" no-op
@@ -236,6 +238,12 @@ says so. Core takes one guard module, so a host with its own calls
 The dialog names only resources the viewer may moderate; other uses still block
 removal with a private label.
 
+Deleting a comment keeps its attachments (it is a soft delete), so it does not
+free the file. A moderator frees it with **Remove attachment** in the comment's
+window on the moderation page, which shows each attachment as the thread does;
+the comment stays, the removal is logged (`comments.media_detached`), and the
+file can then be trashed.
+
 ### Live updates across sessions
 
 `CommentsComponent` keeps the **posting** user's own view fresh automatically.
@@ -283,6 +291,15 @@ PhoenixKitComments.count_comments("order", [uuid_a, uuid_b, uuid_c])
 
 It honors the same `:status` / `:include_deleted` options as the scalar form.
 
+By default only deleted comments are left out, so comments waiting for
+approval and hidden ones are counted (the same goes for `list_comments/3` and
+`count_replies/2`). For a badge that matches the thread a reader sees, ask for
+the published ones:
+
+```elixir
+PhoenixKitComments.count_comments("order", [uuid_a, uuid_b, uuid_c], status: "published")
+```
+
 ### Settings
 
 | Key | Type | Default | Description |
@@ -290,7 +307,7 @@ It honors the same `:status` / `:include_deleted` options as the scalar form.
 | `comments_enabled` | boolean | `false` | Enable/disable the module |
 | `comments_moderation` | boolean | `false` | Require approval for new comments |
 | `comments_rich_text` | boolean | `true` | Use the Leaf rich-text editor in the composer (see [JavaScript wiring](#javascript-wiring)) |
-| `comments_max_depth` | integer | `10` | Maximum thread nesting level (1–50) |
+| `comments_max_depth` | integer | `10` | How many levels a thread may have, the first comment included (1–50; 1 means no replies) |
 | `comments_max_length` | integer | `10000` | Maximum comment length in characters (100–100,000) |
 | `comments_attachments_enabled` | boolean | `false` | Allow attachments and voice notes (pasting and dropping files need it) |
 | `comments_max_attachments` | integer | `4` | Attachments per comment (1–10) |
