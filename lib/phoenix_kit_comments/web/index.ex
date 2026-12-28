@@ -179,10 +179,18 @@ defmodule PhoenixKitComments.Web.Index do
            PhoenixKitComments.get_comment_for_moderation(params["uuid"], rule),
          {:ok, _media} <-
            PhoenixKitComments.detach_comment_media(comment, params["file"], Actor.opts(socket)) do
+      # The list refreshes behind the modal, which STAYS OPEN on the comment,
+      # reloaded without the file: freeing several of a comment's files is one
+      # visit, not one modal opening per file. refresh/2 closes the modal
+      # (load_comments/3 nils :viewing_comment), so it runs first with
+      # `close_modal: false` and the fresh read is assigned after it — the old
+      # order reloaded and then wiped its own result in the same pipeline. A
+      # crafted event that did not come from the modal opens nothing:
+      # reload_viewing_comment/3 keeps its "only if that modal is open" guard.
       {:noreply,
        socket
+       |> refresh(rule, close_modal: false)
        |> reload_viewing_comment(comment.uuid, rule)
-       |> refresh(rule)
        |> put_flash(:info, gettext("Attachment removed from the comment"))}
     else
       {:error, :unauthorized} ->
@@ -368,13 +376,19 @@ defmodule PhoenixKitComments.Web.Index do
   defp reload_viewing_comment(socket, uuid, rule) do
     case socket.assigns[:viewing_comment] do
       %{uuid: ^uuid} ->
-        assign(
-          socket,
-          :viewing_comment,
-          PhoenixKitComments.get_comment_for_moderation(uuid, rule,
-            preload: [:user, media: :file]
-          )
-        )
+        case PhoenixKitComments.get_comment_for_moderation(uuid, rule,
+               preload: [:user, media: :file]
+             ) do
+          nil ->
+            assign(socket, :viewing_comment, nil)
+
+          fresh ->
+            # refresh/2 rebuilt :resource_context from the list alone; the
+            # modal's own record is merged back so its chip still resolves.
+            socket
+            |> assign(:viewing_comment, fresh)
+            |> assign(:resource_context, modal_context(socket.assigns.resource_context, fresh))
+        end
 
       _ ->
         socket
@@ -445,8 +459,9 @@ defmodule PhoenixKitComments.Web.Index do
 
   # Everything the page shows that depends on who is looking, from ONE rule:
   # the list and its count, the stat tiles, the type filter, whether emails
-  # and the settings shortcut show.
-  defp refresh(socket, rule) do
+  # and the settings shortcut show. `close_modal: false` keeps the open
+  # full-comment modal for the attachment removal, which reloads it itself.
+  defp refresh(socket, rule, opts \\ []) do
     scope = socket.assigns[:phoenix_kit_current_scope]
 
     socket
@@ -456,13 +471,13 @@ defmodule PhoenixKitComments.Web.Index do
     |> assign(:page_subtitle, subtitle(rule))
     |> assign(:stats, PhoenixKitComments.comment_stats(rule))
     |> assign(:resource_types, PhoenixKitComments.list_resource_types(rule))
-    |> load_comments(rule)
+    |> load_comments(rule, Keyword.get(opts, :close_modal, true))
   end
 
   defp subtitle(:all), do: gettext("Moderate comments across all content")
   defp subtitle(_rule), do: gettext("Moderate comments on records you manage")
 
-  defp load_comments(socket, rule) do
+  defp load_comments(socket, rule, close_modal?) do
     result = list_page(socket, rule, socket.assigns.page)
 
     # A page past the end is clamped to the last one. Approving the only row
@@ -487,8 +502,11 @@ defmodule PhoenixKitComments.Web.Index do
     |> assign(:total_pages, result.total_pages)
     |> assign(:resource_context, resource_context)
     # Reloading the list (an action, filter, or navigation) closes the open
-    # full-comment modal so it never shows stale content.
-    |> assign(:viewing_comment, nil)
+    # full-comment modal so it never shows stale content — except when the
+    # caller reloads the modal itself (`close_modal: false`).
+    |> then(fn socket ->
+      if close_modal?, do: assign(socket, :viewing_comment, nil), else: socket
+    end)
   end
 
   defp list_page(socket, rule, page) do

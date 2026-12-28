@@ -222,6 +222,22 @@ defmodule PhoenixKitComments.Web.MarkdownTest do
       end
     end
 
+    test "giphy_url?/1 refuses lookalike hosts and non-binary input" do
+      # The cases a refactor of the ends_with? check would most likely break.
+      for url <- [
+            "https://giphy.com.evil.example/x.gif",
+            "https://notgiphy.com/x.gif",
+            "https://evilgiphy.com/x.gif",
+            "https://media.giphy.com.evil.example/x.gif"
+          ] do
+        refute PhoenixKitComments.giphy_url?(url), "accepted: #{inspect(url)}"
+      end
+
+      for term <- [nil, 42, :giphy, %{}, ["https://media.giphy.com/x.gif"]] do
+        refute PhoenixKitComments.giphy_url?(term), "accepted: #{inspect(term)}"
+      end
+    end
+
     test "text that only mentions an image tag is left alone" do
       assert Markdown.render_markdown("use `<img>` for pictures") =~ "&lt;img&gt;"
     end

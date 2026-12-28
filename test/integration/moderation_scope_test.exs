@@ -139,6 +139,25 @@ defmodule PhoenixKitComments.Web.ModerationScopeTest do
 
   defp status_of(comment), do: Repo.get!(Comment, comment.uuid).status
 
+  defp stored_file!(user) do
+    checksum = :crypto.strong_rand_bytes(16) |> Base.encode16(case: :lower)
+
+    %PhoenixKit.Modules.Storage.File{}
+    |> Ecto.Changeset.change(%{
+      original_file_name: "#{checksum}.png",
+      file_name: "#{checksum}.png",
+      mime_type: "image/png",
+      file_type: "image",
+      ext: "png",
+      file_checksum: checksum,
+      user_file_checksum: checksum,
+      size: 1024,
+      status: "active",
+      user_uuid: user.uuid
+    })
+    |> Repo.insert!()
+  end
+
   defp open(conn, scope), do: live(put_test_scope(conn, scope), @path)
 
   describe "a base-key holder" do
@@ -227,6 +246,22 @@ defmodule PhoenixKitComments.Web.ModerationScopeTest do
       html = render_click(view, "restore", %{"uuid" => target.uuid})
       assert html =~ "Comment not found"
       assert status_of(target) == "deleted"
+    end
+
+    @tag :capture_log
+    test "cannot detach an attachment from a crafted out-of-scope uuid", ctx do
+      {:ok, view, _html} = open(ctx.conn, ctx.base_scope)
+      target = ctx.other_record
+
+      # A real attachment on the out-of-scope row: the refusal must leave it.
+      file = stored_file!(ctx.author)
+      {:ok, _} = PhoenixKitComments.attach_media(target.uuid, file.uuid)
+
+      html =
+        render_click(view, "detach_attachment", %{"uuid" => target.uuid, "file" => file.uuid})
+
+      assert html =~ "Comment not found"
+      assert [_] = PhoenixKitComments.list_comment_media(target.uuid)
     end
 
     @tag :capture_log

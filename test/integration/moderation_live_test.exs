@@ -416,6 +416,12 @@ defmodule PhoenixKitComments.Web.ModerationLiveTest do
 
       assert html =~ "Attachment removed from the comment"
       refute has_element?(view, "#modal-attachment-#{file.uuid}")
+      # The modal stays open on the comment, reloaded without the file:
+      # freeing several of a comment's files is one visit, not one opening
+      # per file. (The old pipeline reloaded the modal and then wiped the
+      # reload with the list refresh in the same breath.)
+      assert has_element?(view, ".modal.modal-open")
+      assert render(view) =~ comment.content
       assert PhoenixKitComments.list_comment_media(comment.uuid) == []
       assert Repo.get!(Comment, comment.uuid).status == "pending"
 

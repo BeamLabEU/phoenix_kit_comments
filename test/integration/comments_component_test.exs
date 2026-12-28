@@ -724,6 +724,21 @@ defmodule PhoenixKitComments.Web.CommentsComponentTest do
 
     test "Reply takes the typed draft into the reply box, with its files",
          %{conn: conn, scope: scope, user: user, resource_uuid: resource_uuid} do
+      set_attachments(true)
+
+      # The submit stores through core's default local bucket, whose endpoint
+      # is this repo's priv/media; remove what the test writes there (only
+      # entries that were not there before) so the suite leaves no litter.
+      media_root = Path.expand("priv/media")
+      before = if File.dir?(media_root), do: File.ls!(media_root), else: []
+
+      on_exit(fn ->
+        if File.dir?(media_root) do
+          (File.ls!(media_root) -- before)
+          |> Enum.each(&File.rm_rf!(Path.join(media_root, &1)))
+        end
+      end)
+
       {:ok, parent} =
         PhoenixKitComments.create_comment("test_resource", resource_uuid, user.uuid, %{
           content: "parent"
@@ -735,12 +750,20 @@ defmodule PhoenixKitComments.Web.CommentsComponentTest do
       |> element("form[phx-submit='add_comment']")
       |> render_change(%{"comment" => "half-written thought"})
 
+      # A staged file moves with the draft too: the reply click must not
+      # cancel the upload entries (the old handler cleared the text only,
+      # and the files reappeared under the reply without the words). A PDF:
+      # no image variants are generated for the fake bytes in the test env.
+      assert upload_pasted(view, [pasted("draft-file.pdf", "application/pdf", 100)]) =~
+               "draft-file.pdf"
+
       html =
         view
         |> element("button[phx-click='reply_to'][phx-value-id='#{parent.uuid}']")
         |> render_click()
 
       assert html =~ "half-written thought"
+      assert html =~ "draft-file.pdf"
 
       view
       |> element("form[phx-submit='add_comment']")
@@ -749,6 +772,8 @@ defmodule PhoenixKitComments.Web.CommentsComponentTest do
       assert [_root, reply] = comments_for(resource_uuid) |> Enum.sort_by(& &1.depth)
       assert reply.parent_uuid == parent.uuid
       assert reply.content =~ "half-written thought"
+      # The staged file came with the draft into the reply, not just the text.
+      assert [_] = PhoenixKitComments.list_comment_media(reply.uuid)
     end
 
     test "the draft follows a switch to another reply; Cancel discards it",
@@ -1410,6 +1435,29 @@ defmodule PhoenixKitComments.Web.CommentsComponentTest do
     test "an edit racing a hide writes nothing, whoever edits",
          %{conn: conn, scope: scope, resource_uuid: resource_uuid, comment: comment} do
       {:ok, view, _html} = live(put_test_scope(conn, scope), host_path(resource_uuid))
+
+      view
+      |> element("button[phx-click='edit_comment'][phx-value-id='#{comment.uuid}']")
+      |> render_click()
+
+      between_read_and_write(fn -> {:ok, _} = PhoenixKitComments.hide_comment(comment) end)
+
+      view
+      |> element("form[phx-submit='save_edit']")
+      |> render_submit(%{"content" => "too late"})
+
+      assert_received :raced
+      assert %{status: "hidden", content: "approved words"} = Repo.get!(Comment, comment.uuid)
+      assert render(view) =~ "This comment is no longer available."
+    end
+
+    test "an author's edit racing a hide writes neither text nor status",
+         %{conn: conn, user: user, resource_uuid: resource_uuid, comment: comment} do
+      # The plain-author branch carries status: "pending" in the attrs (the
+      # moderator branch in the test above carries none), so the refusal must
+      # stop a STATUS write as well as a text write on the hidden row.
+      author = fake_scope(user: user, roles: ["User"], permissions: [])
+      {:ok, view, _html} = live(put_test_scope(conn, author), host_path(resource_uuid))
 
       view
       |> element("button[phx-click='edit_comment'][phx-value-id='#{comment.uuid}']")

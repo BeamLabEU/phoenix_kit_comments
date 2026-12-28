@@ -66,6 +66,25 @@ defmodule PhoenixKitComments.Integration.ContextHardeningTest do
 
   defp status_of(comment), do: Repo.get!(Comment, comment.uuid).status
 
+  defp stored_file!(user) do
+    checksum = :crypto.strong_rand_bytes(16) |> Base.encode16(case: :lower)
+
+    %PhoenixKit.Modules.Storage.File{}
+    |> Ecto.Changeset.change(%{
+      original_file_name: "#{checksum}.png",
+      file_name: "#{checksum}.png",
+      mime_type: "image/png",
+      file_type: "image",
+      ext: "png",
+      file_checksum: checksum,
+      user_file_checksum: checksum,
+      size: 1024,
+      status: "active",
+      user_uuid: user.uuid
+    })
+    |> Repo.insert!()
+  end
+
   describe "moderation transitions" do
     test "hiding a deleted comment is refused, so Approve can't undelete it",
          %{comment: comment} do
@@ -329,6 +348,27 @@ defmodule PhoenixKitComments.Integration.ContextHardeningTest do
       assert updated.parent_uuid == nil
       assert updated.depth == 0
     end
+
+    test "require_status takes a list, and a vanished row is :not_found", %{comment: comment} do
+      assert {:ok, updated} =
+               PhoenixKitComments.update_comment(comment, %{content: "edited"},
+                 require_status: ["published", "pending"]
+               )
+
+      assert updated.content == "edited"
+
+      assert {:error, :status_changed} =
+               PhoenixKitComments.update_comment(comment, %{content: "again"},
+                 require_status: ["hidden", "deleted"]
+               )
+
+      assert {:error, :not_found} =
+               PhoenixKitComments.update_comment(
+                 %{comment | uuid: Ecto.UUID.generate()},
+                 %{content: "ghost"},
+                 require_status: "published"
+               )
+    end
   end
 
   describe "live updates" do
@@ -418,6 +458,12 @@ defmodule PhoenixKitComments.Integration.ContextHardeningTest do
             }
           })
 
+        # A real attachment row: without one `media == []` below would pass
+        # even if the placeholder stopped blanking the files.
+        file = stored_file!(author)
+        {:ok, _} = PhoenixKitComments.attach_media(parent.uuid, file.uuid)
+        assert [_] = PhoenixKitComments.list_comment_media(parent.uuid)
+
         comment_fixture(author, %{
           resource_type: @type_name,
           resource_uuid: resource_uuid,
@@ -438,6 +484,8 @@ defmodule PhoenixKitComments.Integration.ContextHardeningTest do
         assert placeholder.content == ""
         assert placeholder.media == []
         refute Map.has_key?(placeholder.metadata, "giphy")
+        # Withheld from the page, not deleted: the row still guards the file.
+        assert [_] = PhoenixKitComments.list_comment_media(parent.uuid)
         # What is not the comment's body stays.
         assert placeholder.metadata["box_color"] == "#ff5555"
         assert [%Comment{content: "reply"}] = placeholder.children
@@ -446,25 +494,6 @@ defmodule PhoenixKitComments.Integration.ContextHardeningTest do
   end
 
   describe "detach_comment_media/3 refusals" do
-    defp stored_file!(user) do
-      checksum = :crypto.strong_rand_bytes(16) |> Base.encode16(case: :lower)
-
-      %PhoenixKit.Modules.Storage.File{}
-      |> Ecto.Changeset.change(%{
-        original_file_name: "#{checksum}.png",
-        file_name: "#{checksum}.png",
-        mime_type: "image/png",
-        file_type: "image",
-        ext: "png",
-        file_checksum: checksum,
-        user_file_checksum: checksum,
-        size: 1024,
-        status: "active",
-        user_uuid: user.uuid
-      })
-      |> Repo.insert!()
-    end
-
     # Written to the row directly: the shape of an attachment-only comment.
     defp attachment_only(author, metadata \\ %{}) do
       comment = comment_fixture(author, %{resource_type: @type_name})

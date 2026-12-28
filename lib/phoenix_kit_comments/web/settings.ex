@@ -404,6 +404,10 @@ defmodule PhoenixKitComments.Web.Settings do
              type: resource_type
            )
          )
+         # The fresh read above can contradict the page's stale assign
+         # (another tab added the template), so the page reloads. The
+         # module-linked branch below walks the registry, not the DB:
+         # there is nothing to reload, and the asymmetry is deliberate.
          |> load_settings()}
 
       resource_type in module_linked_types() ->
@@ -427,18 +431,35 @@ defmodule PhoenixKitComments.Web.Settings do
     end
   end
 
+  # The Edit path enforces the same refusal as Add (`do_add_resource_path/2`):
+  # `edit_resource_path` accepts any client-supplied type, so without this
+  # re-check a crafted edit + save stored a pattern for a type its module
+  # links — one core never reads, exactly what Add refuses. A type that
+  # already has a template is Edit's own sanctioned case, not a refusal.
   defp do_save_resource_path(socket, params) do
     resource_type = socket.assigns.editing_resource_type
     path_template = trimmed(params, "path_template")
     title_template = trimmed(params, "title_template")
 
-    save_resource_config(socket, resource_type, path_template, title_template, fn socket ->
-      socket
-      |> assign(:editing_resource_type, nil)
-      |> assign(:editing_path_value, "")
-      |> assign(:editing_title_value, "")
-      |> put_flash(:info, gettext("Updated path for \"%{type}\"", type: resource_type))
-    end)
+    if resource_type in module_linked_types() do
+      {:noreply,
+       put_flash(
+         socket,
+         :error,
+         gettext(
+           "\"%{type}\" is linked by its module already. A pattern here would never be used.",
+           type: resource_type
+         )
+       )}
+    else
+      save_resource_config(socket, resource_type, path_template, title_template, fn socket ->
+        socket
+        |> assign(:editing_resource_type, nil)
+        |> assign(:editing_path_value, "")
+        |> assign(:editing_title_value, "")
+        |> put_flash(:info, gettext("Updated path for \"%{type}\"", type: resource_type))
+      end)
+    end
   end
 
   defp save_resource_config(socket, resource_type, path_template, title_template, on_success) do

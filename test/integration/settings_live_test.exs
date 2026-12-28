@@ -357,6 +357,28 @@ defmodule PhoenixKitComments.Web.SettingsLiveTest do
       assert html =~ "is linked by its module already"
       assert templates() == %{}
     end
+
+    test "a crafted edit + save cannot store a pattern for a module-linked type", ctx do
+      registry_key = {PhoenixKit, :registered_modules}
+      previous = :persistent_term.get(registry_key, [])
+      :persistent_term.put(registry_key, [__MODULE__.TemplatedModule | previous])
+      on_exit(fn -> :persistent_term.put(registry_key, previous) end)
+
+      view = open(ctx)
+
+      # The UI offers Edit only for types that already have a template, so
+      # this chain takes two crafted events: edit_resource_path accepts any
+      # type, and the save must re-check the refusal Add enforces.
+      render_hook(view, "edit_resource_path", %{"type" => "gadget"})
+
+      html =
+        render_hook(view, "save_resource_path", %{
+          "resource_path" => %{"path_template" => "/elsewhere/:uuid"}
+        })
+
+      assert html =~ "is linked by its module already"
+      assert templates() == %{}
+    end
   end
 
   defmodule TemplatedModule do
