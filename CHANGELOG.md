@@ -10,13 +10,20 @@ All notable changes to PhoenixKitComments will be documented in this file.
   callback of `PhoenixKitComments.ResourceHandler`, asked with
   `%{resource_type: type, resource_uuid: uuid, scope: scope}`, answers `:all` or the user uuids. Nobody
   else is then suggested after `@`, notified, or shown by their current name, a mention typed by hand
-  included, for new comments, edits and approvals alike. A handler that fails means nobody. A type whose
-  handler has no such callback works as before.
+  included, for new comments, edits and approvals alike. The people on the list need no role or
+  permission, only an active, confirmed account. (On PhoenixKit 3.14.1 the suggestions still leave
+  out those without a permission; notifications and names do not.) A handler that fails means nobody.
+  A type whose handler has no such callback works as before.
 - **`mention_records={false}` on `CommentsComponent`** offers people (`@`) without records (`#`).
 - In a thread with either limit the component answers the plain textarea's search itself, so the page
   needs no `use PhoenixKit.Mentions.Live`. This needs a PhoenixKit newer than 3.14.1 and its
   `phoenix_kit.js`; on 3.14.1 the plain textarea of such a thread offers no mentions, and the rule
   holds everywhere else.
+
+### Fixed
+
+- **A person writing for an organization was notified when they mentioned themselves.** Only the
+  organization's account counted as the writer.
 
 ## 0.11.0 - 2026-12-28
 

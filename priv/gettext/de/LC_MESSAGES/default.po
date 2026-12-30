@@ -50,18 +50,18 @@ msgstr "Alle Typen"
 msgid "Approve"
 msgstr "Genehmigen"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2874
+#: lib/phoenix_kit_comments/web/comments_component.ex:2889
 #, elixir-autogen, elixir-format
 msgid "Are you sure you want to delete this comment?"
 msgstr "Möchten Sie diesen Kommentar wirklich löschen?"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4214
-#: lib/phoenix_kit_comments/web/comments_component.ex:4215
+#: lib/phoenix_kit_comments/web/comments_component.ex:4228
+#: lib/phoenix_kit_comments/web/comments_component.ex:4229
 #, elixir-autogen, elixir-format
 msgid "Attach media"
 msgstr "Medien anhängen"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4231
+#: lib/phoenix_kit_comments/web/comments_component.ex:4245
 #, elixir-autogen, elixir-format
 msgid "Attach media options"
 msgstr "Optionen zum Anhängen von Medien"
@@ -72,7 +72,7 @@ msgid "Attachment"
 msgstr "Anhang"
 
 #: lib/phoenix_kit_comments/web/comments_component.ex:1657
-#: lib/phoenix_kit_comments/web/comments_component.ex:4018
+#: lib/phoenix_kit_comments/web/comments_component.ex:4032
 #, elixir-autogen, elixir-format
 msgid "Attachments are disabled"
 msgstr "Anhänge sind deaktiviert"
@@ -83,8 +83,8 @@ msgstr "Anhänge sind deaktiviert"
 msgid "Author"
 msgstr "Autor"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3051
-#: lib/phoenix_kit_comments/web/comments_component.ex:4379
+#: lib/phoenix_kit_comments/web/comments_component.ex:3066
+#: lib/phoenix_kit_comments/web/comments_component.ex:4393
 #: lib/phoenix_kit_comments/web/settings.html.heex:440
 #: lib/phoenix_kit_comments/web/settings.html.heex:564
 #, elixir-autogen, elixir-format
@@ -124,7 +124,7 @@ msgstr "Schließen"
 msgid "Comment"
 msgstr "Kommentar"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2841
+#: lib/phoenix_kit_comments/web/comments_component.ex:2856
 #: lib/phoenix_kit_comments/web/index.ex:959
 #, elixir-autogen, elixir-format
 msgid "Comment actions"
@@ -142,7 +142,7 @@ msgstr "Kommentar genehmigt"
 
 #: lib/phoenix_kit_comments/web/comments_component.ex:1656
 #: lib/phoenix_kit_comments/web/comments_component.ex:1753
-#: lib/phoenix_kit_comments/web/comments_component.ex:3448
+#: lib/phoenix_kit_comments/web/comments_component.ex:3463
 #, elixir-autogen, elixir-format
 msgid "Comment can't be empty"
 msgstr "Der Kommentar darf nicht leer sein"
@@ -206,7 +206,7 @@ msgstr "Inhalt"
 msgid "Date"
 msgstr "Datum"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2877
+#: lib/phoenix_kit_comments/web/comments_component.ex:2892
 #: lib/phoenix_kit_comments/web/index.ex:1000
 #: lib/phoenix_kit_comments/web/index.html.heex:229
 #, elixir-autogen, elixir-format
@@ -236,12 +236,12 @@ msgstr "Gelöscht"
 msgid "Deleted user"
 msgstr "Gelöschter Benutzer"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2816
+#: lib/phoenix_kit_comments/web/comments_component.ex:2831
 #, elixir-autogen, elixir-format
 msgid "Dislike"
 msgstr "Gefällt mir nicht"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3020
+#: lib/phoenix_kit_comments/web/comments_component.ex:3035
 #, elixir-autogen, elixir-format
 msgid "Edit your comment..."
 msgstr "Bearbeiten Sie Ihren Kommentar ..."
@@ -267,30 +267,30 @@ msgstr "Kommentar konnte nicht aktualisiert werden"
 msgid "Failed to update reaction"
 msgstr "Reaktion konnte nicht aktualisiert werden"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3462
+#: lib/phoenix_kit_comments/web/comments_component.ex:3477
 #, elixir-autogen, elixir-format
 msgid "File too large"
 msgstr "Datei zu groß"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3464
+#: lib/phoenix_kit_comments/web/comments_component.ex:3479
 #, elixir-autogen, elixir-format
 msgid "File type not allowed"
 msgstr "Dateityp nicht zulässig"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3096
-#: lib/phoenix_kit_comments/web/comments_component.ex:4151
-#: lib/phoenix_kit_comments/web/comments_component.ex:4243
+#: lib/phoenix_kit_comments/web/comments_component.ex:3111
+#: lib/phoenix_kit_comments/web/comments_component.ex:4165
+#: lib/phoenix_kit_comments/web/comments_component.ex:4257
 #: lib/phoenix_kit_comments/web/index.ex:943
 #, elixir-autogen, elixir-format
 msgid "GIF"
 msgstr "GIF"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4327
+#: lib/phoenix_kit_comments/web/comments_component.ex:4341
 #, elixir-autogen, elixir-format
 msgid "GIF results"
 msgstr "GIF-Ergebnisse"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4300
+#: lib/phoenix_kit_comments/web/comments_component.ex:4314
 #, elixir-autogen, elixir-format
 msgid "Giphy picker"
 msgstr "Giphy-Auswahl"
@@ -332,7 +332,7 @@ msgstr "Ungültiger Dateianhang"
 msgid "Invalid user"
 msgstr "Ungültiger Benutzer"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2806
+#: lib/phoenix_kit_comments/web/comments_component.ex:2821
 #, elixir-autogen, elixir-format
 msgid "Like"
 msgstr "Gefällt mir"
@@ -353,7 +353,7 @@ msgstr "Keine Kommentare gefunden"
 msgid "No comments selected"
 msgstr "Keine Kommentare ausgewählt"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4356
+#: lib/phoenix_kit_comments/web/comments_component.ex:4370
 #, elixir-autogen, elixir-format
 msgid "No results."
 msgstr "Keine Ergebnisse."
@@ -375,12 +375,12 @@ msgstr "Keine Berechtigung"
 msgid "Pending"
 msgstr "Ausstehend"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4428
+#: lib/phoenix_kit_comments/web/comments_component.ex:4442
 #, elixir-autogen, elixir-format
 msgid "Post Comment"
 msgstr "Kommentar veröffentlichen"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3158
+#: lib/phoenix_kit_comments/web/comments_component.ex:3173
 #, elixir-autogen, elixir-format
 msgid "Post Reply"
 msgstr "Antwort veröffentlichen"
@@ -394,24 +394,24 @@ msgstr "Antwort veröffentlichen"
 msgid "Published"
 msgstr "Veröffentlicht"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3084
+#: lib/phoenix_kit_comments/web/comments_component.ex:3099
 #: lib/phoenix_kit_comments/web/index.ex:902
 #, elixir-autogen, elixir-format
 msgid "Read more"
 msgstr "Weiterlesen"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4185
+#: lib/phoenix_kit_comments/web/comments_component.ex:4199
 #, elixir-autogen, elixir-format
 msgid "Remove %{name}"
 msgstr "%{name} entfernen"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4157
+#: lib/phoenix_kit_comments/web/comments_component.ex:4171
 #, elixir-autogen, elixir-format
 msgid "Remove GIF"
 msgstr "GIF entfernen"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2796
-#: lib/phoenix_kit_comments/web/comments_component.ex:2797
+#: lib/phoenix_kit_comments/web/comments_component.ex:2811
+#: lib/phoenix_kit_comments/web/comments_component.ex:2812
 #: lib/phoenix_kit_comments/web/index.ex:837
 #, elixir-autogen, elixir-format
 msgid "Reply"
@@ -422,7 +422,7 @@ msgstr "Antworten"
 msgid "Reply nesting is too deep"
 msgstr "Die Antworten sind zu tief verschachtelt"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3148
+#: lib/phoenix_kit_comments/web/comments_component.ex:3163
 #, elixir-autogen, elixir-format
 msgid "Replying here"
 msgstr "Antwort auf diesen Kommentar"
@@ -446,7 +446,7 @@ msgstr "Ressourcentyp"
 msgid "Restore"
 msgstr "Wiederherstellen"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3058
+#: lib/phoenix_kit_comments/web/comments_component.ex:3073
 #: lib/phoenix_kit_comments/web/settings.html.heex:444
 #: lib/phoenix_kit_comments/web/settings.html.heex:568
 #, elixir-autogen, elixir-format
@@ -459,13 +459,13 @@ msgstr "Speichern"
 msgid "Search"
 msgstr "Suche"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4304
-#: lib/phoenix_kit_comments/web/comments_component.ex:4312
+#: lib/phoenix_kit_comments/web/comments_component.ex:4318
+#: lib/phoenix_kit_comments/web/comments_component.ex:4326
 #, elixir-autogen, elixir-format
 msgid "Search GIFs"
 msgstr "GIFs suchen"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4311
+#: lib/phoenix_kit_comments/web/comments_component.ex:4325
 #, elixir-autogen, elixir-format
 msgid "Search GIFs..."
 msgstr "GIFs suchen ..."
@@ -476,7 +476,7 @@ msgstr "GIFs suchen ..."
 msgid "Search comment content..."
 msgstr "Kommentarinhalte durchsuchen ..."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4334
+#: lib/phoenix_kit_comments/web/comments_component.ex:4348
 #, elixir-autogen, elixir-format
 msgid "Select GIF %{id}"
 msgstr "GIF %{id} auswählen"
@@ -487,7 +487,7 @@ msgstr "GIF %{id} auswählen"
 msgid "Settings"
 msgstr "Einstellungen"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3084
+#: lib/phoenix_kit_comments/web/comments_component.ex:3099
 #, elixir-autogen, elixir-format
 msgid "Show less"
 msgstr "Weniger anzeigen"
@@ -502,7 +502,7 @@ msgstr "Ursprünglichen Kommentar anzeigen"
 msgid "Sign in to post a comment"
 msgstr "Melden Sie sich an, um einen Kommentar zu veröffentlichen"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4418
+#: lib/phoenix_kit_comments/web/comments_component.ex:4432
 #, elixir-autogen, elixir-format
 msgid "Sign in to post a comment."
 msgstr "Melden Sie sich an, um einen Kommentar zu veröffentlichen."
@@ -520,12 +520,12 @@ msgstr "Melden Sie sich an, um auf Kommentare zu reagieren"
 msgid "Status"
 msgstr "Status"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2989
+#: lib/phoenix_kit_comments/web/comments_component.ex:3004
 #, elixir-autogen, elixir-format
 msgid "Title"
 msgstr "Titel"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3463
+#: lib/phoenix_kit_comments/web/comments_component.ex:3478
 #, elixir-autogen, elixir-format
 msgid "Too many files"
 msgstr "Zu viele Dateien"
@@ -536,33 +536,33 @@ msgstr "Zu viele Dateien"
 msgid "Total"
 msgstr "Gesamt"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4352
+#: lib/phoenix_kit_comments/web/comments_component.ex:4366
 #, elixir-autogen, elixir-format
 msgid "Type a search term to find GIFs."
 msgstr "Geben Sie einen Suchbegriff ein, um GIFs zu finden."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4584
-#: lib/phoenix_kit_comments/web/comments_component.ex:4639
+#: lib/phoenix_kit_comments/web/comments_component.ex:4598
+#: lib/phoenix_kit_comments/web/comments_component.ex:4653
 #, elixir-autogen, elixir-format
 msgid "Unknown"
 msgstr "Unbekannt"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3467
+#: lib/phoenix_kit_comments/web/comments_component.ex:3482
 #, elixir-autogen, elixir-format
 msgid "Upload error: %{reason}"
 msgstr "Upload-Fehler: %{reason}"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4427
+#: lib/phoenix_kit_comments/web/comments_component.ex:4441
 #, elixir-autogen, elixir-format
 msgid "Write a comment..."
 msgstr "Kommentar schreiben ..."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3157
+#: lib/phoenix_kit_comments/web/comments_component.ex:3172
 #, elixir-autogen, elixir-format
 msgid "Write a reply..."
 msgstr "Antwort schreiben ..."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4442
+#: lib/phoenix_kit_comments/web/comments_component.ex:4456
 #, elixir-autogen, elixir-format
 msgid "Write comment"
 msgstr "Kommentar schreiben"
@@ -578,12 +578,12 @@ msgstr "Sie sind nicht berechtigt, diesen Kommentar zu löschen"
 msgid "You don't have permission to edit this comment"
 msgstr "Sie sind nicht berechtigt, diesen Kommentar zu bearbeiten"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3306
+#: lib/phoenix_kit_comments/web/comments_component.ex:3321
 #, elixir-autogen, elixir-format
 msgid "Your browser does not support audio playback."
 msgstr "Ihr Browser unterstützt die Audiowiedergabe nicht."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3295
+#: lib/phoenix_kit_comments/web/comments_component.ex:3310
 #, elixir-autogen, elixir-format
 msgid "Your browser does not support video playback."
 msgstr "Ihr Browser unterstützt die Videowiedergabe nicht."
@@ -593,7 +593,7 @@ msgstr "Ihr Browser unterstützt die Videowiedergabe nicht."
 msgid "[no text]"
 msgstr "[kein Text]"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2738
+#: lib/phoenix_kit_comments/web/comments_component.ex:2753
 #, elixir-autogen, elixir-format
 msgid "[removed]"
 msgstr "[entfernt]"
@@ -925,7 +925,7 @@ msgstr "Wird genehmigt …"
 msgid "Comments are turned off here."
 msgstr "Kommentare sind hier deaktiviert."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2870
+#: lib/phoenix_kit_comments/web/comments_component.ex:2885
 #: lib/phoenix_kit_comments/web/index.ex:997
 #, elixir-autogen, elixir-format
 msgid "Deleting…"
@@ -967,12 +967,12 @@ msgstr "Die Pfadvorlage muss den Platzhalter :uuid oder :metadata.KEY enthalten"
 msgid "Path template must start with / or :prefix"
 msgstr "Die Pfadvorlage muss mit / oder :prefix beginnen"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4109
+#: lib/phoenix_kit_comments/web/comments_component.ex:4123
 #, elixir-autogen, elixir-format
 msgid "Post as %{project}"
 msgstr "Als %{project} veröffentlichen"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4387
+#: lib/phoenix_kit_comments/web/comments_component.ex:4401
 #, elixir-autogen, elixir-format
 msgid "Posting…"
 msgstr "Wird veröffentlicht …"
@@ -987,8 +987,8 @@ msgstr "Ein Ressourcentyp ist erforderlich"
 msgid "Restoring…"
 msgstr "Wird wiederhergestellt …"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2925
-#: lib/phoenix_kit_comments/web/comments_component.ex:3055
+#: lib/phoenix_kit_comments/web/comments_component.ex:2940
+#: lib/phoenix_kit_comments/web/comments_component.ex:3070
 #: lib/phoenix_kit_comments/web/settings.html.heex:308
 #: lib/phoenix_kit_comments/web/settings.html.heex:443
 #: lib/phoenix_kit_comments/web/settings.html.heex:567
@@ -1003,12 +1003,12 @@ msgstr "Wird gespeichert …"
 msgid "Select all comments"
 msgstr "Alle Kommentare auswählen"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2099
+#: lib/phoenix_kit_comments/web/comments_component.ex:2114
 #, elixir-autogen, elixir-format
 msgid "Type @ to mention someone, # to link a record."
 msgstr "Tippen Sie @, um jemanden zu erwähnen, und #, um einen Datensatz zu verlinken."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2197
+#: lib/phoenix_kit_comments/web/comments_component.ex:2212
 #, elixir-autogen, elixir-format
 msgid "Upload failed. Please try again."
 msgstr "Upload fehlgeschlagen. Bitte versuchen Sie es erneut."
@@ -1048,7 +1048,7 @@ msgstr "Beispiel: %{simple} oder %{prefixed}"
 msgid "Use %{uuid} for the resource ID, %{metadata} for values from comment metadata, and %{prefix} to include the site URL prefix."
 msgstr "Verwenden Sie %{uuid} für die Ressourcen-ID, %{metadata} für Werte aus den Kommentar-Metadaten und %{prefix}, um das URL-Präfix der Website einzufügen."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2864
+#: lib/phoenix_kit_comments/web/comments_component.ex:2879
 #, elixir-autogen, elixir-format
 msgid "Edit"
 msgstr "Bearbeiten"
@@ -1103,12 +1103,12 @@ msgstr "Bilder können nicht in den Text eingefügt werden. Fügen Sie das Bild 
 msgid "The pasted file could not be attached. Try the attach button."
 msgstr "Die eingefügte Datei konnte nicht angehängt werden. Verwenden Sie die Schaltfläche zum Anhängen."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3927
+#: lib/phoenix_kit_comments/web/comments_component.ex:3941
 #, elixir-autogen, elixir-format
 msgid "Dismiss"
 msgstr "Schließen"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4017
+#: lib/phoenix_kit_comments/web/comments_component.ex:4031
 #, elixir-autogen, elixir-format
 msgid "Drop files to attach"
 msgstr "Dateien zum Anhängen hier ablegen"
@@ -1180,7 +1180,7 @@ msgstr "%{ok} gelöscht, %{failed} fehlgeschlagen"
 msgid "%{ok} hidden, %{failed} failed"
 msgstr "%{ok} ausgeblendet, %{failed} fehlgeschlagen"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3327
+#: lib/phoenix_kit_comments/web/comments_component.ex:3342
 #, elixir-autogen, elixir-format
 msgid "%{size} KB"
 msgstr "%{size} KB"
@@ -1220,7 +1220,7 @@ msgid_plural "Up to %{count} attachments per comment"
 msgstr[0] "Bis zu %{count} Anhang pro Kommentar"
 msgstr[1] "Bis zu %{count} Anhänge pro Kommentar"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4257
+#: lib/phoenix_kit_comments/web/comments_component.ex:4271
 #, elixir-autogen, elixir-format
 msgid "Up to %{count} file, max %{size} MB"
 msgid_plural "Up to %{count} files, max %{size} MB each"
@@ -1262,29 +1262,29 @@ msgstr "Ihr Kommentar wartet auf Genehmigung."
 msgid "e.g. %{path}"
 msgstr "z. B. %{path}"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3767
+#: lib/phoenix_kit_comments/web/comments_component.ex:3782
 #, elixir-autogen, elixir-format
 msgctxt "mentions"
 msgid "People"
 msgstr "Personen"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3780
+#: lib/phoenix_kit_comments/web/comments_component.ex:3795
 #, elixir-autogen, elixir-format
 msgctxt "mentions"
 msgid "Records"
 msgstr "Einträge"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4280
+#: lib/phoenix_kit_comments/web/comments_component.ex:4294
 #, elixir-autogen, elixir-format
 msgid "Record audio"
 msgstr "Audio aufnehmen"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4266
+#: lib/phoenix_kit_comments/web/comments_component.ex:4280
 #, elixir-autogen, elixir-format
 msgid "Upload a file"
 msgstr "Datei hochladen"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4648
+#: lib/phoenix_kit_comments/web/comments_component.ex:4662
 #, elixir-autogen, elixir-format
 msgid "%{organization} · via %{person}"
 msgstr "%{organization} · über %{person}"
@@ -1325,7 +1325,7 @@ msgstr "Diesen Anhang aus dem Kommentar entfernen? Der Kommentar bleibt; die Dat
 msgid "This attachment is all the comment shows. Delete the comment first, then remove the attachment."
 msgstr "Dieser Anhang ist alles, was der Kommentar zeigt. Lösche zuerst den Kommentar und entferne dann den Anhang."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3663
+#: lib/phoenix_kit_comments/web/comments_component.ex:3678
 #, elixir-autogen, elixir-format
 msgid "Too long once references are expanded: the saved text would be %{length} characters, the limit is %{max}. Shorten the comment or use fewer references."
 msgstr "Zu lang, sobald Verweise ausgeschrieben sind: Der gespeicherte Text hätte %{length} Zeichen, erlaubt sind %{max}. Kürze den Kommentar oder verwende weniger Verweise."
@@ -1345,17 +1345,17 @@ msgstr "Ausgewählte Kommentare ausblenden? Die erwähnten Personen behalten ihr
 msgid "Hide this comment? The people it mentions keep their notification and its link, but the comment's words are removed from it for good. Approving it later will not bring them back or notify them again."
 msgstr "Diesen Kommentar ausblenden? Die erwähnten Personen behalten ihre Benachrichtigung und deren Link, aber der Wortlaut des Kommentars wird dauerhaft daraus entfernt. Eine spätere Freigabe bringt ihn nicht zurück und benachrichtigt nicht erneut."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2770
+#: lib/phoenix_kit_comments/web/comments_component.ex:2785
 #, elixir-autogen, elixir-format
 msgid "Awaiting approval"
 msgstr "Wartet auf Freigabe"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2765
+#: lib/phoenix_kit_comments/web/comments_component.ex:2780
 #, elixir-autogen, elixir-format
 msgid "Waiting for a moderator. Until it is approved, only you can see this comment."
 msgstr "Wartet auf einen Moderator. Bis zur Freigabe sehen nur Sie diesen Kommentar."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2098
+#: lib/phoenix_kit_comments/web/comments_component.ex:2113
 #, elixir-autogen, elixir-format
 msgid "Type @ to mention someone."
 msgstr "Tippen Sie @, um jemanden zu erwähnen."

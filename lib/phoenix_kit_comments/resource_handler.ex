@@ -133,8 +133,10 @@ defmodule PhoenixKitComments.ResourceHandler do
 
   @doc """
   Who can be mentioned in this record's thread: `:all` (everyone core's
-  search offers, as without this callback) or a list of user uuids, and then
-  nobody else can. For a thread whose readers must not learn who else uses the
+  search offers, as without this callback) or a list of user uuids. Then those
+  people can, whatever their roles, and nobody else: core's own rule, that an
+  account must reach the admin area, applies to `:all` only. An account that is
+  deactivated, unconfirmed or for the API alone is left out for you. For a thread whose readers must not learn who else uses the
   site.
 
   Asked with the thread and the scope of the person it is about:
@@ -152,10 +154,15 @@ defmodule PhoenixKitComments.ResourceHandler do
   read from the database, without the person who was acting for an
   organization.
 
-  A raise, an exit or any other answer means nobody. The list only narrows:
-  a person core's search leaves out (a deactivated account, one with no
-  permission at all) is not offered for being on it. Keep it quick, it is
-  asked for every letter typed after `@`.
+  The writer needs no leaving out: they are not offered themselves and not
+  notified by their own words, nor is the person writing for an organization.
+
+  A notification carries the comment's text only when `visible_resource_uuids/2`
+  of this handler (`PhoenixKit.Mentions`) says its reader may see the record;
+  without that callback it is the line and the link.
+
+  A raise, an exit or any other answer means nobody. Keep it quick, it is asked
+  for every letter typed after `@`.
 
       def mentionable(%{resource_type: "order", resource_uuid: uuid, scope: _scope}),
         do: MyApp.Orders.participant_uuids(uuid)

@@ -48,18 +48,18 @@ msgstr "全部类型"
 msgid "Approve"
 msgstr "批准"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2874
+#: lib/phoenix_kit_comments/web/comments_component.ex:2889
 #, elixir-autogen, elixir-format
 msgid "Are you sure you want to delete this comment?"
 msgstr "确定要删除这条评论吗？"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4214
-#: lib/phoenix_kit_comments/web/comments_component.ex:4215
+#: lib/phoenix_kit_comments/web/comments_component.ex:4228
+#: lib/phoenix_kit_comments/web/comments_component.ex:4229
 #, elixir-autogen, elixir-format
 msgid "Attach media"
 msgstr "添加媒体"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4231
+#: lib/phoenix_kit_comments/web/comments_component.ex:4245
 #, elixir-autogen, elixir-format
 msgid "Attach media options"
 msgstr "添加媒体选项"
@@ -70,7 +70,7 @@ msgid "Attachment"
 msgstr "附件"
 
 #: lib/phoenix_kit_comments/web/comments_component.ex:1657
-#: lib/phoenix_kit_comments/web/comments_component.ex:4018
+#: lib/phoenix_kit_comments/web/comments_component.ex:4032
 #, elixir-autogen, elixir-format
 msgid "Attachments are disabled"
 msgstr "附件功能已禁用"
@@ -81,8 +81,8 @@ msgstr "附件功能已禁用"
 msgid "Author"
 msgstr "作者"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3051
-#: lib/phoenix_kit_comments/web/comments_component.ex:4379
+#: lib/phoenix_kit_comments/web/comments_component.ex:3066
+#: lib/phoenix_kit_comments/web/comments_component.ex:4393
 #: lib/phoenix_kit_comments/web/settings.html.heex:440
 #: lib/phoenix_kit_comments/web/settings.html.heex:564
 #, elixir-autogen, elixir-format
@@ -122,7 +122,7 @@ msgstr "关闭"
 msgid "Comment"
 msgstr "评论"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2841
+#: lib/phoenix_kit_comments/web/comments_component.ex:2856
 #: lib/phoenix_kit_comments/web/index.ex:959
 #, elixir-autogen, elixir-format
 msgid "Comment actions"
@@ -140,7 +140,7 @@ msgstr "评论已批准"
 
 #: lib/phoenix_kit_comments/web/comments_component.ex:1656
 #: lib/phoenix_kit_comments/web/comments_component.ex:1753
-#: lib/phoenix_kit_comments/web/comments_component.ex:3448
+#: lib/phoenix_kit_comments/web/comments_component.ex:3463
 #, elixir-autogen, elixir-format
 msgid "Comment can't be empty"
 msgstr "评论不能为空"
@@ -204,7 +204,7 @@ msgstr "内容"
 msgid "Date"
 msgstr "日期"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2877
+#: lib/phoenix_kit_comments/web/comments_component.ex:2892
 #: lib/phoenix_kit_comments/web/index.ex:1000
 #: lib/phoenix_kit_comments/web/index.html.heex:229
 #, elixir-autogen, elixir-format
@@ -234,12 +234,12 @@ msgstr "已删除"
 msgid "Deleted user"
 msgstr "已删除的用户"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2816
+#: lib/phoenix_kit_comments/web/comments_component.ex:2831
 #, elixir-autogen, elixir-format
 msgid "Dislike"
 msgstr "点踩"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3020
+#: lib/phoenix_kit_comments/web/comments_component.ex:3035
 #, elixir-autogen, elixir-format
 msgid "Edit your comment..."
 msgstr "编辑您的评论..."
@@ -265,30 +265,30 @@ msgstr "更新评论失败"
 msgid "Failed to update reaction"
 msgstr "更新反应失败"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3462
+#: lib/phoenix_kit_comments/web/comments_component.ex:3477
 #, elixir-autogen, elixir-format
 msgid "File too large"
 msgstr "文件过大"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3464
+#: lib/phoenix_kit_comments/web/comments_component.ex:3479
 #, elixir-autogen, elixir-format
 msgid "File type not allowed"
 msgstr "不允许的文件类型"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3096
-#: lib/phoenix_kit_comments/web/comments_component.ex:4151
-#: lib/phoenix_kit_comments/web/comments_component.ex:4243
+#: lib/phoenix_kit_comments/web/comments_component.ex:3111
+#: lib/phoenix_kit_comments/web/comments_component.ex:4165
+#: lib/phoenix_kit_comments/web/comments_component.ex:4257
 #: lib/phoenix_kit_comments/web/index.ex:943
 #, elixir-autogen, elixir-format
 msgid "GIF"
 msgstr "GIF"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4327
+#: lib/phoenix_kit_comments/web/comments_component.ex:4341
 #, elixir-autogen, elixir-format
 msgid "GIF results"
 msgstr "GIF 搜索结果"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4300
+#: lib/phoenix_kit_comments/web/comments_component.ex:4314
 #, elixir-autogen, elixir-format
 msgid "Giphy picker"
 msgstr "Giphy 选择器"
@@ -330,7 +330,7 @@ msgstr "无效的附件"
 msgid "Invalid user"
 msgstr "无效的用户"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2806
+#: lib/phoenix_kit_comments/web/comments_component.ex:2821
 #, elixir-autogen, elixir-format
 msgid "Like"
 msgstr "点赞"
@@ -351,7 +351,7 @@ msgstr "未找到任何评论"
 msgid "No comments selected"
 msgstr "未选择任何评论"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4356
+#: lib/phoenix_kit_comments/web/comments_component.ex:4370
 #, elixir-autogen, elixir-format
 msgid "No results."
 msgstr "没有结果。"
@@ -373,12 +373,12 @@ msgstr "没有权限"
 msgid "Pending"
 msgstr "待审核"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4428
+#: lib/phoenix_kit_comments/web/comments_component.ex:4442
 #, elixir-autogen, elixir-format
 msgid "Post Comment"
 msgstr "发表评论"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3158
+#: lib/phoenix_kit_comments/web/comments_component.ex:3173
 #, elixir-autogen, elixir-format
 msgid "Post Reply"
 msgstr "发表回复"
@@ -392,24 +392,24 @@ msgstr "发表回复"
 msgid "Published"
 msgstr "已发布"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3084
+#: lib/phoenix_kit_comments/web/comments_component.ex:3099
 #: lib/phoenix_kit_comments/web/index.ex:902
 #, elixir-autogen, elixir-format
 msgid "Read more"
 msgstr "查看全文"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4185
+#: lib/phoenix_kit_comments/web/comments_component.ex:4199
 #, elixir-autogen, elixir-format
 msgid "Remove %{name}"
 msgstr "移除 %{name}"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4157
+#: lib/phoenix_kit_comments/web/comments_component.ex:4171
 #, elixir-autogen, elixir-format
 msgid "Remove GIF"
 msgstr "移除 GIF"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2796
-#: lib/phoenix_kit_comments/web/comments_component.ex:2797
+#: lib/phoenix_kit_comments/web/comments_component.ex:2811
+#: lib/phoenix_kit_comments/web/comments_component.ex:2812
 #: lib/phoenix_kit_comments/web/index.ex:837
 #, elixir-autogen, elixir-format
 msgid "Reply"
@@ -420,7 +420,7 @@ msgstr "回复"
 msgid "Reply nesting is too deep"
 msgstr "回复嵌套层级过深"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3148
+#: lib/phoenix_kit_comments/web/comments_component.ex:3163
 #, elixir-autogen, elixir-format
 msgid "Replying here"
 msgstr "回复此评论"
@@ -444,7 +444,7 @@ msgstr "资源类型"
 msgid "Restore"
 msgstr "恢复"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3058
+#: lib/phoenix_kit_comments/web/comments_component.ex:3073
 #: lib/phoenix_kit_comments/web/settings.html.heex:444
 #: lib/phoenix_kit_comments/web/settings.html.heex:568
 #, elixir-autogen, elixir-format
@@ -457,13 +457,13 @@ msgstr "保存"
 msgid "Search"
 msgstr "搜索"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4304
-#: lib/phoenix_kit_comments/web/comments_component.ex:4312
+#: lib/phoenix_kit_comments/web/comments_component.ex:4318
+#: lib/phoenix_kit_comments/web/comments_component.ex:4326
 #, elixir-autogen, elixir-format
 msgid "Search GIFs"
 msgstr "搜索 GIF"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4311
+#: lib/phoenix_kit_comments/web/comments_component.ex:4325
 #, elixir-autogen, elixir-format
 msgid "Search GIFs..."
 msgstr "搜索 GIF..."
@@ -474,7 +474,7 @@ msgstr "搜索 GIF..."
 msgid "Search comment content..."
 msgstr "搜索评论内容..."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4334
+#: lib/phoenix_kit_comments/web/comments_component.ex:4348
 #, elixir-autogen, elixir-format
 msgid "Select GIF %{id}"
 msgstr "选择 GIF %{id}"
@@ -485,7 +485,7 @@ msgstr "选择 GIF %{id}"
 msgid "Settings"
 msgstr "设置"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3084
+#: lib/phoenix_kit_comments/web/comments_component.ex:3099
 #, elixir-autogen, elixir-format
 msgid "Show less"
 msgstr "收起"
@@ -500,7 +500,7 @@ msgstr "显示原评论"
 msgid "Sign in to post a comment"
 msgstr "登录后即可发表评论"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4418
+#: lib/phoenix_kit_comments/web/comments_component.ex:4432
 #, elixir-autogen, elixir-format
 msgid "Sign in to post a comment."
 msgstr "登录后即可发表评论。"
@@ -518,12 +518,12 @@ msgstr "登录后即可对评论做出反应"
 msgid "Status"
 msgstr "状态"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2989
+#: lib/phoenix_kit_comments/web/comments_component.ex:3004
 #, elixir-autogen, elixir-format
 msgid "Title"
 msgstr "标题"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3463
+#: lib/phoenix_kit_comments/web/comments_component.ex:3478
 #, elixir-autogen, elixir-format
 msgid "Too many files"
 msgstr "文件过多"
@@ -534,33 +534,33 @@ msgstr "文件过多"
 msgid "Total"
 msgstr "总计"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4352
+#: lib/phoenix_kit_comments/web/comments_component.ex:4366
 #, elixir-autogen, elixir-format
 msgid "Type a search term to find GIFs."
 msgstr "输入关键词以搜索 GIF。"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4584
-#: lib/phoenix_kit_comments/web/comments_component.ex:4639
+#: lib/phoenix_kit_comments/web/comments_component.ex:4598
+#: lib/phoenix_kit_comments/web/comments_component.ex:4653
 #, elixir-autogen, elixir-format
 msgid "Unknown"
 msgstr "未知用户"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3467
+#: lib/phoenix_kit_comments/web/comments_component.ex:3482
 #, elixir-autogen, elixir-format
 msgid "Upload error: %{reason}"
 msgstr "上传出错：%{reason}"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4427
+#: lib/phoenix_kit_comments/web/comments_component.ex:4441
 #, elixir-autogen, elixir-format
 msgid "Write a comment..."
 msgstr "写下评论..."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3157
+#: lib/phoenix_kit_comments/web/comments_component.ex:3172
 #, elixir-autogen, elixir-format
 msgid "Write a reply..."
 msgstr "写下回复..."
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4442
+#: lib/phoenix_kit_comments/web/comments_component.ex:4456
 #, elixir-autogen, elixir-format
 msgid "Write comment"
 msgstr "写评论"
@@ -576,12 +576,12 @@ msgstr "您没有权限删除这条评论"
 msgid "You don't have permission to edit this comment"
 msgstr "您没有权限编辑这条评论"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3306
+#: lib/phoenix_kit_comments/web/comments_component.ex:3321
 #, elixir-autogen, elixir-format
 msgid "Your browser does not support audio playback."
 msgstr "您的浏览器不支持音频播放。"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3295
+#: lib/phoenix_kit_comments/web/comments_component.ex:3310
 #, elixir-autogen, elixir-format
 msgid "Your browser does not support video playback."
 msgstr "您的浏览器不支持视频播放。"
@@ -591,7 +591,7 @@ msgstr "您的浏览器不支持视频播放。"
 msgid "[no text]"
 msgstr "[无文字]"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2738
+#: lib/phoenix_kit_comments/web/comments_component.ex:2753
 #, elixir-autogen, elixir-format
 msgid "[removed]"
 msgstr "[已删除]"
@@ -923,7 +923,7 @@ msgstr "正在批准…"
 msgid "Comments are turned off here."
 msgstr "此处已关闭评论。"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2870
+#: lib/phoenix_kit_comments/web/comments_component.ex:2885
 #: lib/phoenix_kit_comments/web/index.ex:997
 #, elixir-autogen, elixir-format
 msgid "Deleting…"
@@ -965,12 +965,12 @@ msgstr "路径模板必须包含 :uuid 或 :metadata.KEY 占位符"
 msgid "Path template must start with / or :prefix"
 msgstr "路径模板必须以 / 或 :prefix 开头"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4109
+#: lib/phoenix_kit_comments/web/comments_component.ex:4123
 #, elixir-autogen, elixir-format
 msgid "Post as %{project}"
 msgstr "以 %{project} 的名义发表"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4387
+#: lib/phoenix_kit_comments/web/comments_component.ex:4401
 #, elixir-autogen, elixir-format
 msgid "Posting…"
 msgstr "正在发表…"
@@ -985,8 +985,8 @@ msgstr "资源类型为必填项"
 msgid "Restoring…"
 msgstr "正在恢复…"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2925
-#: lib/phoenix_kit_comments/web/comments_component.ex:3055
+#: lib/phoenix_kit_comments/web/comments_component.ex:2940
+#: lib/phoenix_kit_comments/web/comments_component.ex:3070
 #: lib/phoenix_kit_comments/web/settings.html.heex:308
 #: lib/phoenix_kit_comments/web/settings.html.heex:443
 #: lib/phoenix_kit_comments/web/settings.html.heex:567
@@ -1001,12 +1001,12 @@ msgstr "正在保存…"
 msgid "Select all comments"
 msgstr "全选评论"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2099
+#: lib/phoenix_kit_comments/web/comments_component.ex:2114
 #, elixir-autogen, elixir-format
 msgid "Type @ to mention someone, # to link a record."
 msgstr "输入 @ 提及他人，输入 # 链接记录。"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2197
+#: lib/phoenix_kit_comments/web/comments_component.ex:2212
 #, elixir-autogen, elixir-format
 msgid "Upload failed. Please try again."
 msgstr "上传失败，请重试。"
@@ -1046,7 +1046,7 @@ msgstr "示例：%{simple} 或 %{prefixed}"
 msgid "Use %{uuid} for the resource ID, %{metadata} for values from comment metadata, and %{prefix} to include the site URL prefix."
 msgstr "用 %{uuid} 表示资源 ID，用 %{metadata} 引用评论元数据中的值，用 %{prefix} 加入站点 URL 前缀。"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2864
+#: lib/phoenix_kit_comments/web/comments_component.ex:2879
 #, elixir-autogen, elixir-format
 msgid "Edit"
 msgstr "编辑"
@@ -1101,12 +1101,12 @@ msgstr "图片无法粘贴到正文中。再次粘贴该图片即可将其添加
 msgid "The pasted file could not be attached. Try the attach button."
 msgstr "粘贴的文件无法添加为附件。请尝试使用附件按钮。"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3927
+#: lib/phoenix_kit_comments/web/comments_component.ex:3941
 #, elixir-autogen, elixir-format
 msgid "Dismiss"
 msgstr "关闭"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4017
+#: lib/phoenix_kit_comments/web/comments_component.ex:4031
 #, elixir-autogen, elixir-format
 msgid "Drop files to attach"
 msgstr "拖放文件以添加附件"
@@ -1172,7 +1172,7 @@ msgstr "已删除 %{ok} 条，%{failed} 条失败"
 msgid "%{ok} hidden, %{failed} failed"
 msgstr "已隐藏 %{ok} 条，%{failed} 条失败"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3327
+#: lib/phoenix_kit_comments/web/comments_component.ex:3342
 #, elixir-autogen, elixir-format
 msgid "%{size} KB"
 msgstr "%{size} KB"
@@ -1210,7 +1210,7 @@ msgid "Up to %{count} attachment per comment"
 msgid_plural "Up to %{count} attachments per comment"
 msgstr[0] "每条评论最多 %{count} 个附件"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4257
+#: lib/phoenix_kit_comments/web/comments_component.ex:4271
 #, elixir-autogen, elixir-format
 msgid "Up to %{count} file, max %{size} MB"
 msgid_plural "Up to %{count} files, max %{size} MB each"
@@ -1251,29 +1251,29 @@ msgstr "您的评论正在等待审核。"
 msgid "e.g. %{path}"
 msgstr "例如 %{path}"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3767
+#: lib/phoenix_kit_comments/web/comments_component.ex:3782
 #, elixir-autogen, elixir-format
 msgctxt "mentions"
 msgid "People"
 msgstr "人员"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3780
+#: lib/phoenix_kit_comments/web/comments_component.ex:3795
 #, elixir-autogen, elixir-format
 msgctxt "mentions"
 msgid "Records"
 msgstr "记录"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4280
+#: lib/phoenix_kit_comments/web/comments_component.ex:4294
 #, elixir-autogen, elixir-format
 msgid "Record audio"
 msgstr "录制音频"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4266
+#: lib/phoenix_kit_comments/web/comments_component.ex:4280
 #, elixir-autogen, elixir-format
 msgid "Upload a file"
 msgstr "上传文件"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:4648
+#: lib/phoenix_kit_comments/web/comments_component.ex:4662
 #, elixir-autogen, elixir-format
 msgid "%{organization} · via %{person}"
 msgstr "%{organization} · 通过 %{person}"
@@ -1314,7 +1314,7 @@ msgstr "要从评论中移除此附件吗？评论会保留；之后可以从媒
 msgid "This attachment is all the comment shows. Delete the comment first, then remove the attachment."
 msgstr "此附件是这条评论显示的全部内容。请先删除评论，再移除附件。"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:3663
+#: lib/phoenix_kit_comments/web/comments_component.ex:3678
 #, elixir-autogen, elixir-format
 msgid "Too long once references are expanded: the saved text would be %{length} characters, the limit is %{max}. Shorten the comment or use fewer references."
 msgstr "展开引用后过长：保存的文本将有 %{length} 个字符，上限为 %{max}。请缩短评论或减少引用。"
@@ -1334,17 +1334,17 @@ msgstr "隐藏所选评论？被提及的人仍会保留通知及其链接，但
 msgid "Hide this comment? The people it mentions keep their notification and its link, but the comment's words are removed from it for good. Approving it later will not bring them back or notify them again."
 msgstr "隐藏此评论？被提及的人仍会保留通知及其链接，但评论内容将从通知中永久移除。之后再批准也不会恢复内容，也不会再次通知他们。"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2770
+#: lib/phoenix_kit_comments/web/comments_component.ex:2785
 #, elixir-autogen, elixir-format
 msgid "Awaiting approval"
 msgstr "等待审核"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2765
+#: lib/phoenix_kit_comments/web/comments_component.ex:2780
 #, elixir-autogen, elixir-format
 msgid "Waiting for a moderator. Until it is approved, only you can see this comment."
 msgstr "等待审核员处理。在获批之前，只有您能看到这条评论。"
 
-#: lib/phoenix_kit_comments/web/comments_component.ex:2098
+#: lib/phoenix_kit_comments/web/comments_component.ex:2113
 #, elixir-autogen, elixir-format
 msgid "Type @ to mention someone."
 msgstr "输入 @ 提及他人。"

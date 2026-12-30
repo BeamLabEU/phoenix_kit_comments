@@ -2069,9 +2069,10 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
       opts = [
         scope: scope,
         user_uuid: user_uuid,
-        only: thread_people(assigns, scope),
         kinds: if(assigns[:mention_records] == false, do: [:user], else: [:user, :resource])
       ]
+
+      opts = people_opts(others_in_thread(assigns, scope)) ++ opts
 
       # A plain call would be a compile warning on a core without it.
       # credo:disable-for-next-line Credo.Check.Refactor.Apply
@@ -2091,6 +2092,20 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
 
   defp thread_people(assigns, scope),
     do: PhoenixKitComments.mentionable(assigns[:resource_type], assigns[:resource_uuid], scope)
+
+  # Whom the writer can mention: the thread's list without themselves, both the
+  # account they write as and the person acting for it.
+  defp others_in_thread(assigns, scope) do
+    case thread_people(assigns, scope) do
+      :all -> :all
+      people -> people -- [assigns.current_user.uuid, Scope.acting_user_uuid(scope)]
+    end
+  end
+
+  # `people:` offers them whatever their roles. `only:` keeps a core that does
+  # not know it from offering anyone else.
+  defp people_opts(:all), do: []
+  defp people_opts(people), do: [people: people, only: people]
 
   defp in_thread?(:all, _uuid), do: true
   defp in_thread?(people, uuid), do: String.downcase(to_string(uuid)) in people
@@ -3801,14 +3816,13 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     kind = if trigger == "@", do: :user, else: :resource
     query = to_string(query)
     scope = assigns_event_scope(assigns)
-    people = if kind == :user, do: thread_people(assigns, scope), else: :all
+    people = if kind == :user, do: others_in_thread(assigns, scope), else: :all
 
     found =
-      PhoenixKit.Mentions.search(kind, query,
-        scope: scope,
-        user_uuid: user_uuid,
-        only: people,
-        limit: @mention_limit
+      PhoenixKit.Mentions.search(
+        kind,
+        query,
+        [scope: scope, user_uuid: user_uuid, limit: @mention_limit] ++ people_opts(people)
       )
 
     # Filtered here too: a core older than `only:` ignores it.

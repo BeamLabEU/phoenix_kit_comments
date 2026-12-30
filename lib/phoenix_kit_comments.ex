@@ -3097,7 +3097,9 @@ defmodule PhoenixKitComments do
   # `scope` is the writer's, for the thread's own rule on who can be mentioned
   # (`mentionable/3`); without one it is read from the database. The rule is
   # asked before the lock: a handler's failed query must not take the
-  # transaction with it. Someone off the list stays indexed and unnotified.
+  # transaction with it. Someone off the list stays indexed and unnotified, and
+  # so does the person who wrote it while acting for an organization: core
+  # knows only the organization's account as the writer (`actor_uuid`).
   @spec sync_comment_mentions(Comment.t(), String.t() | nil, term()) :: :ok
   def sync_comment_mentions(comment, actor_uuid, scope \\ nil)
 
@@ -3106,7 +3108,7 @@ defmodule PhoenixKitComments do
 
     with_locked_comment(comment.uuid, fn
       %Comment{status: "published", content: content} = current when content == comment.content ->
-        deliver_mentions(current, actor_uuid, allowed)
+        deliver_mentions(current, actor_uuid, allowed, acting_writer(current, actor_uuid, scope))
 
       _ ->
         :ok
@@ -3114,6 +3116,13 @@ defmodule PhoenixKitComments do
   end
 
   def sync_comment_mentions(_comment, _actor_uuid, _scope), do: :ok
+
+  defp acting_writer(_comment, _actor_uuid, %Scope{} = scope), do: Scope.acting_user_uuid(scope)
+
+  defp acting_writer(%Comment{user_uuid: uuid} = comment, uuid, _no_scope),
+    do: comment.acting_user_uuid
+
+  defp acting_writer(_comment, _actor_uuid, _no_scope), do: nil
 
   defp notifiable(%Comment{} = comment, actor_uuid, scope) do
     if mention_rule?(comment.resource_type) and String.contains?(comment.content || "", "@[") do
@@ -3160,7 +3169,8 @@ defmodule PhoenixKitComments do
   @doc """
   Who can be mentioned in a record's thread, for the person `scope` is about:
   `:all`, or the uuids of the only people who can (lower case, `[]` for
-  nobody). The answer of the record's handler; `:all` when it has no
+  nobody). The answer of the record's handler, without the accounts that are
+  deactivated, unconfirmed or for the API alone; `:all` when it has no
   `c:PhoenixKitComments.ResourceHandler.mentionable/1`. A handler that raises,
   exits or answers anything else means nobody.
   """
@@ -3181,8 +3191,17 @@ defmodule PhoenixKitComments do
 
   defp mentionable_answer(:all, _resource_type), do: :all
 
-  defp mentionable_answer(uuids, _resource_type) when is_list(uuids),
-    do: for(uuid <- uuids, is_binary(uuid), do: String.downcase(uuid))
+  defp mentionable_answer(uuids, _resource_type) when is_list(uuids) do
+    uuids = for uuid <- uuids, {:ok, uuid} <- [UUIDv7.cast(uuid)], do: uuid
+
+    repo().all(
+      from(u in User,
+        where: u.uuid in ^uuids and u.is_active == true,
+        where: not is_nil(u.confirmed_at) and not u.api_only,
+        select: u.uuid
+      )
+    )
+  end
 
   defp mentionable_answer(_other, resource_type),
     do: no_one_mentionable(resource_type, "unexpected answer")
@@ -3192,7 +3211,7 @@ defmodule PhoenixKitComments do
     []
   end
 
-  defp deliver_mentions(comment, actor_uuid, allowed) do
+  defp deliver_mentions(comment, actor_uuid, allowed, acting_writer) do
     case PhoenixKit.Mentions.sync(
            "comment",
            comment.uuid,
@@ -3202,7 +3221,9 @@ defmodule PhoenixKitComments do
          ) do
       {:ok, [_ | _] = new} ->
         PhoenixKit.Mentions.notify(
-          Enum.filter(new, &(allowed == :all or String.downcase(&1.target_uuid) in allowed)),
+          Enum.filter(new, fn %{target_uuid: uuid} ->
+            uuid != acting_writer and (allowed == :all or String.downcase(uuid) in allowed)
+          end),
           source_type: comment.resource_type,
           source_uuid: comment.resource_uuid,
           preview: comment.content,

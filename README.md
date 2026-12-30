@@ -190,7 +190,8 @@ Handler modules can implement:
 - `mentionable/1` — `%{resource_type: ..., resource_uuid: ..., scope: ...}` → `:all`
   or the uuids of the only people who can be mentioned in that thread: suggested
   after `@`, notified, and shown by name. For a site whose users must not learn of
-  each other. Without it, everyone core's search offers; a failure means nobody
+  each other. They need no role or permission, only an active, confirmed account.
+  Without it, everyone core's search offers; a failure means nobody
 
 ### Attachment folder
 

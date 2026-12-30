@@ -117,12 +117,20 @@ defmodule PhoenixKitComments.Integration.MentionableTest do
     view
   end
 
-  # What the browser's hook does: the event goes to the component the field
-  # names, by its cid.
-  defp search(view, box, params) do
-    [cid] = Regex.run(~r/data-mention-target="(\d+)"/, render(box), capture: :all_but_first)
-    selector = "[data-phx-component='#{cid}']"
-    view |> with_target(selector) |> render_hook("pk_mention_search", params)
+  if @core_answers do
+    # What the browser's hook does: the event goes to the component the field
+    # names, by its cid.
+    defp search(view, box, params) do
+      [cid] = Regex.run(~r/data-mention-target="(\d+)"/, render(box), capture: :all_but_first)
+      selector = "[data-phx-component='#{cid}']"
+      view |> with_target(selector) |> render_hook("pk_mention_search", params)
+    end
+  end
+
+  # The states in which an account takes no part, listed or not.
+  defp retired_accounts do
+    for change <- [%{is_active: false}, %{confirmed_at: nil}, %{api_only: true}],
+        do: person("Gone", "Away") |> Ecto.Changeset.change(change) |> Repo.update!()
   end
 
   defp thread(view), do: view |> element("#first-thread") |> render()
@@ -136,6 +144,28 @@ defmodule PhoenixKitComments.Integration.MentionableTest do
       assert_received {:asked, %{resource_type: "test_resource", resource_uuid: r, scope: scope}}
       assert r == ctx.r
       assert scope.user.uuid == ctx.writer.uuid
+    end
+
+    test "someone with no role of their own is offered, once core can", ctx do
+      clerk = user_fixture(%{first_name: "Clerk", last_name: "Oak"})
+      answer([clerk.uuid, ctx.anna.uuid])
+      labels = Enum.map(CommentsComponent.mention_suggestions(assigns(ctx), "@", ""), & &1.label)
+
+      # Core 3.14.1 does not know `people:` and leaves the clerk out.
+      core_knows? = PhoenixKit.Mentions.search(:user, "Clerk", people: [clerk.uuid]) != []
+
+      assert Enum.sort(labels) ==
+               if(core_knows?, do: ["Anna Kask", "Clerk Oak"], else: ["Anna Kask"])
+    end
+
+    test "the writer is not offered themselves, nor the person writing for a company", ctx do
+      clerk = person("Clerk", "Oak")
+      answer([ctx.writer.uuid, clerk.uuid, ctx.anna.uuid])
+      company = %{ctx.writer | acting_user_uuid: clerk.uuid}
+
+      acting = assigns(ctx, %{current_user: company, pk_scope: fake_scope(user: company)})
+
+      assert [%{label: "Anna Kask"}] = CommentsComponent.mention_suggestions(acting, "@", "")
     end
 
     test "the host's own people are held to the list as well", ctx do
@@ -228,6 +258,43 @@ defmodule PhoenixKitComments.Integration.MentionableTest do
       assert pinged(ctx.rival) == 0
     end
 
+    test "someone listed with no role of their own is notified", ctx do
+      clerk = user_fixture()
+      answer([clerk.uuid])
+      write(ctx, "Hi #{token(clerk)}")
+      assert pinged(clerk) == 1
+    end
+
+    test "a listed account that is inactive, unconfirmed or API only is not", ctx do
+      for user <- retired_accounts() do
+        answer([user.uuid])
+        write(ctx, "Hi #{token(user)}")
+        assert pinged(user) == 0
+      end
+    end
+
+    test "the person writing for a company does not notify themselves, with a rule or not", ctx do
+      clerk = person("Clerk", "Oak")
+      company = %{ctx.writer | acting_user_uuid: clerk.uuid}
+      text = "Note to #{token(clerk)} and #{token(ctx.anna)}"
+      attrs = %{content: text, acting_user: clerk.uuid}
+
+      for {rule, told} <- [{fn -> answer([clerk.uuid, ctx.anna.uuid]) end, 2}, {&no_rule/0, 4}] do
+        rule.()
+
+        # With the session's scope, and later without one, as on approval.
+        for scope <- [fake_scope(user: company), nil] do
+          {:ok, comment} =
+            PhoenixKitComments.create_comment("test_resource", ctx.r, ctx.writer.uuid, attrs)
+
+          PhoenixKitComments.sync_comment_mentions(comment, ctx.writer.uuid, scope)
+        end
+
+        assert pinged(clerk) == 0
+        assert pinged(ctx.anna) == told
+      end
+    end
+
     test "a rule that fails notifies nobody", ctx do
       answer(:raise)
       capture_log(fn -> write(ctx, "Hi #{token(ctx.anna)}") end)
@@ -287,6 +354,18 @@ defmodule PhoenixKitComments.Integration.MentionableTest do
       refute html =~ "Rival"
       refute html =~ ctx.rival.uuid
       refute html =~ "PKCHIP"
+    end
+
+    test "a listed person with no role is named; an inactive one is not", ctx do
+      clerk = user_fixture(%{first_name: "Clerk", last_name: "Oak"})
+      [gone | _] = retired_accounts()
+      answer([clerk.uuid, gone.uuid])
+      write(ctx, "Hi #{token(clerk)} and #{token(gone, "typed")}")
+      html = thread(open(ctx))
+
+      assert html =~ "Clerk Oak"
+      assert html =~ "@typed"
+      refute html =~ "Gone Away"
     end
 
     test "a person named through `#` is held to the rule too", ctx do
