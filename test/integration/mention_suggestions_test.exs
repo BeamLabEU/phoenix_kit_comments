@@ -8,6 +8,10 @@ defmodule PhoenixKitComments.Integration.MentionSuggestionsTest do
 
   use PhoenixKitComments.DataCase, async: false
 
+  import PhoenixKitComments.LiveCase, only: [fake_scope: 1]
+
+  alias Phoenix.LiveView.Utils
+  alias PhoenixKit.Users.Roles
   alias PhoenixKitComments.Web.CommentsComponent
 
   setup do
@@ -60,6 +64,69 @@ defmodule PhoenixKitComments.Integration.MentionSuggestionsTest do
              ),
              &(&1.label == "Anna Kask")
            )
+  end
+
+  # What the editor sends to the browser for these rows: Leaf keeps only the
+  # parts of a row it knows.
+  defp shown(rows) do
+    message = %{action: :suggestions, trigger: "@", query: "", seq: 1, results: rows}
+    socket = %Phoenix.LiveView.Socket{assigns: %{__changed__: %{}, id: "editor"}}
+    {:ok, socket} = Leaf.update(message, socket)
+    [[_event, %{results: results}]] = Utils.get_push_events(socket)
+    results
+  end
+
+  test "core's people show their photo, else their initials" do
+    viewer = user_fixture()
+    photo = "https://photos.example.com/anna.jpg"
+    n = System.unique_integer([:positive])
+
+    for {first, fields} <- [{"Anna", %{"oauth_avatar_url" => photo}}, {"Mart", %{}}] do
+      user = user_fixture(%{first_name: first, last_name: "Kask#{n}", custom_fields: fields})
+      {:ok, _} = Roles.assign_role(user, "Admin")
+    end
+
+    # Someone who may see people's emails: core gives them Gravatar addresses.
+    scope = fake_scope(user: viewer, permissions: ["users"])
+
+    rows =
+      CommentsComponent.mention_suggestions(
+        %{current_user: viewer, pk_scope: scope},
+        "@",
+        "Kask#{n}"
+      )
+
+    assert [%{label: "Anna" <> _, avatar: anna}, %{label: "Mart" <> _, avatar: mart}] =
+             rows |> shown() |> Enum.sort_by(& &1.label)
+
+    assert %{url: ^photo, initials: "AK"} = anna
+    # No photo: the initials alone, never Gravatar's transparent picture.
+    assert %{url: "", initials: "MK"} = mart
+    refute inspect(rows) =~ "gravatar"
+  end
+
+  test "a host's person may bring an avatar; without one the icon stays" do
+    viewer = user_fixture()
+    [a, b, c] = for _ <- 1..3, do: Ecto.UUID.generate()
+
+    people = [
+      %{uuid: a, title: "Anna Kask", avatar: %{url: "/files/anna.jpg", initials: "AK"}},
+      %{uuid: b, title: "Mart Kask"},
+      %{uuid: c, title: "Pille Kask", avatar: %{url: nil, initials: ""}}
+    ]
+
+    rows =
+      CommentsComponent.mention_suggestions(
+        %{current_user: viewer, pk_scope: nil, mention_people: people},
+        "@",
+        "kask"
+      )
+
+    assert [%{avatar: %{url: "/files/anna.jpg", initials: "AK"}, value: value}, mart, pille | _] =
+             shown(rows)
+
+    assert value == "@[user:#{a}|Anna Kask]"
+    for row <- [mart, pille], do: assert(row.icon == "hero-user" and not is_map_key(row, :avatar))
   end
 
   test "an unknown trigger answers nothing" do

@@ -24,6 +24,10 @@ All notable changes to PhoenixKitComments will be documented in this file.
 
 - **A person writing for an organization was notified when they mentioned themselves.** Only the
   organization's account counted as the writer.
+- **The rich editor's `@` list showed the same grey icon for everyone.** It now shows each person's
+  photo, else their initials, as the plain textarea's list does. A Gravatar photo is not shown
+  there yet: the editor would draw an empty circle for people who have none. An entry of
+  `mention_people` can carry an `avatar` too.
 
 ## 0.11.0 - 2026-12-28
 

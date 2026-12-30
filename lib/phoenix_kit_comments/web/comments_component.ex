@@ -90,7 +90,8 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     in this thread (default: `true`).
   - `mention_people` - People to offer first after `@` in the rich editor,
     in the host's order: `[%{uuid: user_uuid, title: name, subtitle: nil |
-    text}]` (the task's people, then the project's members, say). Narrowed
+    text}]` (the task's people, then the project's members, say), each with
+    an optional `avatar: %{url: url | nil, initials: text}`. Narrowed
     by what is typed; core's search fills in the rest, each person once.
     They are offered as given — pass only people the viewer may see.
   - `mention_warning` - `(user_uuid -> nil | message)`: the host's word on a
@@ -3870,9 +3871,31 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
             sublabel: to_string(result[:subtitle] || ""),
             icon: if(kind == :user, do: "hero-user", else: "hero-hashtag")
           }
+          |> put_face(kind, result[:avatar])
         ]
     end
   end
+
+  # A person's photo or initials, in place of the icon (`UserInfo.avatar_brief/3`).
+  # Leaf reads `url` and `initials` and ignores what it does not know. It hides
+  # the initials behind the picture, and Gravatar answers a transparent one for a
+  # person without a photo: an empty circle, so that address is left out.
+  defp put_face(row, :user, %{} = avatar) do
+    url = unless gravatar?(avatar[:url]), do: avatar[:url]
+
+    if Enum.any?([url, avatar[:initials]], &(is_binary(&1) and &1 != "")),
+      do: Map.put(row, :avatar, Map.put(avatar, :url, url)),
+      else: row
+  end
+
+  defp put_face(row, _kind, _avatar), do: row
+
+  defp gravatar?(url) when is_binary(url) do
+    host = URI.parse(url).host || ""
+    host == "gravatar.com" or String.ends_with?(host, ".gravatar.com")
+  end
+
+  defp gravatar?(_url), do: false
 
   # Core's own rule (`PhoenixKit.Mentions.Live`): a title holding the
   # token's delimiters is offered under a cleaned name rather than dropped.
