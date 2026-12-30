@@ -79,7 +79,15 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     through core's `MentionInput` hook; in the rich (Leaf) editor through
     Leaf's suggestion popup, answered by this component — which needs a
     Leaf with `notify` (0.11+). An older Leaf offers no mentions in the rich
-    editor.
+    editor. Who can be mentioned in a thread is its resource handler's to
+    limit (`c:PhoenixKitComments.ResourceHandler.mentionable/1`). In a thread
+    with such a rule, or with `mention_records={false}`, this component also
+    answers the plain textarea's search; in any other thread the page does
+    (`use PhoenixKit.Mentions.Live`). That needs a core with
+    `PhoenixKit.Mentions.Live.answer/2`; on an older one the plain textarea
+    of such a thread offers no mentions.
+  - `mention_records` - `false` offers people (`@`) without records (`#`)
+    in this thread (default: `true`).
   - `mention_people` - People to offer first after `@` in the rich editor,
     in the host's order: `[%{uuid: user_uuid, title: name, subtitle: nil |
     text}]` (the task's people, then the project's members, say). Narrowed
@@ -387,6 +395,8 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
       # Leaf's own suggestion popup in the rich editor (never both — a second
       # key listener fighting Leaf for the caret eats keystrokes).
       |> assign_new(:mentions_on, fn -> mentions_available?() end)
+      |> assign_new(:mention_records, fn -> true end)
+      |> assign_textarea_mentions()
       # The host's people to offer first after `@` (the task's people, then
       # the project's members, say), in order: `[%{uuid, title, subtitle}]`.
       # Everyone else comes from core's search below them.
@@ -606,6 +616,8 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     :leaf_notify?,
     :editor_mode,
     :mentions_on,
+    :mention_records,
+    :textarea_mentions,
     :max_depth,
     :expanded_comments,
     :rendered_bodies,
@@ -644,6 +656,11 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
   @impl true
   def handle_event("update_comment_draft" = event, params, socket),
     do: event |> handle(params, socket) |> with_thread_ctx()
+
+  # The plain textarea's `@` / `#` search (`data-mention-target`). It changes
+  # nothing on the page, a notice included.
+  def handle_event("pk_mention_search", params, socket),
+    do: {:reply, mention_answer(socket.assigns, params), socket}
 
   def handle_event(event, params, socket),
     do: event |> handle(params, assign(socket, :notice, nil)) |> with_thread_ctx()
@@ -1429,7 +1446,11 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
                attrs
              ) do
           {:ok, comment} ->
-            PhoenixKitComments.sync_comment_mentions(comment, socket.assigns.current_user.uuid)
+            PhoenixKitComments.sync_comment_mentions(
+              comment,
+              socket.assigns.current_user.uuid,
+              event_scope(socket)
+            )
 
             # The editor is emptied: an always-open composer
             # (`composer_start_open`) is not unmounted by the close below,
@@ -1771,7 +1792,11 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
         # An edit that ADDS a mention pings; one that only reshuffles text
         # already mentioning someone pings nobody, because sync/4 returns
         # what is new and delivery is claimed once.
-        PhoenixKitComments.sync_comment_mentions(updated, socket.assigns.current_user.uuid)
+        PhoenixKitComments.sync_comment_mentions(
+          updated,
+          socket.assigns.current_user.uuid,
+          event_scope(socket)
+        )
 
         # Same host contract as create/delete: a host showing this
         # resource's latest comments inline must see the new text without
@@ -2008,6 +2033,71 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
 
   defp mentions_available?, do: PhoenixKit.Mentions.enabled?()
 
+  # How the plain textarea offers mentions: `:page` (the LiveView answers the
+  # search, as ever), `:component` (this one does, for a thread that limits
+  # what is offered: the page knows nothing of the limit) or `nil`.
+  defp assign_textarea_mentions(%{assigns: assigns} = socket) do
+    limited? =
+      assigns.mention_records == false or
+        PhoenixKitComments.mention_rule?(assigns[:resource_type])
+
+    mode =
+      cond do
+        !assigns.mentions_on -> nil
+        not limited? -> :page
+        core_answers?() -> :component
+        true -> nil
+      end
+
+    assign(socket, :textarea_mentions, mode)
+  end
+
+  # Absent from core 3.14.1, this package's floor.
+  defp core_answers? do
+    Code.ensure_loaded?(PhoenixKit.Mentions.Live) and
+      function_exported?(PhoenixKit.Mentions.Live, :answer, 2)
+  end
+
+  @doc false
+  # The reply to the plain textarea's search. The rule is asked for every
+  # search, so someone taken off a thread stops being offered at once.
+  @spec mention_answer(map(), map()) :: map()
+  def mention_answer(%{current_user: %{uuid: user_uuid}, mentions_on: true} = assigns, params) do
+    if core_answers?() do
+      scope = assigns_event_scope(assigns)
+
+      opts = [
+        scope: scope,
+        user_uuid: user_uuid,
+        only: thread_people(assigns, scope),
+        kinds: if(assigns[:mention_records] == false, do: [:user], else: [:user, :resource])
+      ]
+
+      # A plain call would be a compile warning on a core without it.
+      # credo:disable-for-next-line Credo.Check.Refactor.Apply
+      apply(PhoenixKit.Mentions.Live, :answer, [params, opts])
+    else
+      no_mentions(params)
+    end
+  rescue
+    _ -> no_mentions(params)
+  catch
+    :exit, _ -> no_mentions(params)
+  end
+
+  def mention_answer(_assigns, params), do: no_mentions(params)
+
+  defp no_mentions(params), do: %{results: [], seq: params["seq"]}
+
+  defp thread_people(assigns, scope),
+    do: PhoenixKitComments.mentionable(assigns[:resource_type], assigns[:resource_uuid], scope)
+
+  defp in_thread?(:all, _uuid), do: true
+  defp in_thread?(people, uuid), do: String.downcase(to_string(uuid)) in people
+
+  defp mention_hint(%{mention_records: false}), do: gettext("Type @ to mention someone.")
+  defp mention_hint(_ctx), do: gettext("Type @ to mention someone, # to link a record.")
+
   # A draft, and the host's warnings for the people it mentions
   # (`mention_warning`), once each, in the order they appear. The host is
   # asked again only when the set of people changes — not on every
@@ -2131,14 +2221,23 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
   # what is stored here is already safe to print.
   defp render_bodies(socket) do
     comments = comments_with_text(socket.assigns.comments)
-    people = mentioned_people(comments, socket.assigns)
+    allowed = readable_people(comments, socket.assigns)
+    people = mentioned_people(comments, socket.assigns, allowed)
 
     bodies =
       Map.new(comments, fn comment ->
-        {comment.uuid, render_body(comment.content, socket.assigns, people)}
+        {comment.uuid, render_body(comment.content, socket.assigns, people, allowed)}
       end)
 
     assign(socket, :rendered_bodies, bodies)
+  end
+
+  # Whose current name a mention may show this reader: the thread's own rule,
+  # asked only when a comment mentions someone.
+  defp readable_people(comments, assigns) do
+    if Enum.any?(comments, &String.contains?(&1.content, "[user:")),
+      do: thread_people(assigns, assigns[:pk_scope]),
+      else: :all
   end
 
   defp current_user_uuid(socket) do
@@ -2162,8 +2261,10 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
   # Each such mention becomes a placeholder no one can type (a per-render
   # nonce), the rest goes through markdown and the sanitiser as before, and
   # the placeholders are swapped for the chips in the sanitised HTML.
-  defp render_body(content, assigns, people) do
+  defp render_body(content, assigns, people, allowed) do
+    {content, outsiders} = plain_outsiders(content, allowed)
     {content, chips} = chip_mentions(content, assigns, people)
+    chips = Map.merge(chips, outsiders)
 
     content
     |> resolve_mentions(assigns)
@@ -2220,10 +2321,47 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     end)
   end
 
+  # A person the thread does not let this reader see mentioned: the words the
+  # writer typed and nothing looked up. Core would show the account's current
+  # name, which is how a token typed by hand could be used to learn it. By the
+  # token's TYPE, whatever its trigger: `#[user:…]` names a person as well.
+  # Swapped in after the sanitiser, like the chips, so the words stay text.
+  defp plain_outsiders(content, :all), do: {content, %{}}
+
+  defp plain_outsiders(content, allowed) do
+    nonce = chip_nonce(content)
+
+    {by_raw, names} =
+      content
+      |> Token.parse()
+      |> Enum.filter(&(&1.type == "user" and not in_thread?(allowed, &1.uuid)))
+      |> Enum.uniq_by(& &1.raw)
+      |> Enum.with_index()
+      |> Enum.reduce({%{}, %{}}, fn {token, index}, {by_raw, names} ->
+        placeholder = "PKCHIP#{nonce}X#{index}X"
+        name = "@" <> token.label
+
+        {Map.put(by_raw, token.raw, placeholder),
+         Map.put(names, placeholder, Map.put(plain_versions(name), :chip, escape(name)))}
+      end)
+
+    {swap_tokens(content, by_raw), names}
+  end
+
+  defp plain_versions(name),
+    do: %{plain: escape(name), url: URI.encode(name, &URI.char_unreserved?/1)}
+
+  defp escape(name), do: name |> Phoenix.HTML.html_escape() |> Phoenix.HTML.safe_to_string()
+
+  # Token.split/1 removes a literal mention's escape. Preserve the original
+  # spelling until core processes the remaining tokens in resolve_mentions/2.
+  defp swap_tokens(content, by_raw),
+    do: Regex.replace(Token.pattern(), content, fn raw -> Map.get(by_raw, raw, raw) end)
+
   # The accounts every readable @ mention on the page names, in one read.
   # None on a public surface (`withhold_mention_titles`): there a person is
   # a name only, never their uuid or avatar.
-  defp mentioned_people(comments, assigns) do
+  defp mentioned_people(comments, assigns, allowed) do
     uuids =
       if assigns[:withhold_mention_titles] == true do
         []
@@ -2235,6 +2373,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
           _ -> []
         end)
         |> Enum.uniq()
+        |> Enum.filter(&in_thread?(allowed, &1))
       end
 
     case uuids do
@@ -2285,11 +2424,12 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
             placeholder = "PKCHIP#{nonce}X#{map_size(by_raw)}X"
             name = "@" <> to_string(info[:title] || "")
 
-            versions = %{
-              chip: mention_chip_html(token.uuid, info, people[token.uuid], assigns[:pk_scope]),
-              plain: name |> Phoenix.HTML.html_escape() |> Phoenix.HTML.safe_to_string(),
-              url: URI.encode(name, &URI.char_unreserved?/1)
-            }
+            versions =
+              Map.put(
+                plain_versions(name),
+                :chip,
+                mention_chip_html(token.uuid, info, people[token.uuid], assigns[:pk_scope])
+              )
 
             {Map.put(by_raw, token.raw, placeholder), Map.put(chips, placeholder, versions)}
 
@@ -2298,10 +2438,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
         end
       end)
 
-    # Token.split/1 removes a literal mention's escape. Preserve the original
-    # spelling until core processes the remaining tokens in resolve_mentions/2.
-    body = Regex.replace(Token.pattern(), content, fn raw -> Map.get(by_raw, raw, raw) end)
-    {body, chips}
+    {swap_tokens(content, by_raw), chips}
   end
 
   # Letters and digits only, so markdown leaves it alone; never one the
@@ -2877,7 +3014,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
                 notify={if @ctx.leaf_notify?, do: {__MODULE__, @ctx.id}}
                 mentions={@ctx.leaf_notify? and @ctx.mentions_on}
                 suggestions={
-                  if @ctx.leaf_notify? and @ctx.mentions_on, do: leaf_mention_suggestions(), else: []
+                  if @ctx.leaf_notify? and @ctx.mentions_on, do: leaf_mention_suggestions(@ctx.mention_records), else: []
                 }
                 preset={:advanced}
                 placeholder={gettext("Edit your comment...")}
@@ -2897,8 +3034,9 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
                 name="content"
                 class="textarea w-full"
                 rows="3"
-                phx-hook={@ctx.mentions_on && "MentionInput"}
-                id={@ctx.mentions_on && "#{@ctx.id}-edit-comment"}
+                phx-hook={@ctx.textarea_mentions && "MentionInput"}
+                data-mention-target={@ctx.textarea_mentions == :component && @ctx.myself}
+                id={@ctx.textarea_mentions && "#{@ctx.id}-edit-comment"}
               ><%= @editing_content %></textarea>
             <% end %>
             </div>
@@ -3617,8 +3755,8 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
   # heading (`# Title`) never opens it. Neither keeps the trigger: the value
   # inserted is core's finished token, which carries its own `@` / `#`.
   @doc false
-  def leaf_mention_suggestions do
-    [
+  def leaf_mention_suggestions(records \\ true) do
+    people = [
       %{
         trigger: "@",
         token: ~S"[\p{L}\p{N}_.+@-]",
@@ -3627,7 +3765,10 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
         max_results: @mention_limit,
         keep_trigger: false,
         label: pgettext("mentions", "People")
-      },
+      }
+    ]
+
+    records_too = [
       %{
         trigger: "#",
         first_char: ~S"\p{L}",
@@ -3639,6 +3780,8 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
         label: pgettext("mentions", "Records")
       }
     ]
+
+    if records == false, do: people, else: people ++ records_too
   end
 
   # What the popup offers for `trigger` + `query`, as Leaf's rows, each
@@ -3646,23 +3789,31 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
   # with the scope of the person typing (a handler answers for a scope, not
   # a uuid — a site admin sees more than their own memberships). For `@` the
   # host's `mention_people` come first, in its order and narrowed by the
-  # query, then core's search, each person once. No viewer, an unknown
-  # trigger, a raise or an exit: nothing.
+  # query, then core's search, each person once. A thread that limits who can
+  # be mentioned (`PhoenixKitComments.mentionable/3`) limits both. No viewer, an
+  # unknown trigger, a raise or an exit: nothing.
   @doc false
   @spec mention_suggestions(map(), String.t(), String.t() | nil) :: [map()]
+  def mention_suggestions(%{mention_records: false}, "#", _query), do: []
+
   def mention_suggestions(%{current_user: %{uuid: user_uuid}} = assigns, trigger, query)
       when trigger in ["@", "#"] do
     kind = if trigger == "@", do: :user, else: :resource
     query = to_string(query)
+    scope = assigns_event_scope(assigns)
+    people = if kind == :user, do: thread_people(assigns, scope), else: :all
 
     found =
       PhoenixKit.Mentions.search(kind, query,
-        scope: assigns_event_scope(assigns),
+        scope: scope,
         user_uuid: user_uuid,
+        only: people,
         limit: @mention_limit
       )
 
+    # Filtered here too: a core older than `only:` ignores it.
     (host_people(assigns, kind, query) ++ found)
+    |> Enum.filter(&(kind == :resource or in_thread?(people, &1[:uuid])))
     |> Enum.uniq_by(&{&1[:type], to_string(&1[:uuid])})
     |> Enum.flat_map(&mention_result(kind, &1))
     |> Enum.take(@mention_limit)
@@ -3875,7 +4026,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
           notify={if @ctx.leaf_notify?, do: {__MODULE__, @ctx.id}}
           mentions={@ctx.leaf_notify? and @ctx.mentions_on}
           suggestions={
-            if @ctx.leaf_notify? and @ctx.mentions_on, do: leaf_mention_suggestions(), else: []
+            if @ctx.leaf_notify? and @ctx.mentions_on, do: leaf_mention_suggestions(@ctx.mention_records), else: []
           }
           preset={:advanced}
           placeholder={@placeholder}
@@ -3891,7 +4042,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
           style_nonce={PhoenixKitComments.Web.CSP.nonce(:style)}
         />
         <p :if={@ctx.leaf_notify? and @ctx.mentions_on} class="text-xs opacity-50">
-          {gettext("Type @ to mention someone, # to link a record.")}
+          {mention_hint(@ctx)}
         </p>
       <% else %>
         <textarea
@@ -3900,11 +4051,12 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
           class="textarea textarea-sm w-full min-h-0 field-sizing-content max-h-64"
           rows="1"
           phx-debounce="150"
-          phx-hook={@ctx.mentions_on && "MentionInput"}
+          phx-hook={@ctx.textarea_mentions && "MentionInput"}
+          data-mention-target={@ctx.textarea_mentions == :component && @ctx.myself}
           id={"#{@ctx.id}-new-comment-#{@suffix}-#{@ctx[:draft_seq] || 0}"}
         ><%= @ctx.new_comment %></textarea>
-        <p :if={@ctx.mentions_on} class="text-xs opacity-50">
-          {gettext("Type @ to mention someone, # to link a record.")}
+        <p :if={@ctx.textarea_mentions} class="text-xs opacity-50">
+          {mention_hint(@ctx)}
         </p>
       <% end %>
       </div>

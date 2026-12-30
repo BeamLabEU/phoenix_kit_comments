@@ -63,6 +63,8 @@ defmodule PhoenixKitComments.Test.HostLive do
      # `?project=on|default_on|raises|exits|counts`: the `project_attribution`
      # attr ("Post as Acme"). Absent, the attr is not passed.
      |> update(:acting_attrs, &Map.merge(&1, project_attrs(params["project"])))
+     # `?mentions=plain|people`: the plain textarea, for `people` without `#`.
+     |> update(:acting_attrs, &Map.merge(&1, mention_attrs(params["mentions"])))
      |> assign(:comments_updated, nil)}
   end
 
@@ -120,6 +122,10 @@ defmodule PhoenixKitComments.Test.HostLive do
   defp acting_attrs("by_viewer"), do: %{acting_person: &__MODULE__.acting_by_viewer/2}
   defp acting_attrs("raises"), do: %{acting_person: fn _comment, _scope -> raise "host bug" end}
   defp acting_attrs("junk"), do: %{acting_person: fn _comment, _scope -> :everything end}
+
+  defp mention_attrs(nil), do: %{}
+  defp mention_attrs("plain"), do: %{rich_text: false}
+  defp mention_attrs("people"), do: %{rich_text: false, mention_records: false}
 
   defp transform_attrs(nil), do: %{}
   defp transform_attrs("short"), do: %{text_transform: &__MODULE__.short_refs/2}

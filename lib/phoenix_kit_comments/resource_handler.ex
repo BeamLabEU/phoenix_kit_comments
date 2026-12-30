@@ -131,6 +131,41 @@ defmodule PhoenixKitComments.ResourceHandler do
   """
   @callback moderatable_resources(resource_type(), scope :: term()) :: :all | [String.t()]
 
+  @doc """
+  Who can be mentioned in this record's thread: `:all` (everyone core's
+  search offers, as without this callback) or a list of user uuids, and then
+  nobody else can. For a thread whose readers must not learn who else uses the
+  site.
+
+  Asked with the thread and the scope of the person it is about:
+
+    * the WRITER, when they type `@` and again when a comment is published or
+      edited, before anyone is notified. A mention typed by hand is a mention
+      like any other, so someone off the list is never notified, whatever the
+      text says;
+    * the READER, once per load of a thread that mentions someone. A person off
+      the list is shown as the text the writer typed: no name is looked up, no
+      picture, no link.
+
+  `scope` is a `PhoenixKit.Users.Auth.Scope`, or `nil` for a visitor who is
+  not signed in. When a comment is approved later, it is the author's scope
+  read from the database, without the person who was acting for an
+  organization.
+
+  A raise, an exit or any other answer means nobody. The list only narrows:
+  a person core's search leaves out (a deactivated account, one with no
+  permission at all) is not offered for being on it. Keep it quick, it is
+  asked for every letter typed after `@`.
+
+      def mentionable(%{resource_type: "order", resource_uuid: uuid, scope: _scope}),
+        do: MyApp.Orders.participant_uuids(uuid)
+  """
+  @callback mentionable(%{
+              resource_type: resource_type(),
+              resource_uuid: resource_uuid(),
+              scope: term()
+            }) :: :all | [Ecto.UUID.t()]
+
   @doc "A comment was created. Check `comment.parent_uuid` to tell a reply apart."
   @callback on_comment_created(resource_type(), resource_uuid(), Comment.t()) :: any()
 
@@ -167,6 +202,7 @@ defmodule PhoenixKitComments.ResourceHandler do
 
   @optional_callbacks resolve_comment_resources: 1,
                       moderatable_resources: 2,
+                      mentionable: 1,
                       on_comment_created: 3,
                       on_comment_published: 3,
                       on_comment_deleted: 3,
@@ -191,12 +227,13 @@ defmodule PhoenixKitComments.ResourceHandler do
 
   `resolve_comment_resources/1` is asked by core's `PhoenixKit.ResourceLinks`
   (titles and links); `moderatable_resources/2` by this package's
-  moderation scope (`PhoenixKitComments.moderation_scope/1`). Neither goes
-  through the event dispatcher, so checks over "the events" exclude them
+  moderation scope (`PhoenixKitComments.moderation_scope/1`); `mentionable/1`
+  by `PhoenixKitComments.mentionable/3`. None goes through the event dispatcher, so checks over "the events" exclude them
   rather than assume the contract is uniform.
   """
   @spec lookup_callbacks() :: [{atom(), arity()}]
-  def lookup_callbacks, do: [moderatable_resources: 2, resolve_comment_resources: 1]
+  def lookup_callbacks,
+    do: [mentionable: 1, moderatable_resources: 2, resolve_comment_resources: 1]
 
   @doc """
   The comment-event callbacks, i.e. everything except the lookups

@@ -2,6 +2,22 @@
 
 All notable changes to PhoenixKitComments will be documented in this file.
 
+## Unreleased
+
+### Added
+
+- **A resource handler can decide who can be mentioned in a thread**: the optional `mentionable/1`
+  callback of `PhoenixKitComments.ResourceHandler`, asked with
+  `%{resource_type: type, resource_uuid: uuid, scope: scope}`, answers `:all` or the user uuids. Nobody
+  else is then suggested after `@`, notified, or shown by their current name, a mention typed by hand
+  included, for new comments, edits and approvals alike. A handler that fails means nobody. A type whose
+  handler has no such callback works as before.
+- **`mention_records={false}` on `CommentsComponent`** offers people (`@`) without records (`#`).
+- In a thread with either limit the component answers the plain textarea's search itself, so the page
+  needs no `use PhoenixKit.Mentions.Live`. This needs a PhoenixKit newer than 3.14.1 and its
+  `phoenix_kit.js`; on 3.14.1 the plain textarea of such a thread offers no mentions, and the rule
+  holds everywhere else.
+
 ## 0.11.0 - 2026-12-28
 
 No migration. **Requires PhoenixKit 3.14.1** (`>= 3.14.1 and < 4.0.0`; it was `>= 3.12.0`): update core and this module together (`mix deps.update phoenix_kit leaf phoenix_kit_comments`). If attachments are on, 0.9.0 and 0.10.0 crash the page on core 3.13.0 and later; this release fixes it.

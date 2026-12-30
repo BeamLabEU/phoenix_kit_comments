@@ -61,6 +61,10 @@ defmodule PhoenixKitComments do
     type's records a holder of the base `comments` key may moderate comments
     on (`:all` or resource uuids). Without it the type is invisible to them;
     see `moderation_scope/1`.
+  * `mentionable(%{resource_type: type, resource_uuid: uuid, scope: scope})` —
+    not an event: who can be mentioned in this thread (`:all` or user uuids).
+    Without it, everyone core's search offers; see
+    `PhoenixKitComments.ResourceHandler`.
 
   The reaction callbacks fire only when the reaction state actually changed
   (`{:ok, :liked}` / `{:ok, :unliked}` …), never on `:already_liked` no-ops.
@@ -107,6 +111,7 @@ defmodule PhoenixKitComments do
   alias PhoenixKit.PubSubHelper
   alias PhoenixKit.ResourceLinks
   alias PhoenixKit.Settings
+  alias PhoenixKit.Users.Auth
   alias PhoenixKit.Users.Auth.Scope
   alias PhoenixKit.Users.Auth.User
   alias PhoenixKit.Users.Permissions
@@ -3088,20 +3093,106 @@ defmodule PhoenixKitComments do
   # and one that is never approved never pings. An edit that only keeps a
   # mention pings nobody: `sync/4` answers what is new and delivery is
   # claimed once. Never fails the caller.
-  @spec sync_comment_mentions(Comment.t(), String.t() | nil) :: :ok
-  def sync_comment_mentions(%Comment{status: "published"} = comment, actor_uuid) do
+  #
+  # `scope` is the writer's, for the thread's own rule on who can be mentioned
+  # (`mentionable/3`); without one it is read from the database. The rule is
+  # asked before the lock: a handler's failed query must not take the
+  # transaction with it. Someone off the list stays indexed and unnotified.
+  @spec sync_comment_mentions(Comment.t(), String.t() | nil, term()) :: :ok
+  def sync_comment_mentions(comment, actor_uuid, scope \\ nil)
+
+  def sync_comment_mentions(%Comment{status: "published"} = comment, actor_uuid, scope) do
+    allowed = notifiable(comment, actor_uuid, scope)
+
     with_locked_comment(comment.uuid, fn
       %Comment{status: "published", content: content} = current when content == comment.content ->
-        deliver_mentions(current, actor_uuid)
+        deliver_mentions(current, actor_uuid, allowed)
 
       _ ->
         :ok
     end)
   end
 
-  def sync_comment_mentions(_comment, _actor_uuid), do: :ok
+  def sync_comment_mentions(_comment, _actor_uuid, _scope), do: :ok
 
-  defp deliver_mentions(comment, actor_uuid) do
+  defp notifiable(%Comment{} = comment, actor_uuid, scope) do
+    if mention_rule?(comment.resource_type) and String.contains?(comment.content || "", "@[") do
+      mentionable(comment.resource_type, comment.resource_uuid, scope || writer_scope(actor_uuid))
+    else
+      :all
+    end
+  end
+
+  # `nil` when the account cannot be read: the handler decides for a visitor.
+  defp writer_scope(uuid) when is_binary(uuid) do
+    case Auth.get_user(uuid) do
+      nil -> nil
+      user -> Scope.for_user(user)
+    end
+  rescue
+    _ -> nil
+  catch
+    :exit, _ -> nil
+  end
+
+  defp writer_scope(_uuid), do: nil
+
+  @doc """
+  Whether this type's resource handler decides who can be mentioned
+  (`c:PhoenixKitComments.ResourceHandler.mentionable/1`). When the handlers
+  cannot be read, yes: `mentionable/3` then answers nobody.
+  """
+  @spec mention_rule?(String.t() | nil) :: boolean()
+  def mention_rule?(resource_type) do
+    case ResourceLinks.handlers()[resource_type] do
+      handler when is_atom(handler) and not is_nil(handler) ->
+        Code.ensure_loaded?(handler) and function_exported?(handler, :mentionable, 1)
+
+      _ ->
+        false
+    end
+  rescue
+    _ -> true
+  catch
+    :exit, _ -> true
+  end
+
+  @doc """
+  Who can be mentioned in a record's thread, for the person `scope` is about:
+  `:all`, or the uuids of the only people who can (lower case, `[]` for
+  nobody). The answer of the record's handler; `:all` when it has no
+  `c:PhoenixKitComments.ResourceHandler.mentionable/1`. A handler that raises,
+  exits or answers anything else means nobody.
+  """
+  @spec mentionable(String.t() | nil, String.t() | nil, term()) :: :all | [String.t()]
+  def mentionable(resource_type, resource_uuid, scope) do
+    if mention_rule?(resource_type) do
+      thread = %{resource_type: resource_type, resource_uuid: resource_uuid, scope: scope}
+      handler = Map.fetch!(ResourceLinks.handlers(), resource_type)
+      thread |> handler.mentionable() |> mentionable_answer(resource_type)
+    else
+      :all
+    end
+  rescue
+    error -> no_one_mentionable(resource_type, inspect(error.__struct__))
+  catch
+    kind, _reason -> no_one_mentionable(resource_type, to_string(kind))
+  end
+
+  defp mentionable_answer(:all, _resource_type), do: :all
+
+  defp mentionable_answer(uuids, _resource_type) when is_list(uuids),
+    do: for(uuid <- uuids, is_binary(uuid), do: String.downcase(uuid))
+
+  defp mentionable_answer(_other, resource_type),
+    do: no_one_mentionable(resource_type, "unexpected answer")
+
+  defp no_one_mentionable(resource_type, what) do
+    Logger.warning("[Comments] mentionable/1 failed for #{inspect(resource_type)}: #{what}")
+    []
+  end
+
+  defp deliver_mentions(comment, actor_uuid, allowed) do
     case PhoenixKit.Mentions.sync(
            "comment",
            comment.uuid,
@@ -3111,7 +3202,7 @@ defmodule PhoenixKitComments do
          ) do
       {:ok, [_ | _] = new} ->
         PhoenixKit.Mentions.notify(
-          new,
+          Enum.filter(new, &(allowed == :all or String.downcase(&1.target_uuid) in allowed)),
           source_type: comment.resource_type,
           source_uuid: comment.resource_uuid,
           preview: comment.content,

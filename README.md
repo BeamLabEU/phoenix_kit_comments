@@ -187,6 +187,10 @@ Handler modules can implement:
 - `moderatable_resources/2` — `(resource_type, scope)` → `:all` or the resource
   uuids whose comments a holder of the base `comments` key may moderate.
   Without it, comments on the type are invisible to them (fail closed)
+- `mentionable/1` — `%{resource_type: ..., resource_uuid: ..., scope: ...}` → `:all`
+  or the uuids of the only people who can be mentioned in that thread: suggested
+  after `@`, notified, and shown by name. For a site whose users must not learn of
+  each other. Without it, everyone core's search offers; a failure means nobody
 
 ### Attachment folder
 
