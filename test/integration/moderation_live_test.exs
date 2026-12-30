@@ -434,25 +434,49 @@ defmodule PhoenixKitComments.Web.ModerationLiveTest do
       assert row.metadata["file_uuid"] == file.uuid
     end
 
-    test "the only thing an attachment-only comment shows is kept until it is deleted",
+    test "an attachment-only comment's file is removed with the comment, in one step",
          %{conn: conn, scope: scope, author: author} do
       {comment, file} = with_attachment(author)
       Repo.update_all(from(c in Comment, where: c.uuid == ^comment.uuid), set: [content: ""])
       {:ok, view, _html} = live(put_test_scope(conn, scope), @path)
       render_hook(view, "view_comment", %{"uuid" => comment.uuid})
 
-      detach = fn ->
-        view
-        |> element("#modal-attachment-#{file.uuid} button[phx-click='detach_attachment']")
-        |> render_click()
-      end
+      # Removing the file alone would leave a blank comment: that button is
+      # not offered, and a crafted event is still refused.
+      refute has_element?(
+               view,
+               "#modal-attachment-#{file.uuid} button[phx-click='detach_attachment']"
+             )
 
-      assert detach.() =~ "Delete the comment first"
+      assert render_hook(view, "detach_attachment", %{
+               "uuid" => comment.uuid,
+               "file" => file.uuid
+             }) =~ "Delete the comment first"
+
       assert [_] = PhoenixKitComments.list_comment_media(comment.uuid)
 
-      {:ok, _} = PhoenixKitComments.delete_comment(Repo.get!(Comment, comment.uuid))
-      assert detach.() =~ "Attachment removed from the comment"
+      html =
+        view
+        |> element(
+          "#modal-attachment-#{file.uuid} button[phx-click='delete_and_detach_attachment']"
+        )
+        |> render_click()
+
+      assert html =~ "Comment deleted and attachment removed"
       assert PhoenixKitComments.list_comment_media(comment.uuid) == []
+      assert Repo.get!(Comment, comment.uuid).status == "deleted"
+    end
+
+    test "a comment with text offers only Remove attachment",
+         %{conn: conn, scope: scope, author: author} do
+      {comment, file} = with_attachment(author)
+      {:ok, view, _html} = live(put_test_scope(conn, scope), @path)
+      render_hook(view, "view_comment", %{"uuid" => comment.uuid})
+
+      refute has_element?(
+               view,
+               "#modal-attachment-#{file.uuid} button[phx-click='delete_and_detach_attachment']"
+             )
     end
 
     test "a crafted detach for a file the comment does not carry changes nothing",

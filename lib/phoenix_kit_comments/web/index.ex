@@ -217,6 +217,42 @@ defmodule PhoenixKitComments.Web.Index do
     end
   end
 
+  # The one-step way out when the attachment is all the comment shows: the
+  # comment is deleted (a soft delete, as the Delete action), and then the
+  # file is taken off it, so the file can leave the media library. Without
+  # this the moderator had to close the modal, delete the comment, open it
+  # again and only then remove the attachment.
+  @impl true
+  def handle_event("delete_and_detach_attachment", params, socket) do
+    rule = moderation_rule(socket)
+
+    with :ok <- check_authorization(socket),
+         %Comment{} = comment <-
+           PhoenixKitComments.get_comment_for_moderation(params["uuid"], rule),
+         :ok <- delete_unless_deleted(comment, Actor.opts(socket)),
+         {:ok, _media} <-
+           PhoenixKitComments.detach_comment_media(comment, params["file"], Actor.opts(socket)) do
+      {:noreply,
+       socket
+       |> refresh(rule, close_modal: false)
+       |> reload_viewing_comment(comment.uuid, rule)
+       |> put_flash(:info, gettext("Comment deleted and attachment removed"))}
+    else
+      {:error, :unauthorized} ->
+        {:noreply, put_flash(socket, :error, gettext("Not authorized"))}
+
+      nil ->
+        {:noreply, put_flash(socket, :error, gettext("Comment not found"))}
+
+      {:error, _reason} ->
+        {:noreply,
+         socket
+         |> refresh(rule, close_modal: false)
+         |> reload_viewing_comment(params["uuid"], rule)
+         |> put_flash(:error, gettext("Could not remove this attachment"))}
+    end
+  end
+
   @impl true
   def handle_event("close_comment", _params, socket) do
     {:noreply, assign(socket, :viewing_comment, nil)}
@@ -938,6 +974,27 @@ defmodule PhoenixKitComments.Web.Index do
     do: media |> Enum.filter(&match?(%{file: %{}}, &1)) |> Enum.sort_by(& &1.position)
 
   defp modal_attachments(_comment), do: []
+
+  # Whether removing an attachment from the modal's comment would leave it
+  # showing nothing (`PhoenixKitComments.detach_comment_media/3` refuses that
+  # while the comment is not deleted): then the modal offers "Delete comment
+  # and remove attachment" in one step instead.
+  defp attachment_is_all_content?(%{status: "deleted"}), do: false
+
+  defp attachment_is_all_content?(comment) do
+    attachment_count(comment) == 1 and blank_content?(comment.content) and
+      is_nil(comment_gif_url(comment))
+  end
+
+  defp delete_unless_deleted(%Comment{status: "deleted"}, _opts), do: :ok
+
+  defp delete_unless_deleted(%Comment{} = comment, opts) do
+    case PhoenixKitComments.delete_comment(comment, opts) do
+      {:ok, _deleted} -> :ok
+      {:error, :already_deleted} -> :ok
+      {:error, reason} -> {:error, reason}
+    end
+  end
 
   defp media_placeholder(comment) do
     if comment_gif_url(comment), do: gettext("GIF"), else: gettext("Attachment")

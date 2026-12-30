@@ -1354,3 +1354,18 @@ msgstr "En attente d’approbation"
 #, elixir-autogen, elixir-format
 msgid "Waiting for a moderator. Until it is approved, only you can see this comment."
 msgstr "En attente d’un modérateur. Tant qu’il n’est pas approuvé, vous seul voyez ce commentaire."
+
+#: lib/phoenix_kit_comments/web/index.ex:239
+#, elixir-autogen, elixir-format
+msgid "Comment deleted and attachment removed"
+msgstr "Commentaire supprimé et pièce jointe retirée"
+
+#: lib/phoenix_kit_comments/web/index.html.heex:432
+#, elixir-autogen, elixir-format
+msgid "This attachment is all the comment shows, so the comment is deleted too. Delete the comment and remove the attachment? The file can then be deleted from the media library."
+msgstr "Cette pièce jointe est tout ce que montre le commentaire : le commentaire est donc supprimé aussi. Supprimer le commentaire et retirer la pièce jointe ? Le fichier pourra ensuite être supprimé de la médiathèque."
+
+#: lib/phoenix_kit_comments/web/index.html.heex:438
+#, elixir-autogen, elixir-format
+msgid "Delete comment and remove attachment"
+msgstr "Supprimer le commentaire et retirer la pièce jointe"

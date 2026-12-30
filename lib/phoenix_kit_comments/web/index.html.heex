@@ -418,7 +418,27 @@
               class="flex flex-col items-start gap-1"
             >
               <CommentsComponent.render_attachment media={media} />
+              <%!-- The file is all the comment shows: removing it alone is
+                   refused (it would leave a blank comment), so the comment is
+                   deleted and the file removed in one step. --%>
               <button
+                :if={attachment_is_all_content?(@viewing_comment)}
+                type="button"
+                phx-click="delete_and_detach_attachment"
+                phx-value-uuid={@viewing_comment.uuid}
+                phx-value-file={media.file_uuid}
+                data-confirm={
+                  gettext(
+                    "This attachment is all the comment shows, so the comment is deleted too. Delete the comment and remove the attachment? The file can then be deleted from the media library."
+                  )
+                }
+                class="btn btn-ghost btn-xs text-error"
+              >
+                <.icon name="hero-trash" class="w-3.5 h-3.5" />
+                {gettext("Delete comment and remove attachment")}
+              </button>
+              <button
+                :if={not attachment_is_all_content?(@viewing_comment)}
                 type="button"
                 phx-click="detach_attachment"
                 phx-value-uuid={@viewing_comment.uuid}

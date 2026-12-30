@@ -1354,3 +1354,18 @@ msgstr "Ootab kinnitamist"
 #, elixir-autogen, elixir-format
 msgid "Waiting for a moderator. Until it is approved, only you can see this comment."
 msgstr "Ootab moderaatorit. Kuni seda pole kinnitatud, näete seda kommentaari ainult teie."
+
+#: lib/phoenix_kit_comments/web/index.ex:239
+#, elixir-autogen, elixir-format
+msgid "Comment deleted and attachment removed"
+msgstr "Kommentaar kustutatud ja manus eemaldatud"
+
+#: lib/phoenix_kit_comments/web/index.html.heex:432
+#, elixir-autogen, elixir-format
+msgid "This attachment is all the comment shows, so the comment is deleted too. Delete the comment and remove the attachment? The file can then be deleted from the media library."
+msgstr "See manus on kõik, mida kommentaar näitab, seega kustutatakse ka kommentaar. Kas kustutada kommentaar ja eemaldada manus? Seejärel saab faili meediateegist kustutada."
+
+#: lib/phoenix_kit_comments/web/index.html.heex:438
+#, elixir-autogen, elixir-format
+msgid "Delete comment and remove attachment"
+msgstr "Kustuta kommentaar ja eemalda manus"

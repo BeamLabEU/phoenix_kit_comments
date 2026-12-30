@@ -1354,3 +1354,18 @@ msgstr "Wartet auf Freigabe"
 #, elixir-autogen, elixir-format
 msgid "Waiting for a moderator. Until it is approved, only you can see this comment."
 msgstr "Wartet auf einen Moderator. Bis zur Freigabe sehen nur Sie diesen Kommentar."
+
+#: lib/phoenix_kit_comments/web/index.ex:239
+#, elixir-autogen, elixir-format
+msgid "Comment deleted and attachment removed"
+msgstr "Kommentar gelöscht und Anhang entfernt"
+
+#: lib/phoenix_kit_comments/web/index.html.heex:432
+#, elixir-autogen, elixir-format
+msgid "This attachment is all the comment shows, so the comment is deleted too. Delete the comment and remove the attachment? The file can then be deleted from the media library."
+msgstr "Dieser Anhang ist alles, was der Kommentar zeigt, daher wird auch der Kommentar gelöscht. Kommentar löschen und Anhang entfernen? Die Datei kann danach aus der Mediathek gelöscht werden."
+
+#: lib/phoenix_kit_comments/web/index.html.heex:438
+#, elixir-autogen, elixir-format
+msgid "Delete comment and remove attachment"
+msgstr "Kommentar löschen und Anhang entfernen"
