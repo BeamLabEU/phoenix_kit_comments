@@ -434,25 +434,102 @@ defmodule PhoenixKitComments.Web.ModerationLiveTest do
       assert row.metadata["file_uuid"] == file.uuid
     end
 
-    test "the only thing an attachment-only comment shows is kept until it is deleted",
+    test "an attachment-only comment's file is removed with the comment, in one step",
          %{conn: conn, scope: scope, author: author} do
       {comment, file} = with_attachment(author)
       Repo.update_all(from(c in Comment, where: c.uuid == ^comment.uuid), set: [content: ""])
       {:ok, view, _html} = live(put_test_scope(conn, scope), @path)
       render_hook(view, "view_comment", %{"uuid" => comment.uuid})
 
-      detach = fn ->
-        view
-        |> element("#modal-attachment-#{file.uuid} button[phx-click='detach_attachment']")
-        |> render_click()
-      end
+      # Removing the file alone would leave a blank comment: that button is
+      # not offered, and a crafted event is still refused.
+      refute has_element?(
+               view,
+               "#modal-attachment-#{file.uuid} button[phx-click='detach_attachment']"
+             )
 
-      assert detach.() =~ "Delete the comment first"
+      assert render_hook(view, "detach_attachment", %{
+               "uuid" => comment.uuid,
+               "file" => file.uuid
+             }) =~ "Delete the comment first"
+
       assert [_] = PhoenixKitComments.list_comment_media(comment.uuid)
 
-      {:ok, _} = PhoenixKitComments.delete_comment(Repo.get!(Comment, comment.uuid))
-      assert detach.() =~ "Attachment removed from the comment"
+      html =
+        view
+        |> element(
+          "#modal-attachment-#{file.uuid} button[phx-click='delete_and_detach_attachment']"
+        )
+        |> render_click()
+
+      assert html =~ "Comment deleted and attachment removed"
       assert PhoenixKitComments.list_comment_media(comment.uuid) == []
+      assert Repo.get!(Comment, comment.uuid).status == "deleted"
+      # Nothing is left in it to show, so the window closes.
+      refute has_element?(view, ".modal.modal-open")
+    end
+
+    test "a window left behind by an edit deletes nothing and catches up",
+         %{conn: conn, scope: scope, author: author} do
+      {comment, file} = with_attachment(author)
+
+      set_content =
+        &Repo.update_all(from(c in Comment, where: c.uuid == ^comment.uuid), set: [content: &1])
+
+      button = &"#modal-attachment-#{file.uuid} button[phx-click='#{&1}']"
+
+      set_content.("")
+      {:ok, view, _html} = live(put_test_scope(conn, scope), @path)
+      render_hook(view, "view_comment", %{"uuid" => comment.uuid})
+
+      set_content.("text added since")
+      html = view |> element(button.("delete_and_detach_attachment")) |> render_click()
+
+      assert html =~ "Nothing was deleted"
+      assert Repo.get!(Comment, comment.uuid).status == "pending"
+      assert [_] = PhoenixKitComments.list_comment_media(comment.uuid)
+      refute has_element?(view, button.("delete_and_detach_attachment"))
+
+      # The other way round: the text is gone, Remove attachment is refused,
+      # and the window then offers the one-step way out.
+      set_content.("")
+      html = view |> element(button.("detach_attachment")) |> render_click()
+
+      assert html =~ "Delete the comment first"
+      refute has_element?(view, button.("detach_attachment"))
+      assert has_element?(view, button.("delete_and_detach_attachment"))
+    end
+
+    test "a crafted delete for a file the comment does not carry keeps the comment",
+         %{conn: conn, scope: scope, author: author} do
+      {comment, _file} = with_attachment(author)
+      Repo.update_all(from(c in Comment, where: c.uuid == ^comment.uuid), set: [content: ""])
+      {:ok, view, _html} = live(put_test_scope(conn, scope), @path)
+
+      assert render_hook(view, "delete_and_detach_attachment", %{
+               "uuid" => comment.uuid,
+               "file" => Ecto.UUID.generate()
+             }) =~ "Could not remove this attachment"
+
+      assert Repo.get!(Comment, comment.uuid).status == "pending"
+      assert [_] = PhoenixKitComments.list_comment_media(comment.uuid)
+    end
+
+    test "a comment with text offers only Remove attachment",
+         %{conn: conn, scope: scope, author: author} do
+      {comment, file} = with_attachment(author)
+      {:ok, view, _html} = live(put_test_scope(conn, scope), @path)
+      render_hook(view, "view_comment", %{"uuid" => comment.uuid})
+
+      assert has_element?(
+               view,
+               "#modal-attachment-#{file.uuid} button[phx-click='detach_attachment']"
+             )
+
+      refute has_element?(
+               view,
+               "#modal-attachment-#{file.uuid} button[phx-click='delete_and_detach_attachment']"
+             )
     end
 
     test "a crafted detach for a file the comment does not carry changes nothing",

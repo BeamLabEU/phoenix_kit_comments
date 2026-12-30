@@ -247,7 +247,9 @@ Deleting a comment keeps its attachments (it is a soft delete), so it does not
 free the file. A moderator frees it with **Remove attachment** in the comment's
 window on the moderation page, which shows each attachment as the thread does;
 the comment stays, the removal is logged (`comments.media_detached`), and the
-file can then be trashed.
+file can then be trashed. When the attachment is all the comment shows, the
+window offers **Delete comment and remove attachment** instead
+(`PhoenixKitComments.delete_comment_with_attachment/3`).
 
 ### Live updates across sessions
 

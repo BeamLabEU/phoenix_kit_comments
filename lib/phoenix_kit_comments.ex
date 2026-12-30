@@ -1141,18 +1141,23 @@ defmodule PhoenixKitComments do
     end
 
     with {:ok, {:changed, deleted, _previous}} <- transition_locked(uuid, decide) do
-      notify_resource_handler(
-        :on_comment_deleted,
-        deleted.resource_type,
-        deleted.resource_uuid,
-        deleted
-      )
-
-      broadcast_change(deleted.resource_type, deleted.resource_uuid, :deleted)
-      forget_mentions(deleted)
-
-      Activity.log_comment({:ok, deleted}, "comments.comment_deleted", opts)
+      announce_deleted(deleted, opts)
     end
+  end
+
+  # The side effects of a deletion, once its transaction has ended.
+  defp announce_deleted(deleted, opts) do
+    notify_resource_handler(
+      :on_comment_deleted,
+      deleted.resource_type,
+      deleted.resource_uuid,
+      deleted
+    )
+
+    broadcast_change(deleted.resource_type, deleted.resource_uuid, :deleted)
+    forget_mentions(deleted)
+
+    Activity.log_comment({:ok, deleted}, "comments.comment_deleted", opts)
   end
 
   # One status change, decided on the row as it is NOW: read under
@@ -2270,22 +2275,87 @@ defmodule PhoenixKitComments do
   when the comment does not carry that file, or `{:error, :only_content}`
   when the file is all a comment that is not deleted shows (no text, no GIF,
   no other attachment): taking it would leave a blank comment on the page,
-  so the comment is deleted first, then the file detached.
+  so the comment is deleted first, then the file detached
+  (`delete_comment_with_attachment/3` does both).
   """
   @spec detach_comment_media(Comment.t(), term(), keyword()) ::
           {:ok, CommentMedia.t()} | {:error, :not_found | :only_content | Ecto.Changeset.t()}
   def detach_comment_media(%Comment{} = comment, file_uuid, opts \\ []) do
     with {:ok, media} <- detach_locked(comment.uuid, file_uuid) do
-      Activity.log_comment(
-        {:ok, comment},
-        "comments.media_detached",
-        Keyword.put(opts, :extra_metadata, %{"file_uuid" => media.file_uuid})
-      )
-
+      log_detached(comment, media, opts)
       broadcast_change(comment.resource_type, comment.resource_uuid, :updated)
       {:ok, media}
     end
   end
+
+  defp log_detached(comment, media, opts) do
+    Activity.log_comment(
+      {:ok, comment},
+      "comments.media_detached",
+      Keyword.put(opts, :extra_metadata, %{"file_uuid" => media.file_uuid})
+    )
+  end
+
+  @doc """
+  Soft-deletes a comment that shows nothing but one attachment, and removes
+  that attachment from it: the case `detach_comment_media/3` refuses with
+  `:only_content`.
+
+  Both happen in one transaction, decided on the row as it is then, or
+  neither does. `{:error, :not_found}` when the comment does not carry that
+  file, `{:error, :other_content}` when the comment shows something else as
+  well (text or a GIF added since the caller looked, another attachment):
+  such a comment is not deleted for its file. On a comment that is already
+  deleted only the attachment is removed. Has the side effects of
+  `delete_comment/2` and of `detach_comment_media/3`.
+  """
+  @spec delete_comment_with_attachment(Comment.t(), term(), keyword()) ::
+          {:ok, CommentMedia.t()} | {:error, :not_found | :other_content | Ecto.Changeset.t()}
+  def delete_comment_with_attachment(%Comment{uuid: uuid}, file_uuid, opts \\ []) do
+    result =
+      with_locked_attachment(uuid, file_uuid, fn current, media, row ->
+        cond do
+          current.status == "deleted" ->
+            {:unchanged, current, delete_or_rollback(row)}
+
+          leaves_something?(current, media) ->
+            {:refused, :other_content}
+
+          true ->
+            # The status first: its changeset wants the comment to have
+            # content, and the attachment is the content.
+            {:changed, deleted, _previous} =
+              apply_transition(current, {:change, %{status: "deleted"}})
+
+            {:changed, deleted, delete_or_rollback(row)}
+        end
+      end)
+
+    case result do
+      {:ok, {:changed, deleted, media}} ->
+        announce_deleted(deleted, opts)
+        log_detached(deleted, media, opts)
+        {:ok, media}
+
+      {:ok, {:unchanged, comment, media}} ->
+        log_detached(comment, media, opts)
+        broadcast_change(comment.resource_type, comment.resource_uuid, :updated)
+        {:ok, media}
+
+      {:error, _reason} = error ->
+        error
+    end
+  end
+
+  @doc """
+  Whether one attachment is all a comment shows, so that
+  `detach_comment_media/3` would refuse to remove it. Needs `media` loaded.
+  """
+  @spec attachment_only?(Comment.t()) :: boolean()
+  def attachment_only?(%Comment{media: [_] = media} = comment),
+    do: not leaves_something?(comment, media)
+
+  def attachment_only?(%Comment{}), do: false
 
   # The "only content" check and the detach run under the comment row's
   # lock, on the row as it is now: unlocked, two removals at the same moment
@@ -2296,17 +2366,25 @@ defmodule PhoenixKitComments do
   # A refusal is a value, as in `transition_locked/2`: a rollback would
   # abort a host's enclosing transaction with nothing written here.
   defp detach_locked(comment_uuid, file_uuid) do
+    with_locked_attachment(comment_uuid, file_uuid, fn current, media, row ->
+      if leaves_something?(current, media),
+        do: delete_or_rollback(row),
+        else: {:refused, :only_content}
+    end)
+  end
+
+  # Runs `fun` with the locked comment, all its media rows and the one for
+  # `file_uuid`; `:not_found` when the comment does not carry that file.
+  defp with_locked_attachment(comment_uuid, file_uuid, fun) do
     repo().transaction(fn ->
       with %Comment{} = current <-
              repo().one(from(c in Comment, where: c.uuid == ^comment_uuid, lock: "FOR UPDATE")),
            {:ok, file_uuid} <- Ecto.UUID.cast(file_uuid),
            media = list_comment_media(comment_uuid, preload: []),
-           %CommentMedia{} = row <- Enum.find(media, &(&1.file_uuid == file_uuid)),
-           true <- leaves_something?(current, media) do
-        delete_or_rollback(row)
+           %CommentMedia{} = row <- Enum.find(media, &(&1.file_uuid == file_uuid)) do
+        fun.(current, media, row)
       else
         missing when missing in [nil, :error] -> {:refused, :not_found}
-        false -> {:refused, :only_content}
       end
     end)
     |> case do

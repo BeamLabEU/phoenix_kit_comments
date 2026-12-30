@@ -551,6 +551,85 @@ defmodule PhoenixKitComments.Integration.ContextHardeningTest do
     end
   end
 
+  describe "delete_comment_with_attachment/3" do
+    test "deletes the comment and frees the file, each logged and told once", %{author: author} do
+      {comment, file} = attachment_only(author)
+      PhoenixKitComments.subscribe(@type_name, comment.resource_uuid)
+
+      assert {:ok, media} =
+               PhoenixKitComments.delete_comment_with_attachment(comment, file.uuid,
+                 actor_uuid: author.uuid
+               )
+
+      assert media.file_uuid == file.uuid
+      assert Repo.get!(Comment, comment.uuid).status == "deleted"
+      assert PhoenixKitComments.list_comment_media(comment.uuid) == []
+
+      uuid = comment.uuid
+      assert_received {:deleted, ^uuid}
+      refute_received {:deleted, _}
+      assert_received {:comments_updated, %{action: :deleted}}
+      refute_received {:comments_updated, _}
+
+      assert_activity_logged("comments.comment_deleted",
+        resource_uuid: comment.uuid,
+        actor_uuid: author.uuid
+      )
+
+      row =
+        assert_activity_logged("comments.media_detached",
+          resource_uuid: comment.uuid,
+          actor_uuid: author.uuid
+        )
+
+      assert row.metadata["file_uuid"] == file.uuid
+    end
+
+    test "deletes nothing for a file the comment does not carry", %{author: author} do
+      {comment, _file} = attachment_only(author)
+
+      for uuid <- [Ecto.UUID.generate(), "not-a-uuid", nil, %{}] do
+        assert {:error, :not_found} =
+                 PhoenixKitComments.delete_comment_with_attachment(comment, uuid)
+      end
+
+      assert Repo.get!(Comment, comment.uuid).status == "published"
+      assert [_] = PhoenixKitComments.list_comment_media(comment.uuid)
+      refute_received {:deleted, _}
+    end
+
+    # The caller's struct is what the moderator saw; the row decides.
+    test "keeps a comment that shows something else by now", %{author: author} do
+      {with_text, text_file} = attachment_only(author)
+      Repo.update!(Ecto.Changeset.change(with_text, content: "text added since"))
+
+      {with_second, second_file} = attachment_only(author)
+      other = stored_file!(author)
+      {:ok, _} = PhoenixKitComments.attach_media(with_second.uuid, other.uuid, position: 2)
+
+      for {comment, file} <- [{with_text, text_file}, {with_second, second_file}] do
+        assert {:error, :other_content} =
+                 PhoenixKitComments.delete_comment_with_attachment(comment, file.uuid)
+
+        assert Repo.get!(Comment, comment.uuid).status == "published"
+      end
+
+      assert [_] = PhoenixKitComments.list_comment_media(with_text.uuid)
+      assert [_, _] = PhoenixKitComments.list_comment_media(with_second.uuid)
+      refute_received {:deleted, _}
+    end
+
+    test "only frees the file of a comment that is already deleted", %{author: author} do
+      {comment, file} = attachment_only(author)
+      {:ok, _} = PhoenixKitComments.delete_comment(comment)
+      assert_received {:deleted, _}
+
+      assert {:ok, _} = PhoenixKitComments.delete_comment_with_attachment(comment, file.uuid)
+      assert PhoenixKitComments.list_comment_media(comment.uuid) == []
+      refute_received {:deleted, _}
+    end
+  end
+
   describe "a refusal inside a caller's transaction" do
     # `rollback/1` in the nested transaction marked the caller's as rolled
     # back: one comment that was already deleted undid the whole batch,

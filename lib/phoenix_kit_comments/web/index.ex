@@ -199,10 +199,13 @@ defmodule PhoenixKitComments.Web.Index do
       nil ->
         {:noreply, put_flash(socket, :error, gettext("Comment not found"))}
 
+      # The modal offers this button only while the comment shows something
+      # else, so it is behind: reloaded, it offers the one-step way out.
       {:error, :only_content} ->
         {:noreply,
-         put_flash(
-           socket,
+         socket
+         |> reload_viewing_comment(params["uuid"], rule)
+         |> put_flash(
            :error,
            gettext(
              "This attachment is all the comment shows. Delete the comment first, then remove the attachment."
@@ -214,6 +217,44 @@ defmodule PhoenixKitComments.Web.Index do
          socket
          |> reload_viewing_comment(params["uuid"], rule)
          |> put_flash(:error, gettext("Could not remove this attachment"))}
+    end
+  end
+
+  # The one-step way out when the attachment is all the comment shows: the
+  # comment is deleted and the file taken off it, so the file can leave the
+  # media library. Decided on the stored row, not on what the modal showed:
+  # a comment given text meanwhile is not deleted for its file.
+  @impl true
+  def handle_event("delete_and_detach_attachment", params, socket) do
+    rule = moderation_rule(socket)
+
+    with :ok <- check_authorization(socket),
+         %Comment{} = comment <-
+           PhoenixKitComments.get_comment_for_moderation(params["uuid"], rule),
+         {:ok, _media} <-
+           PhoenixKitComments.delete_comment_with_attachment(
+             comment,
+             params["file"],
+             Actor.opts(socket)
+           ) do
+      # The modal closes, as after Delete: nothing is left in it to show.
+      {:noreply,
+       socket
+       |> refresh(rule)
+       |> put_flash(:info, gettext("Comment deleted and attachment removed"))}
+    else
+      {:error, :unauthorized} ->
+        {:noreply, put_flash(socket, :error, gettext("Not authorized"))}
+
+      nil ->
+        {:noreply, put_flash(socket, :error, gettext("Comment not found"))}
+
+      {:error, reason} ->
+        {:noreply,
+         socket
+         |> refresh(rule, close_modal: false)
+         |> reload_viewing_comment(params["uuid"], rule)
+         |> put_flash(:error, delete_and_detach_error(reason))}
     end
   end
 
@@ -372,6 +413,14 @@ defmodule PhoenixKitComments.Web.Index do
          |> put_flash(:error, Keyword.fetch!(messages, :error))}
     end
   end
+
+  defp delete_and_detach_error(:other_content),
+    do:
+      gettext(
+        "The comment has changed and shows more than this attachment now. Nothing was deleted."
+      )
+
+  defp delete_and_detach_error(_reason), do: gettext("Could not remove this attachment")
 
   defp reload_viewing_comment(socket, uuid, rule) do
     case socket.assigns[:viewing_comment] do
