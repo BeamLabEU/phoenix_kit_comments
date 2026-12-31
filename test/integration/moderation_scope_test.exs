@@ -424,7 +424,7 @@ defmodule PhoenixKitComments.Web.ModerationScopeTest do
       for comment <- ctx.in_scope, do: assert(html =~ comment.content)
       for comment <- ctx.out_of_scope, do: refute(html =~ comment.content)
       assert html =~ "3 comments"
-      assert has_element?(view, ".stat-value.text-primary", "3")
+      assert has_element?(view, ".tabular-nums.text-primary", "3")
       refute html =~ ~s(value="orphan_thing")
       refute has_element?(view, ".modal-open")
       refute has_element?(view, "#comments-actions-tile")
@@ -450,7 +450,7 @@ defmodule PhoenixKitComments.Web.ModerationScopeTest do
       html = render(view)
 
       for comment <- ctx.in_scope ++ ctx.out_of_scope, do: refute(html =~ comment.content)
-      assert has_element?(view, ".stat-value.text-primary", "0")
+      assert has_element?(view, ".tabular-nums.text-primary", "0")
       assert html =~ "No comments found"
     end
 

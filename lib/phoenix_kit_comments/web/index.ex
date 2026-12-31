@@ -1053,11 +1053,11 @@ defmodule PhoenixKitComments.Web.Index do
     """
   end
 
-  defp status_badge_class("published"), do: "badge badge-success badge-sm"
-  defp status_badge_class("pending"), do: "badge badge-warning badge-sm"
-  defp status_badge_class("hidden"), do: "badge badge-info badge-sm"
-  defp status_badge_class("deleted"), do: "badge badge-error badge-sm"
-  defp status_badge_class(_), do: "badge badge-ghost badge-sm"
+  defp status_color("published"), do: "badge-success"
+  defp status_color("pending"), do: "badge-warning"
+  defp status_color("hidden"), do: "badge-info"
+  defp status_color("deleted"), do: "badge-error"
+  defp status_color(_), do: "badge-ghost"
 
   # Literal `gettext/1` per clause, because the extractor only sees literals —
   # the msgids already exist and are already translated, since the stat tiles
@@ -1070,15 +1070,15 @@ defmodule PhoenixKitComments.Web.Index do
   defp status_label("deleted"), do: gettext("Deleted")
   defp status_label(other), do: other
 
-  # The core card renders a `card_fields` entry's `value` as safe HTML, so the
-  # grid view can show the same status badge as the table column instead of a
-  # bare string. `status` is a fixed enum, but escape the label defensively.
-  defp status_badge_value(status) do
-    status = to_string(status)
+  attr(:status, :string, required: true)
 
-    text =
-      status |> status_label() |> Phoenix.HTML.html_escape() |> Phoenix.HTML.safe_to_string()
-
-    Phoenix.HTML.raw(~s(<span class="#{status_badge_class(status)}">#{text}</span>))
+  # One badge for the table, the cards and the comment window.
+  defp comment_status(assigns) do
+    ~H"""
+    <.status_badge status={@status} label={status_label(@status)} color={status_color(@status)} wrap={false} />
+    """
   end
+
+  # The same badge as a `card_fields` value, which the card prints as it is.
+  defp status_badge_value(status), do: comment_status(%{status: status, __changed__: nil})
 end

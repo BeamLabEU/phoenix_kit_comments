@@ -352,63 +352,6 @@
     };
   })();
 
-  // PhoenixKitCommentsTimeAgo: a comment's "… ago" kept current in the page's
-  // language (Intl.RelativeTimeFormat: "now", "1 min ago", "2 h ago"; a
-  // week and more shows the date). Re-applied after every LiveView patch,
-  // which puts the server's text back. One timer for all of them.
-  (function() {
-    window.PhoenixKitCommentsHooks = window.PhoenixKitCommentsHooks || {};
-    if (window.PhoenixKitCommentsHooks.PhoenixKitCommentsTimeAgo) return;
-
-    var live = new Set();
-    var timer = null;
-
-    function phrase(iso, locale) {
-      var then = new Date(iso);
-      if (isNaN(then)) return null;
-      var secs = Math.round((then.getTime() - Date.now()) / 1000);
-      var abs = Math.abs(secs);
-      try {
-        var rtf = new Intl.RelativeTimeFormat(locale || undefined, { numeric: "auto", style: "short" });
-        if (abs < 45) return rtf.format(0, "second");
-        // The unit is chosen from the ROUNDED value: choosing it from the
-        // raw seconds wrote 3590 s as "60 min. ago", 86350 s as "24 hr.
-        // ago" and 6.8 days as "7 days ago".
-        var mins = Math.round(secs / 60);
-        if (Math.abs(mins) < 60) return rtf.format(mins, "minute");
-        var hours = Math.round(secs / 3600);
-        if (Math.abs(hours) < 24) return rtf.format(hours, "hour");
-        var days = Math.round(secs / 86400);
-        if (Math.abs(days) < 7) return rtf.format(days, "day");
-        return new Intl.DateTimeFormat(locale || undefined, { day: "numeric", month: "short", year: "numeric" }).format(then);
-      } catch (_e) {
-        return null;
-      }
-    }
-
-    function apply(hook) {
-      var t = hook.el.querySelector("time[datetime]");
-      if (!t) return;
-      var text = phrase(t.getAttribute("datetime"), hook.el.dataset.locale);
-      if (text && t.textContent !== text) t.textContent = text;
-    }
-
-    function tick() { live.forEach(apply); }
-
-    window.PhoenixKitCommentsHooks.PhoenixKitCommentsTimeAgo = {
-      mounted: function() {
-        live.add(this);
-        apply(this);
-        if (!timer) timer = setInterval(tick, 30000);
-      },
-      updated: function() { apply(this); },
-      destroyed: function() {
-        live.delete(this);
-        if (live.size === 0 && timer) { clearInterval(timer); timer = null; }
-      }
-    };
-  })();
-
   // ---------------------------------------------------------------------------
   // DECLARATIVE HANDLERS
   // ---------------------------------------------------------------------------

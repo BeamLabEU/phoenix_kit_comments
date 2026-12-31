@@ -151,8 +151,8 @@ defmodule PhoenixKitComments.ResourceHandler do
 
   `scope` is a `PhoenixKit.Users.Auth.Scope`, or `nil` for a visitor who is
   not signed in. When a comment is approved later, it is the author's scope
-  read from the database, without the person who was acting for an
-  organization.
+  read from the database: with every role they hold (which one they wrote
+  under is not known), without the person who was acting for an organization.
 
   The writer needs no leaving out: they are not offered themselves and not
   notified by their own words, nor is the person writing for an organization.

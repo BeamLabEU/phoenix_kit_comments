@@ -624,14 +624,11 @@ defmodule PhoenixKitComments.Web.ModerationLiveTest do
       # raw enum — the exact regression this test is named for. Both surfaces
       # (table cell and grid card) render one, and both must be translated.
       labels =
-        ~r{<span class="badge badge-warning badge-sm">\s*([^<]*?)\s*</span>}
+        ~r{<span class="badge badge-warning[^"]*">\s*([^<]*?)\s*</span>}
         |> Regex.scan(html)
         |> Enum.map(fn [_, label] -> label end)
 
-      assert labels != []
-
-      assert Enum.all?(labels, &(&1 == "Pending")),
-             "raw enum in a status badge: #{inspect(labels)}"
+      assert labels == ["Pending", "Pending"]
     end
   end
 

@@ -86,23 +86,25 @@ defmodule PhoenixKitComments.Integration.MentionSuggestionsTest do
       {:ok, _} = Roles.assign_role(user, "Admin")
     end
 
-    # Someone who may see people's emails: core gives them Gravatar addresses.
-    scope = fake_scope(user: viewer, permissions: ["users"])
+    faces = fn permissions ->
+      scope = fake_scope(user: viewer, permissions: permissions)
 
-    rows =
-      CommentsComponent.mention_suggestions(
-        %{current_user: viewer, pk_scope: scope},
-        "@",
-        "Kask#{n}"
-      )
+      [%{label: "Anna" <> _, avatar: anna}, %{label: "Mart" <> _, avatar: mart}] =
+        %{current_user: viewer, pk_scope: scope, host_pk_scope?: true}
+        |> CommentsComponent.mention_suggestions("@", "Kask#{n}")
+        |> shown()
+        |> Enum.sort_by(& &1.label)
 
-    assert [%{label: "Anna" <> _, avatar: anna}, %{label: "Mart" <> _, avatar: mart}] =
-             rows |> shown() |> Enum.sort_by(& &1.label)
+      assert %{url: ^photo, initials: "AK"} = anna
+      mart
+    end
 
-    assert %{url: ^photo, initials: "AK"} = anna
-    # No photo: the initials alone, never Gravatar's transparent picture.
-    assert %{url: "", initials: "MK"} = mart
-    refute inspect(rows) =~ "gravatar"
+    # Someone who may see people's emails gets the Gravatar address as well; the
+    # editor keeps the initials under it, for a person who has no picture there.
+    assert %{url: "https://www.gravatar.com/avatar/" <> _, initials: "MK"} = faces.(["users"])
+
+    # The address holds a hash of the email: nobody else gets it.
+    assert %{url: "", initials: "MK"} = faces.(["comments"])
   end
 
   test "a host's person may bring an avatar; without one the icon stays" do

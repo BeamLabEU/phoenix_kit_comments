@@ -3210,11 +3210,13 @@ defmodule PhoenixKitComments do
     end
   end
 
-  # `nil` when the account cannot be read: the handler decides for a visitor.
+  # Every role the person holds, as core reads it (`Mentions.viewer_scope/1`):
+  # there is no session here to say which one they wrote under. `nil` when the
+  # account cannot be read: the handler decides for a visitor.
   defp writer_scope(uuid) when is_binary(uuid) do
     case Auth.get_user(uuid) do
       nil -> nil
-      user -> Scope.for_user(user)
+      user -> Scope.for_user(user, narrow: false)
     end
   rescue
     _ -> nil

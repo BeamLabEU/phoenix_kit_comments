@@ -12,11 +12,12 @@ defmodule PhoenixKitComments.CorePinConformanceTest do
   outright, with no degraded mode. Nothing else in this repo's own test run
   would notice, which is why the check is a test rather than a convention.
 
-  The requirement is `>= 3.14.1 and < 4.0.0`. The floor is the core
+  The requirement is `>= 3.15.0 and < 4.0.0`. The floor is the core
   this module is built and tested against. It
-  requires Leaf 0.15, so every Leaf this module meets has `notify`,
+  requires Leaf 0.18.3, so every Leaf this module meets has `notify`,
   `style_nonce` and `Leaf.Markdown.to_html/2` (comments are drawn with it). It
-  also carries `PhoenixKitWeb.CSP` (3.10), `Mentions.forget_source/2`,
+  carries `PhoenixKit.Migrations.ModuleChain`, `Mentions.Live.answer/2` and
+  `<.time_ago live locale>` (3.15), `PhoenixKitWeb.CSP` (3.10), `Mentions.forget_source/2`,
   `UserInfo.person_chip/1`, the acting session's `Scope.acting_user_uuid/1`
   and `PhoenixKitWeb.Actor.opts/1`, and what the earlier 3.5.0 floor was for: the
   `AudioRecorder` taking a page's upload (`upload=`, `start_button=`,
@@ -26,7 +27,7 @@ defmodule PhoenixKitComments.CorePinConformanceTest do
   The ceiling is open through every core 3.x.
   """
 
-  @must_admit ["3.14.1", "3.14.2", "3.15.0", "3.99.9"]
+  @must_admit ["3.15.0", "3.15.1", "3.16.0", "3.99.9"]
   @must_reject [
     "1.7.236",
     "2.0.0",
@@ -43,10 +44,12 @@ defmodule PhoenixKitComments.CorePinConformanceTest do
     "3.13.0",
     "3.13.9",
     "3.14.0",
+    "3.14.1",
+    "3.14.9",
     "4.0.0"
   ]
 
-  test "the :phoenix_kit requirement admits every core >= 3.14.1 minor and nothing else" do
+  test "the :phoenix_kit requirement admits every core >= 3.15.0 minor and nothing else" do
     requirement = core_requirement()
 
     assert match?({:ok, _parsed}, Version.parse_requirement(requirement)),
@@ -57,7 +60,7 @@ defmodule PhoenixKitComments.CorePinConformanceTest do
              "`:phoenix_kit` requirement #{inspect(requirement)} rejects core #{version}. " <>
                "A pin that excludes a core minor breaks `mix deps.get` for every host " <>
                "running this module alongside that core. Keep the floor patch-precise " <>
-               "and the ceiling open (`>= 3.14.1 and < 4.0.0`), never a three-segment `~>`."
+               "and the ceiling open (`>= 3.15.0 and < 4.0.0`), never a three-segment `~>`."
     end
 
     for version <- @must_reject do

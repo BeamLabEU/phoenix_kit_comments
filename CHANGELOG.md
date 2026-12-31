@@ -4,6 +4,8 @@ All notable changes to PhoenixKitComments will be documented in this file.
 
 ## Unreleased
 
+No migration. **Requires PhoenixKit 3.15.0** (`>= 3.15.0 and < 4.0.0`; it was `>= 3.14.1`): update core and this module together (`mix deps.update phoenix_kit leaf phoenix_kit_comments`) and reload the site's `phoenix_kit.js`.
+
 ### Added
 
 - **A resource handler can decide who can be mentioned in a thread**: the optional `mentionable/1`
@@ -11,22 +13,30 @@ All notable changes to PhoenixKitComments will be documented in this file.
   `%{resource_type: type, resource_uuid: uuid, scope: scope}`, answers `:all` or the user uuids. Nobody
   else is then suggested after `@`, notified, or shown by their current name, a mention typed by hand
   included, for new comments, edits and approvals alike. The people on the list need no role or
-  permission, only an active, confirmed account. (On PhoenixKit 3.14.1 the suggestions still leave
-  out those without a permission; notifications and names do not.) A handler that fails means nobody.
+  permission, only an active, confirmed account. A handler that fails means nobody.
   A type whose handler has no such callback works as before.
 - **`mention_records={false}` on `CommentsComponent`** offers people (`@`) without records (`#`).
 - In a thread with either limit the component answers the plain textarea's search itself, so the page
-  needs no `use PhoenixKit.Mentions.Live`. This needs a PhoenixKit newer than 3.14.1 and its
-  `phoenix_kit.js`; on 3.14.1 the plain textarea of such a thread offers no mentions, and the rule
-  holds everywhere else.
+  needs no `use PhoenixKit.Mentions.Live`.
+
+### Changed
+
+- **Comment times, the counters, badges, pager and empty state of the moderation page are core's
+  components.** Times read "1 day ago" where they said "yesterday", and a date from this year has no
+  year. The `PhoenixKitCommentsTimeAgo` hook is gone.
+- **The migration version is read through core's `ModuleChain`.** A version that cannot be read (a
+  failed query, a dead connection) is reported by `mix phoenix_kit.update` and `phoenix_kit.status`
+  instead of counting as "not installed".
 
 ### Fixed
 
+- **An approved comment's mentions are checked with every role its author holds.** With the role
+  switcher on, `mentionable/1` was asked for the author's default role only, and a mention written
+  under another role notified nobody.
 - **A person writing for an organization was notified when they mentioned themselves.** Only the
   organization's account counted as the writer.
 - **The rich editor's `@` list showed the same grey icon for everyone.** It now shows each person's
-  photo, else their initials, as the plain textarea's list does. A Gravatar photo is not shown
-  there yet: the editor would draw an empty circle for people who have none. An entry of
+  photo, else their initials, as the plain textarea's list does. An entry of
   `mention_people` can carry an `avatar` too.
 
 ## 0.11.0 - 2026-12-28

@@ -30,10 +30,6 @@ defmodule PhoenixKitComments.Integration.MentionableTest do
     end
   end
 
-  # Core 3.14.1, this package's floor, cannot answer for a component.
-  @core_answers Code.ensure_loaded?(PhoenixKit.Mentions.Live) and
-                  function_exported?(PhoenixKit.Mentions.Live, :answer, 2)
-
   setup do
     {:ok, _} = PhoenixKit.Settings.update_boolean_setting("mentions_enabled", true)
     PhoenixKit.Settings.update_boolean_setting_with_module("comments_enabled", true, "comments")
@@ -117,14 +113,12 @@ defmodule PhoenixKitComments.Integration.MentionableTest do
     view
   end
 
-  if @core_answers do
-    # What the browser's hook does: the event goes to the component the field
-    # names, by its cid.
-    defp search(view, box, params) do
-      [cid] = Regex.run(~r/data-mention-target="(\d+)"/, render(box), capture: :all_but_first)
-      selector = "[data-phx-component='#{cid}']"
-      view |> with_target(selector) |> render_hook("pk_mention_search", params)
-    end
+  # What the browser's hook does: the event goes to the component the field
+  # names, by its cid.
+  defp search(view, box, params) do
+    [cid] = Regex.run(~r/data-mention-target="(\d+)"/, render(box), capture: :all_but_first)
+    selector = "[data-phx-component='#{cid}']"
+    view |> with_target(selector) |> render_hook("pk_mention_search", params)
   end
 
   # The states in which an account takes no part, listed or not.
@@ -146,16 +140,12 @@ defmodule PhoenixKitComments.Integration.MentionableTest do
       assert scope.user.uuid == ctx.writer.uuid
     end
 
-    test "someone with no role of their own is offered, once core can", ctx do
+    test "someone with no role of their own is offered", ctx do
       clerk = user_fixture(%{first_name: "Clerk", last_name: "Oak"})
       answer([clerk.uuid, ctx.anna.uuid])
       labels = Enum.map(CommentsComponent.mention_suggestions(assigns(ctx), "@", ""), & &1.label)
 
-      # Core 3.14.1 does not know `people:` and leaves the clerk out.
-      core_knows? = PhoenixKit.Mentions.search(:user, "Clerk", people: [clerk.uuid]) != []
-
-      assert Enum.sort(labels) ==
-               if(core_knows?, do: ["Anna Kask", "Clerk Oak"], else: ["Anna Kask"])
+      assert Enum.sort(labels) == ["Anna Kask", "Clerk Oak"]
     end
 
     test "the writer is not offered themselves, nor the person writing for a company", ctx do
@@ -208,35 +198,27 @@ defmodule PhoenixKitComments.Integration.MentionableTest do
   end
 
   describe "the plain textarea" do
-    if @core_answers do
-      test "the component answers its search, with the listed people only", ctx do
-        view = open(ctx, "?mentions=plain&open=1")
-        box = element(view, "textarea[phx-hook='MentionInput'][data-mention-target]")
-        assert has_element?(box)
+    test "the component answers its search, with the listed people only", ctx do
+      view = open(ctx, "?mentions=plain&open=1")
+      box = element(view, "textarea[phx-hook='MentionInput'][data-mention-target]")
+      assert has_element?(box)
 
-        search(view, box, %{"kind" => "user", "query" => "", "seq" => 4})
-        assert_reply(view, %{seq: 4, results: [%{title: "Anna Kask", token: token}]})
-        assert token == token(ctx.anna, "Anna Kask")
+      search(view, box, %{"kind" => "user", "query" => "", "seq" => 4})
+      assert_reply(view, %{seq: 4, results: [%{title: "Anna Kask", token: token}]})
+      assert token == token(ctx.anna, "Anna Kask")
 
-        search(view, box, %{"kind" => "user", "query" => "Riv", "seq" => 5})
-        assert_reply(view, %{seq: 5, results: []})
-      end
+      search(view, box, %{"kind" => "user", "query" => "Riv", "seq" => 5})
+      assert_reply(view, %{seq: 5, results: []})
+    end
 
-      test "without records the hint names people only", ctx do
-        view = open(ctx, "?mentions=people&open=1")
-        assert thread(view) =~ "Type @ to mention someone."
-        refute thread(view) =~ "to link a record"
+    test "without records the hint names people only", ctx do
+      view = open(ctx, "?mentions=people&open=1")
+      assert thread(view) =~ "Type @ to mention someone."
+      refute thread(view) =~ "to link a record"
 
-        box = element(view, "textarea[data-mention-target]")
-        search(view, box, %{"kind" => "resource", "query" => "a", "seq" => 1})
-        assert_reply(view, %{seq: 1, results: []})
-      end
-    else
-      test "a core that cannot answer for the component leaves it without mentions", ctx do
-        view = open(ctx, "?mentions=plain&open=1")
-        assert has_element?(view, "textarea[name='comment']")
-        refute has_element?(view, "textarea[phx-hook='MentionInput']")
-      end
+      box = element(view, "textarea[data-mention-target]")
+      search(view, box, %{"kind" => "resource", "query" => "a", "seq" => 1})
+      assert_reply(view, %{seq: 1, results: []})
     end
 
     test "a thread with no rule leaves the search to the page, as before", ctx do
@@ -334,6 +316,27 @@ defmodule PhoenixKitComments.Integration.MentionableTest do
       assert scope.user.uuid == ctx.writer.uuid
       assert pinged(ctx.anna) == 1
       assert pinged(ctx.rival) == 0
+    end
+
+    # With the role switcher on, a scope read without a session is narrowed to
+    # the default role, and the mention made under the other one was lost.
+    test "approval asks with every role the author holds", ctx do
+      for role <- ["Seller", "Support"] do
+        {:ok, _} = Roles.create_role(%{name: role})
+        {:ok, _} = Roles.assign_role(ctx.writer, role)
+      end
+
+      for key <- ["comments_moderation", "role_switcher_enabled"] do
+        PhoenixKit.Settings.update_boolean_setting(key, true)
+        on_exit(fn -> PhoenixKit.Settings.update_boolean_setting(key, false) end)
+      end
+
+      comment = write(ctx, "Hi #{token(ctx.anna)}")
+      {:ok, _} = PhoenixKitComments.approve_comment(comment)
+
+      assert_received {:asked, %{scope: scope}}
+      assert "Seller" in scope.cached_roles
+      assert "Support" in scope.cached_roles
     end
 
     test "a type with no rule notifies as before", ctx do

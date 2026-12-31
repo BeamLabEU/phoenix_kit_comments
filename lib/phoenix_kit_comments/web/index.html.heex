@@ -6,31 +6,21 @@
 
   <%!-- Statistics --%>
   <div class="grid grid-cols-2 md:grid-cols-6 gap-4 mb-6">
-    <div class="stat bg-base-200 rounded-xl">
-      <div class="stat-title">{gettext("Total")}</div>
-      <div class="stat-value text-primary text-2xl">{@stats.total}</div>
-    </div>
-    <div class="stat bg-base-200 rounded-xl">
-      <div class="stat-title">{gettext("Published")}</div>
-      <div class="stat-value text-success text-2xl">{@stats.published}</div>
-    </div>
-    <div class="stat bg-base-200 rounded-xl">
-      <div class="stat-title">{gettext("Pending")}</div>
-      <div class="stat-value text-warning text-2xl">{@stats.pending}</div>
-    </div>
-    <div class="stat bg-base-200 rounded-xl">
-      <div class="stat-title">{gettext("Hidden")}</div>
-      <div class="stat-value text-info text-2xl">{@stats.hidden}</div>
-    </div>
-    <div class="stat bg-base-200 rounded-xl">
-      <div class="stat-title">{gettext("Deleted")}</div>
-      <div class="stat-value text-error text-2xl">{@stats.deleted}</div>
-    </div>
+    <.stat_card variant="plain" color="primary" title={gettext("Total")} value={@stats.total} />
+    <.stat_card variant="plain" color="success" title={gettext("Published")} value={@stats.published} />
+    <.stat_card variant="plain" color="warning" title={gettext("Pending")} value={@stats.pending} />
+    <.stat_card variant="plain" color="info" title={gettext("Hidden")} value={@stats.hidden} />
+    <.stat_card variant="plain" color="error" title={gettext("Deleted")} value={@stats.deleted} />
     <%!-- Actions tile — sits with the counts instead of claiming a row of its
-         own. Settings is the first action; more will be added here later.
-         Shown only to a `comments.settings` holder, who can open it. --%>
-    <div :if={@can_change_settings} id="comments-actions-tile" class="stat bg-base-200 rounded-xl">
-      <div class="stat-title">{gettext("Actions")}</div>
+         own, in the same frame as core's plain stat tiles beside it. Settings
+         is the first action; more will be added here later. Shown only to a
+         `comments.settings` holder, who can open it. --%>
+    <div
+      :if={@can_change_settings}
+      id="comments-actions-tile"
+      class="border border-base-300 bg-base-100 rounded-box p-4"
+    >
+      <div class="text-xs uppercase tracking-wide text-base-content/60">{gettext("Actions")}</div>
       <div class="flex flex-wrap items-center gap-1.5 mt-1">
         <.link
           navigate={Routes.path("/admin/settings/comments")}
@@ -310,9 +300,7 @@
                 {format_date(comment.inserted_at, @date_settings)}
               </.table_default_cell>
               <.table_default_cell>
-                <span class={status_badge_class(comment.status)}>
-                  {status_label(comment.status)}
-                </span>
+                <.comment_status status={comment.status} />
               </.table_default_cell>
               <.table_default_cell>
                 <.comment_actions_menu comment={comment} id={"comment-menu-#{comment.uuid}"} />
@@ -323,30 +311,23 @@
       </.table_default>
     </.bulk_select_scope>
   <% else %>
-    <div class="text-center py-12 text-base-content/60">
-      <.icon name="hero-chat-bubble-left" class="w-12 h-12 mx-auto mb-2 opacity-50" />
-      <p>{gettext("No comments found")}</p>
-      <p :if={@scoped} id="comments-scoped-note" class="text-sm mt-1">
+    <.empty_state title={gettext("No comments found")} icon="hero-chat-bubble-left" class="py-12">
+      <p :if={@scoped} id="comments-scoped-note" class="text-sm text-base-content/60">
         {gettext("This page shows comments on records you manage.")}
       </p>
-    </div>
+    </.empty_state>
   <% end %>
 
   <%!-- Pagination --%>
   <%= if @total_pages > 1 do %>
     <div class="flex justify-center mt-6">
-      <div class="join">
-        <%= for page <- max(1, @page - 2)..min(@total_pages, @page + 2)//1 do %>
-          <.link
-            patch={
-              Routes.path("/admin/comments?#{build_url_params(assigns, %{"page" => to_string(page)})}")
-            }
-            class={["join-item btn btn-sm", if(page == @page, do: "btn-active", else: "")]}
-          >
-            {page}
-          </.link>
-        <% end %>
-      </div>
+      <.pagination_controls
+        page={@page}
+        total_pages={@total_pages}
+        build_url={
+          &Routes.path("/admin/comments?#{build_url_params(assigns, %{"page" => to_string(&1)})}")
+        }
+      />
     </div>
   <% end %>
 
@@ -379,7 +360,7 @@
           </span>
           <span class="text-base-content/30">·</span>
           <span>{format_date(@viewing_comment.inserted_at, @date_settings)}</span>
-          <span class={status_badge_class(@viewing_comment.status)}>{status_label(@viewing_comment.status)}</span>
+          <.comment_status status={@viewing_comment.status} />
         </div>
 
         <div class="mb-3">

@@ -77,15 +77,11 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
   - `mentions_on` - Offer the @/# mention typeahead (default: whether
     core's `PhoenixKit.Mentions` is available and on). On the plain textarea
     through core's `MentionInput` hook; in the rich (Leaf) editor through
-    Leaf's suggestion popup, answered by this component — which needs a
-    Leaf with `notify` (0.11+). An older Leaf offers no mentions in the rich
-    editor. Who can be mentioned in a thread is its resource handler's to
+    Leaf's suggestion popup, answered by this component. Who can be mentioned in a thread is its resource handler's to
     limit (`c:PhoenixKitComments.ResourceHandler.mentionable/1`). In a thread
     with such a rule, or with `mention_records={false}`, this component also
     answers the plain textarea's search; in any other thread the page does
-    (`use PhoenixKit.Mentions.Live`). That needs a core with
-    `PhoenixKit.Mentions.Live.answer/2`; on an older one the plain textarea
-    of such a thread offers no mentions.
+    (`use PhoenixKit.Mentions.Live`).
   - `mention_records` - `false` offers people (`@`) without records (`#`)
     in this thread (default: `true`).
   - `mention_people` - People to offer first after `@` in the rich editor,
@@ -221,6 +217,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
 
   alias Phoenix.HTML.Safe
   alias Phoenix.LiveView.JS
+  alias PhoenixKit.Mentions.Live, as: MentionsLive
   alias PhoenixKit.Mentions.Token
   alias PhoenixKit.Modules.Storage
   alias PhoenixKit.Modules.Storage.URLSigner
@@ -2046,17 +2043,10 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
       cond do
         !assigns.mentions_on -> nil
         not limited? -> :page
-        core_answers?() -> :component
-        true -> nil
+        true -> :component
       end
 
     assign(socket, :textarea_mentions, mode)
-  end
-
-  # Absent from core 3.14.1, this package's floor.
-  defp core_answers? do
-    Code.ensure_loaded?(PhoenixKit.Mentions.Live) and
-      function_exported?(PhoenixKit.Mentions.Live, :answer, 2)
   end
 
   @doc false
@@ -2064,23 +2054,18 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
   # search, so someone taken off a thread stops being offered at once.
   @spec mention_answer(map(), map()) :: map()
   def mention_answer(%{current_user: %{uuid: user_uuid}, mentions_on: true} = assigns, params) do
-    if core_answers?() do
-      scope = assigns_event_scope(assigns)
+    scope = assigns_event_scope(assigns)
 
-      opts = [
-        scope: scope,
-        user_uuid: user_uuid,
-        kinds: if(assigns[:mention_records] == false, do: [:user], else: [:user, :resource])
-      ]
+    opts = [
+      scope: scope,
+      user_uuid: user_uuid,
+      kinds: if(assigns[:mention_records] == false, do: [:user], else: [:user, :resource])
+    ]
 
-      opts = people_opts(others_in_thread(assigns, scope)) ++ opts
-
-      # A plain call would be a compile warning on a core without it.
-      # credo:disable-for-next-line Credo.Check.Refactor.Apply
-      apply(PhoenixKit.Mentions.Live, :answer, [params, opts])
-    else
-      no_mentions(params)
-    end
+    MentionsLive.answer(
+      params,
+      people_opts(others_in_thread(assigns, scope)) ++ opts
+    )
   rescue
     _ -> no_mentions(params)
   catch
@@ -2103,10 +2088,9 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     end
   end
 
-  # `people:` offers them whatever their roles. `only:` keeps a core that does
-  # not know it from offering anyone else.
+  # `people:` offers them whatever their roles, and nobody else.
   defp people_opts(:all), do: []
-  defp people_opts(people), do: [people: people, only: people]
+  defp people_opts(people), do: [people: people]
 
   defp in_thread?(:all, _uuid), do: true
   defp in_thread?(people, uuid), do: String.downcase(to_string(uuid)) in people
@@ -2786,19 +2770,16 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
             {gettext("Awaiting approval")}
           </span>
           <%!-- Kept current in the browser ("now", "1 min ago", … in the
-               page's language): a stuck "0s ago" read as broken (the boss,
-               2026-11-02). The server's text is the first paint. --%>
-          <span
+               page's language) by core's live time_ago: a stuck "0s ago"
+               read as broken (the boss, 2026-11-02). The server's text is
+               the first paint. --%>
+          <.time_ago
             id={"pk-comment-time-#{@component_id}-#{@comment.uuid}"}
-            phx-hook="PhoenixKitCommentsTimeAgo"
-            data-locale={Gettext.get_locale(PhoenixKitComments.Gettext)}
-            class="shrink-0"
-          >
-            <.time_ago
-              datetime={@comment.inserted_at}
-              class="text-xs text-base-content/50 whitespace-nowrap"
-            />
-          </span>
+            datetime={@comment.inserted_at}
+            live
+            locale={Gettext.get_locale(PhoenixKitComments.Gettext)}
+            class="text-xs text-base-content/50 whitespace-nowrap shrink-0"
+          />
           <div class="ml-auto flex items-center gap-0.5 shrink-0">
             <button
               :if={
@@ -3826,7 +3807,7 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
         [scope: scope, user_uuid: user_uuid, limit: @mention_limit] ++ people_opts(people)
       )
 
-    # Filtered here too: a core older than `only:` ignores it.
+    # Core's search keeps to the list by itself; the host's people do not.
     (host_people(assigns, kind, query) ++ found)
     |> Enum.filter(&(kind == :resource or in_thread?(people, &1[:uuid])))
     |> Enum.uniq_by(&{&1[:type], to_string(&1[:uuid])})
@@ -3876,26 +3857,16 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
     end
   end
 
-  # A person's photo or initials, in place of the icon (`UserInfo.avatar_brief/3`).
-  # Leaf reads `url` and `initials` and ignores what it does not know. It hides
-  # the initials behind the picture, and Gravatar answers a transparent one for a
-  # person without a photo: an empty circle, so that address is left out.
+  # A person's photo or initials, in place of the icon: `UserInfo.avatar_brief/3`,
+  # which gives a Gravatar address (a hash of the email) only to a viewer with
+  # `users` access, or the host's own.
   defp put_face(row, :user, %{} = avatar) do
-    url = unless gravatar?(avatar[:url]), do: avatar[:url]
-
-    if Enum.any?([url, avatar[:initials]], &(is_binary(&1) and &1 != "")),
-      do: Map.put(row, :avatar, Map.put(avatar, :url, url)),
+    if Enum.any?([avatar[:url], avatar[:initials]], &(is_binary(&1) and &1 != "")),
+      do: Map.put(row, :avatar, avatar),
       else: row
   end
 
   defp put_face(row, _kind, _avatar), do: row
-
-  defp gravatar?(url) when is_binary(url) do
-    host = URI.parse(url).host || ""
-    host == "gravatar.com" or String.ends_with?(host, ".gravatar.com")
-  end
-
-  defp gravatar?(_url), do: false
 
   # Core's own rule (`PhoenixKit.Mentions.Live`): a title holding the
   # token's delimiters is offered under a cleaned name rather than dropped.
@@ -4699,33 +4670,13 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
   end
 
   @doc false
-  # Whether the installed Leaf can send its messages to this component
-  # (`notify`, Leaf 0.11). Read from Leaf's own attribute declarations
-  # rather than its version, so an unreleased checkout with the feature
-  # counts. Without it Leaf reports to the host LiveView as before
+  # Whether Leaf sends its messages to this component (`notify`, which every
+  # Leaf of the core floor has). With `config :phoenix_kit_comments,
+  # :leaf_notify, false` it reports to the host LiveView instead
   # (`forward_leaf_event/2`), and the rich editor offers no mentions — the
   # popup's question would have nowhere to go.
-  #
-  # `config :phoenix_kit_comments, :leaf_notify, true | false` overrides the
-  # detection (the tests use it to exercise both sides with one Leaf).
   @spec leaf_notify?() :: boolean()
-  def leaf_notify? do
-    case Application.get_env(:phoenix_kit_comments, :leaf_notify, :auto) do
-      value when is_boolean(value) -> value
-      _ -> leaf_available?() and detect_leaf_notify()
-    end
-  end
-
-  defp detect_leaf_notify do
-    with true <- function_exported?(Leaf, :__components__, 0),
-         %{attrs: attrs} <- Map.get(Leaf.__components__(), :leaf_editor) do
-      Enum.any?(attrs, &(&1.name == :notify))
-    else
-      _ -> false
-    end
-  rescue
-    _ -> false
-  end
+  def leaf_notify?, do: Application.get_env(:phoenix_kit_comments, :leaf_notify) != false
 
   # Site-wide default editor mode for every Leaf instance we render.
   # Leaf's `:mode` clauses have no catch-all, so a string setting

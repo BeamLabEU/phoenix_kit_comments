@@ -74,11 +74,13 @@ defmodule PhoenixKitComments.MixProject do
   defp deps do
     [
       # PhoenixKit provides the Module behaviour and Settings API.
-      # Floor 3.14.1, the core this module is built and tested against.
-      # It requires Leaf 0.15 (`~> 0.15`), so
-      # every Leaf this module meets has `notify`, `style_nonce` and
-      # `Leaf.Markdown.to_html/2`, which comments are drawn with. It also
-      # carries `PhoenixKitWeb.CSP` (3.10: the page's nonces, the live-session
+      # Floor 3.15.0, the core this module is built and tested against.
+      # It requires Leaf 0.18.3, so every Leaf this module meets has
+      # `notify`, `style_nonce` and `Leaf.Markdown.to_html/2`, which comments
+      # are drawn with. New in it: `PhoenixKit.Migrations.ModuleChain` (the
+      # migration version reader), `Mentions.Live.answer/2` with `people:`,
+      # `<.time_ago live>` and the plain `<.stat_card>`. It also carries
+      # `PhoenixKitWeb.CSP` (3.10: the page's nonces, the live-session
       # hooks), `Mentions.forget_source/2`, `UserInfo.person_chip/1`, the
       # acting session's `Scope.acting_user_uuid/1` and
       # `PhoenixKitWeb.Actor.opts/1`, and
@@ -89,7 +91,7 @@ defmodule PhoenixKitComments.MixProject do
       # attribution columns.
       # Patch-precise floor in the compound form, so the ceiling stays open
       # through every core 3.x (see test/core_pin_conformance_test.exs).
-      pk_dep(:phoenix_kit, ">= 3.14.1 and < 4.0.0"),
+      pk_dep(:phoenix_kit, ">= 3.15.0 and < 4.0.0"),
 
       # LiveView is needed for the admin pages.
       {:phoenix_live_view, "~> 1.1"},
