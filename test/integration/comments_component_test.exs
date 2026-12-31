@@ -208,7 +208,9 @@ defmodule PhoenixKitComments.Web.CommentsComponentTest do
 
       {:ok, _view, html} = conn |> put_test_scope(scope) |> live(host_path(r))
       assert html =~ ~s(id="pk-comment-time-test-thread-#{c.uuid}")
-      assert html =~ ~s(phx-hook="PhoenixKitCommentsTimeAgo")
+
+      assert html =~
+               ~r/<time[^>]*id="pk-comment-time-test-thread-#{c.uuid}"[^>]*phx-hook="TimeAgo"/
     end
 
     test "a reply sits under its parent's hover group, not inside it",

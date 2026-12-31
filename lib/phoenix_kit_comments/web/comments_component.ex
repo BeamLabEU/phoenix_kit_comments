@@ -2786,19 +2786,16 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
             {gettext("Awaiting approval")}
           </span>
           <%!-- Kept current in the browser ("now", "1 min ago", … in the
-               page's language): a stuck "0s ago" read as broken (the boss,
-               2026-11-02). The server's text is the first paint. --%>
-          <span
+               page's language) by core's live time_ago: a stuck "0s ago"
+               read as broken (the boss, 2026-11-02). The server's text is
+               the first paint. --%>
+          <.time_ago
             id={"pk-comment-time-#{@component_id}-#{@comment.uuid}"}
-            phx-hook="PhoenixKitCommentsTimeAgo"
-            data-locale={Gettext.get_locale(PhoenixKitComments.Gettext)}
-            class="shrink-0"
-          >
-            <.time_ago
-              datetime={@comment.inserted_at}
-              class="text-xs text-base-content/50 whitespace-nowrap"
-            />
-          </span>
+            datetime={@comment.inserted_at}
+            live
+            locale={Gettext.get_locale(PhoenixKitComments.Gettext)}
+            class="text-xs text-base-content/50 whitespace-nowrap shrink-0"
+          />
           <div class="ml-auto flex items-center gap-0.5 shrink-0">
             <button
               :if={
