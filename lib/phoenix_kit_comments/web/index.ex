@@ -1053,11 +1053,11 @@ defmodule PhoenixKitComments.Web.Index do
     """
   end
 
-  defp status_badge_class("published"), do: "badge badge-success badge-sm"
-  defp status_badge_class("pending"), do: "badge badge-warning badge-sm"
-  defp status_badge_class("hidden"), do: "badge badge-info badge-sm"
-  defp status_badge_class("deleted"), do: "badge badge-error badge-sm"
-  defp status_badge_class(_), do: "badge badge-ghost badge-sm"
+  defp status_color("published"), do: "badge-success"
+  defp status_color("pending"), do: "badge-warning"
+  defp status_color("hidden"), do: "badge-info"
+  defp status_color("deleted"), do: "badge-error"
+  defp status_color(_), do: "badge-ghost"
 
   # Literal `gettext/1` per clause, because the extractor only sees literals —
   # the msgids already exist and are already translated, since the stat tiles
@@ -1079,6 +1079,6 @@ defmodule PhoenixKitComments.Web.Index do
     text =
       status |> status_label() |> Phoenix.HTML.html_escape() |> Phoenix.HTML.safe_to_string()
 
-    Phoenix.HTML.raw(~s(<span class="#{status_badge_class(status)}">#{text}</span>))
+    Phoenix.HTML.raw(~s(<span class="badge #{status_color(status)} badge-sm">#{text}</span>))
   end
 end
