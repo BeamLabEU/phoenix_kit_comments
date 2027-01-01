@@ -1393,3 +1393,13 @@ msgstr "Коментар змінився й тепер показує не ли
 #, elixir-autogen, elixir-format
 msgid "This attachment is all the comment shows, so the comment is deleted too. Delete the comment and remove the attachment? The file can then be deleted from the media library."
 msgstr "Це вкладення — усе, що показує коментар, тому коментар теж буде видалено. Видалити коментар і прибрати вкладення? Після цього файл можна буде видалити з медіатеки."
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:4138
+#, elixir-autogen, elixir-format
+msgid "Attach recording"
+msgstr "Прикріпити запис"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:4140
+#, elixir-autogen, elixir-format
+msgid "Attaching…"
+msgstr "Прикріплення…"
