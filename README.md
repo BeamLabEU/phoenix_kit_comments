@@ -11,7 +11,7 @@ Resource-agnostic, polymorphic commenting module for [PhoenixKit](https://github
 - **Nested replies** — self-referencing `parent_uuid` with automatic depth tracking, up to `comments_max_depth` (default 10)
 - **Like/dislike reactions** — one per user per comment, with denormalized counters and transaction-safe updates
 - **Attachments and voice notes** — images, video, audio and files, pasted, dropped or picked, through the host's storage
-- **Translated** — English, German, Spanish, Estonian, French, Italian, Russian and Chinese
+- **Translated** — English, German, Spanish, Estonian, French, Italian, Russian, Ukrainian and Chinese
 - **Organizations** — a comment written by a person acting for an organization keeps the organization as its author and records the person; the host decides which of the two each reader sees
 - **Moderation** — optional approval workflow; comments start as `"pending"` when moderation is enabled
 - **Admin dashboard** — search, filter by status/resource type, paginate, and perform bulk actions

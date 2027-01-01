@@ -2,15 +2,15 @@
 
 **Reviewer:** Claude
 **Author:** Tymofii Shapovalov (timujinne)
-**Reviewed:** 2027-01-01, head `db8c233`, open, not merged by this review
-**Verdict:** good to merge, together with the two entries below
+**Reviewed:** 2027-01-01, head `db8c233`; merged the same day at `cd41cf2`
+**Verdict:** merged
 
 One new catalog (247 texts), the locale added to `gettext_test.exs`, `README.md` and `AGENTS.md`. No
 code.
 
 ## Findings
 
-### IMPROVEMENT - HIGH: two texts are missing once it meets `main` (to add at merge)
+### IMPROVEMENT - HIGH: two texts are missing once it meets `main` (fixed in the PR)
 Not the PR's fault: the fix of PR #51 (`../../2026/51-core-audio-recorder/`) adds two msgids in the
 commit that adds this file. Without them `gettext_test.exs` fails for `uk` after the merge. Add:
 
@@ -38,3 +38,8 @@ tests, 0 failures.
 - **"Unknown" as «Невідомий автор»** is safe: the msgid is used only for a comment's author.
 - **The name `uk`** is what core sets for `uk` and `uk-UA`, and core has its own `uk` catalog.
 - **It merges cleanly** onto `main`.
+
+## Update at `cd41cf2`
+
+The author merged `main` into the branch and added both entries as proposed above. Nothing else in the
+PR changed, so it was merged as it stands.

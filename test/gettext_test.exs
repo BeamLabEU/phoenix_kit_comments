@@ -15,7 +15,7 @@ defmodule PhoenixKitComments.GettextTest do
   alias Expo.Message
 
   @root Path.expand("../priv/gettext", __DIR__)
-  @locales ~w(de en es et fr it ru zh)
+  @locales ~w(de en es et fr it ru uk zh)
   # The source language: an empty msgstr is the msgid itself, as intended.
   @source_locale "en"
 
