@@ -1,0 +1,1395 @@
+## "msgid"s in this file come from POT (.pot) files.
+###
+### Do not add, change, or remove "msgid"s manually here as
+### they're tied to the ones in the corresponding POT file
+### (with the same domain).
+###
+### Use "mix gettext.extract --merge" or "mix gettext.merge"
+### to merge POT files into PO files.
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100 != 11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10||n%100>=20) ? 1 : 2);\n"
+
+#: lib/phoenix_kit_comments/web/index.html.heex:385
+#, elixir-autogen, elixir-format
+msgid "%{count} attachment"
+msgid_plural "%{count} attachments"
+msgstr[0] "%{count} вкладення"
+msgstr[1] "%{count} вкладення"
+msgstr[2] "%{count} вкладень"
+
+#: lib/phoenix_kit_comments/web/index.html.heex:252
+#: lib/phoenix_kit_comments/web/settings.html.heex:650
+#, elixir-autogen, elixir-format
+msgid "%{count} comment"
+msgid_plural "%{count} comments"
+msgstr[0] "%{count} коментар"
+msgstr[1] "%{count} коментарі"
+msgstr[2] "%{count} коментарів"
+
+#: lib/phoenix_kit_comments/web/index.html.heex:23
+#: lib/phoenix_kit_comments/web/index.html.heex:279
+#, elixir-autogen, elixir-format
+msgid "Actions"
+msgstr "Дії"
+
+#: lib/phoenix_kit_comments/web/index.html.heex:79
+#: lib/phoenix_kit_comments/web/index.html.heex:147
+#, elixir-autogen, elixir-format
+msgid "All Statuses"
+msgstr "Усі статуси"
+
+#: lib/phoenix_kit_comments/web/index.html.heex:65
+#: lib/phoenix_kit_comments/web/index.html.heex:133
+#, elixir-autogen, elixir-format
+msgid "All Types"
+msgstr "Усі типи"
+
+#: lib/phoenix_kit_comments/web/index.ex:1015
+#: lib/phoenix_kit_comments/web/index.html.heex:199
+#, elixir-autogen, elixir-format
+msgid "Approve"
+msgstr "Схвалити"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:2871
+#, elixir-autogen, elixir-format
+msgid "Are you sure you want to delete this comment?"
+msgstr "Точно видалити цей коментар?"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:4222
+#: lib/phoenix_kit_comments/web/comments_component.ex:4223
+#, elixir-autogen, elixir-format
+msgid "Attach media"
+msgstr "Прикріпити медіа"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:4239
+#, elixir-autogen, elixir-format
+msgid "Attach media options"
+msgstr "Параметри вкладення медіа"
+
+#: lib/phoenix_kit_comments/web/index.ex:992
+#, elixir-autogen, elixir-format
+msgid "Attachment"
+msgstr "Вкладення"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:1655
+#: lib/phoenix_kit_comments/web/comments_component.ex:4026
+#, elixir-autogen, elixir-format
+msgid "Attachments are disabled"
+msgstr "Вкладення вимкнено"
+
+#: lib/phoenix_kit_comments/web/index.html.heex:235
+#: lib/phoenix_kit_comments/web/index.html.heex:275
+#, elixir-autogen, elixir-format
+msgid "Author"
+msgstr "Автор"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:3048
+#: lib/phoenix_kit_comments/web/comments_component.ex:4387
+#: lib/phoenix_kit_comments/web/settings.html.heex:440
+#: lib/phoenix_kit_comments/web/settings.html.heex:564
+#, elixir-autogen, elixir-format
+msgid "Cancel"
+msgstr "Скасувати"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:1377
+#, elixir-autogen, elixir-format
+msgid "Cannot react to a deleted comment"
+msgstr "Не можна реагувати на видалений коментар"
+
+#: lib/phoenix_kit_comments/web/index.html.heex:97
+#: lib/phoenix_kit_comments/web/index.html.heex:166
+#, elixir-autogen, elixir-format
+msgid "Clear"
+msgstr "Скинути"
+
+#: lib/phoenix_kit_comments/web/index.html.heex:54
+#: lib/phoenix_kit_comments/web/index.html.heex:121
+#, elixir-autogen, elixir-format
+msgid "Clear search"
+msgstr "Очистити пошук"
+
+#: lib/phoenix_kit_comments/web/index.ex:924
+#, elixir-autogen, elixir-format
+msgid "Click to read the full comment"
+msgstr "Натисніть, щоб прочитати коментар повністю"
+
+#: lib/phoenix_kit_comments/web/index.html.heex:350
+#: lib/phoenix_kit_comments/web/index.html.heex:442
+#, elixir-autogen, elixir-format
+msgid "Close"
+msgstr "Закрити"
+
+#: lib/phoenix_kit_comments/web/index.html.heex:341
+#, elixir-autogen, elixir-format
+msgid "Comment"
+msgstr "Коментар"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:2838
+#: lib/phoenix_kit_comments/web/index.ex:1008
+#, elixir-autogen, elixir-format
+msgid "Comment actions"
+msgstr "Дії з коментарем"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:1430
+#, elixir-autogen, elixir-format
+msgid "Comment added"
+msgstr "Коментар додано"
+
+#: lib/phoenix_kit_comments/web/index.ex:269
+#, elixir-autogen, elixir-format
+msgid "Comment approved"
+msgstr "Коментар схвалено"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:1654
+#: lib/phoenix_kit_comments/web/comments_component.ex:1751
+#: lib/phoenix_kit_comments/web/comments_component.ex:3445
+#, elixir-autogen, elixir-format
+msgid "Comment can't be empty"
+msgstr "Коментар не може бути порожнім"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:1910
+#: lib/phoenix_kit_comments/web/index.ex:285
+#, elixir-autogen, elixir-format
+msgid "Comment deleted"
+msgstr "Коментар видалено"
+
+#: lib/phoenix_kit_comments/web/index.ex:277
+#, elixir-autogen, elixir-format
+msgid "Comment hidden"
+msgstr "Коментар приховано"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:952
+#: lib/phoenix_kit_comments/web/comments_component.ex:1016
+#: lib/phoenix_kit_comments/web/comments_component.ex:1088
+#: lib/phoenix_kit_comments/web/comments_component.ex:1368
+#: lib/phoenix_kit_comments/web/comments_component.ex:1830
+#: lib/phoenix_kit_comments/web/comments_component.ex:1921
+#: lib/phoenix_kit_comments/web/index.ex:200
+#: lib/phoenix_kit_comments/web/index.ex:250
+#: lib/phoenix_kit_comments/web/index.ex:405
+#, elixir-autogen, elixir-format
+msgid "Comment not found"
+msgstr "Коментар не знайдено"
+
+#: lib/phoenix_kit_comments/web/index.ex:301
+#, elixir-autogen, elixir-format
+msgid "Comment restored"
+msgstr "Коментар відновлено"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:1889
+#, elixir-autogen, elixir-format
+msgid "Comment updated"
+msgstr "Коментар оновлено"
+
+#: lib/phoenix_kit_comments.ex:501
+#: lib/phoenix_kit_comments.ex:630
+#: lib/phoenix_kit_comments.ex:650
+#: lib/phoenix_kit_comments/web/comments_component.ex:376
+#: lib/phoenix_kit_comments/web/index.ex:68
+#: lib/phoenix_kit_comments/web/settings.ex:58
+#, elixir-autogen, elixir-format
+msgid "Comments"
+msgstr "Коментарі"
+
+#: lib/phoenix_kit_comments/web/index.ex:89
+#, elixir-autogen, elixir-format
+msgid "Comments module is not enabled"
+msgstr "Модуль коментарів не ввімкнено"
+
+#: lib/phoenix_kit_comments/web/index.html.heex:274
+#, elixir-autogen, elixir-format
+msgid "Content"
+msgstr "Вміст"
+
+#: lib/phoenix_kit_comments/web/index.html.heex:239
+#: lib/phoenix_kit_comments/web/index.html.heex:277
+#, elixir-autogen, elixir-format
+msgid "Date"
+msgstr "Дата"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:2874
+#: lib/phoenix_kit_comments/web/index.ex:1049
+#: lib/phoenix_kit_comments/web/index.html.heex:219
+#, elixir-autogen, elixir-format
+msgid "Delete"
+msgstr "Видалити"
+
+#: lib/phoenix_kit_comments/web/index.html.heex:217
+#, elixir-autogen, elixir-format
+msgid "Delete selected comments?"
+msgstr "Видалити вибрані коментарі?"
+
+#: lib/phoenix_kit_comments/web/index.ex:1047
+#, elixir-autogen, elixir-format
+msgid "Delete this comment?"
+msgstr "Видалити цей коментар?"
+
+#: lib/phoenix_kit_comments/web/index.ex:1070
+#: lib/phoenix_kit_comments/web/index.html.heex:13
+#: lib/phoenix_kit_comments/web/index.html.heex:90
+#: lib/phoenix_kit_comments/web/index.html.heex:158
+#, elixir-autogen, elixir-format
+msgid "Deleted"
+msgstr "Видалено"
+
+#: lib/phoenix_kit_comments/web/index.ex:739
+#, elixir-autogen, elixir-format
+msgid "Deleted user"
+msgstr "Видалений користувач"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:2813
+#, elixir-autogen, elixir-format
+msgid "Dislike"
+msgstr "Не подобається"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:3017
+#, elixir-autogen, elixir-format
+msgid "Edit your comment..."
+msgstr "Відредагуйте коментар..."
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:1487
+#: lib/phoenix_kit_comments/web/comments_component.ex:1683
+#, elixir-autogen, elixir-format
+msgid "Failed to add comment"
+msgstr "Не вдалося додати коментар"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:1925
+#, elixir-autogen, elixir-format
+msgid "Failed to delete comment"
+msgstr "Не вдалося видалити коментар"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:1833
+#, elixir-autogen, elixir-format
+msgid "Failed to update comment"
+msgstr "Не вдалося оновити коментар"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:1397
+#, elixir-autogen, elixir-format
+msgid "Failed to update reaction"
+msgstr "Не вдалося оновити реакцію"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:3459
+#, elixir-autogen, elixir-format
+msgid "File too large"
+msgstr "Файл завеликий"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:3461
+#, elixir-autogen, elixir-format
+msgid "File type not allowed"
+msgstr "Тип файлу не дозволено"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:3093
+#: lib/phoenix_kit_comments/web/comments_component.ex:4159
+#: lib/phoenix_kit_comments/web/comments_component.ex:4251
+#: lib/phoenix_kit_comments/web/index.ex:992
+#, elixir-autogen, elixir-format
+msgid "GIF"
+msgstr "GIF"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:4335
+#, elixir-autogen, elixir-format
+msgid "GIF results"
+msgstr "Результати GIF"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:4308
+#, elixir-autogen, elixir-format
+msgid "Giphy picker"
+msgstr "Вибір Giphy"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:1977
+#, elixir-autogen, elixir-format
+msgid "Giphy search failed. Check the API key in settings."
+msgstr "Не вдалося виконати пошук у Giphy. Перевірте ключ API в налаштуваннях."
+
+#: lib/phoenix_kit_comments/web/index.ex:1069
+#: lib/phoenix_kit_comments/web/index.html.heex:12
+#: lib/phoenix_kit_comments/web/index.html.heex:87
+#: lib/phoenix_kit_comments/web/index.html.heex:155
+#, elixir-autogen, elixir-format
+msgid "Hidden"
+msgstr "Приховано"
+
+#: lib/phoenix_kit_comments/web/index.ex:1029
+#: lib/phoenix_kit_comments/web/index.html.heex:211
+#, elixir-autogen, elixir-format
+msgid "Hide"
+msgstr "Приховати"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:1679
+#: lib/phoenix_kit_comments/web/comments_component.ex:1703
+#: lib/phoenix_kit_comments/web/comments_component.ex:2001
+#, elixir-autogen, elixir-format
+msgid "Invalid comment for this resource"
+msgstr "Недійсний коментар для цього ресурсу"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:1676
+#, elixir-autogen, elixir-format
+msgid "Invalid file attachment"
+msgstr "Недійсне вкладення"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:1673
+#: lib/phoenix_kit_comments/web/comments_component.ex:1675
+#, elixir-autogen, elixir-format
+msgid "Invalid user"
+msgstr "Недійсний користувач"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:2803
+#, elixir-autogen, elixir-format
+msgid "Like"
+msgstr "Подобається"
+
+#: lib/phoenix_kit_comments/web/index.ex:69
+#: lib/phoenix_kit_comments/web/index.ex:526
+#, elixir-autogen, elixir-format
+msgid "Moderate comments across all content"
+msgstr "Модерація всіх коментарів на сайті"
+
+#: lib/phoenix_kit_comments/web/index.html.heex:314
+#, elixir-autogen, elixir-format
+msgid "No comments found"
+msgstr "Коментарів не знайдено"
+
+#: lib/phoenix_kit_comments/web/index.ex:329
+#, elixir-autogen, elixir-format
+msgid "No comments selected"
+msgstr "Коментарі не вибрано"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:4364
+#, elixir-autogen, elixir-format
+msgid "No results."
+msgstr "Немає результатів."
+
+#: lib/phoenix_kit_comments/web/index.ex:197
+#: lib/phoenix_kit_comments/web/index.ex:247
+#: lib/phoenix_kit_comments/web/index.ex:402
+#: lib/phoenix_kit_comments/web/index.ex:701
+#: lib/phoenix_kit_comments/web/settings.ex:711
+#, elixir-autogen, elixir-format
+msgid "Not authorized"
+msgstr "Немає прав доступу"
+
+#: lib/phoenix_kit_comments.ex:189
+#: lib/phoenix_kit_comments/web/index.ex:1068
+#: lib/phoenix_kit_comments/web/index.html.heex:11
+#: lib/phoenix_kit_comments/web/index.html.heex:84
+#: lib/phoenix_kit_comments/web/index.html.heex:152
+#, elixir-autogen, elixir-format
+msgid "Pending"
+msgstr "На модерації"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:4436
+#, elixir-autogen, elixir-format
+msgid "Post Comment"
+msgstr "Надіслати коментар"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:3155
+#, elixir-autogen, elixir-format
+msgid "Post Reply"
+msgstr "Надіслати відповідь"
+
+#: lib/phoenix_kit_comments.ex:188
+#: lib/phoenix_kit_comments/web/index.ex:1067
+#: lib/phoenix_kit_comments/web/index.html.heex:10
+#: lib/phoenix_kit_comments/web/index.html.heex:81
+#: lib/phoenix_kit_comments/web/index.html.heex:149
+#, elixir-autogen, elixir-format
+msgid "Published"
+msgstr "Опубліковано"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:3081
+#: lib/phoenix_kit_comments/web/index.ex:951
+#, elixir-autogen, elixir-format
+msgid "Read more"
+msgstr "Читати далі"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:4193
+#, elixir-autogen, elixir-format
+msgid "Remove %{name}"
+msgstr "Прибрати %{name}"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:4165
+#, elixir-autogen, elixir-format
+msgid "Remove GIF"
+msgstr "Прибрати GIF"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:2793
+#: lib/phoenix_kit_comments/web/comments_component.ex:2794
+#: lib/phoenix_kit_comments/web/index.ex:886
+#, elixir-autogen, elixir-format
+msgid "Reply"
+msgstr "Відповісти"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:1668
+#, elixir-autogen, elixir-format
+msgid "Reply nesting is too deep"
+msgstr "Занадто глибока вкладеність відповідей"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:3145
+#, elixir-autogen, elixir-format
+msgid "Replying here"
+msgstr "Відповідь на цей коментар"
+
+#: lib/phoenix_kit_comments/web/index.ex:872
+#: lib/phoenix_kit_comments/web/index.html.heex:276
+#, elixir-autogen, elixir-format
+msgid "Resource"
+msgstr "Ресурс"
+
+#: lib/phoenix_kit_comments/web/index.html.heex:62
+#: lib/phoenix_kit_comments/web/index.html.heex:130
+#: lib/phoenix_kit_comments/web/settings.html.heex:367
+#: lib/phoenix_kit_comments/web/settings.html.heex:718
+#, elixir-autogen, elixir-format
+msgid "Resource Type"
+msgstr "Тип ресурсу"
+
+#: lib/phoenix_kit_comments/web/index.ex:1038
+#, elixir-autogen, elixir-format
+msgid "Restore"
+msgstr "Відновити"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:3055
+#: lib/phoenix_kit_comments/web/settings.html.heex:444
+#: lib/phoenix_kit_comments/web/settings.html.heex:568
+#, elixir-autogen, elixir-format
+msgid "Save"
+msgstr "Зберегти"
+
+#: lib/phoenix_kit_comments/web/index.html.heex:39
+#: lib/phoenix_kit_comments/web/index.html.heex:106
+#, elixir-autogen, elixir-format
+msgid "Search"
+msgstr "Пошук"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:4312
+#: lib/phoenix_kit_comments/web/comments_component.ex:4320
+#, elixir-autogen, elixir-format
+msgid "Search GIFs"
+msgstr "Пошук GIF"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:4319
+#, elixir-autogen, elixir-format
+msgid "Search GIFs..."
+msgstr "Пошук GIF..."
+
+#: lib/phoenix_kit_comments/web/index.html.heex:45
+#: lib/phoenix_kit_comments/web/index.html.heex:112
+#, elixir-autogen, elixir-format
+msgid "Search comment content..."
+msgstr "Пошук за вмістом коментарів..."
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:4342
+#, elixir-autogen, elixir-format
+msgid "Select GIF %{id}"
+msgstr "Вибрати GIF %{id}"
+
+#: lib/phoenix_kit_comments/web/index.html.heex:29
+#: lib/phoenix_kit_comments/web/settings.ex:60
+#, elixir-autogen, elixir-format
+msgid "Settings"
+msgstr "Налаштування"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:3081
+#, elixir-autogen, elixir-format
+msgid "Show less"
+msgstr "Згорнути"
+
+#: lib/phoenix_kit_comments/web/index.ex:893
+#, elixir-autogen, elixir-format
+msgid "Show the original comment"
+msgstr "Показати коментар, на який відповіли"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:694
+#, elixir-autogen, elixir-format
+msgid "Sign in to post a comment"
+msgstr "Увійдіть, щоб залишити коментар"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:4426
+#, elixir-autogen, elixir-format
+msgid "Sign in to post a comment."
+msgstr "Увійдіть, щоб залишити коментар."
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:1362
+#, elixir-autogen, elixir-format
+msgid "Sign in to react to comments"
+msgstr "Увійдіть, щоб реагувати на коментарі"
+
+#: lib/phoenix_kit_comments/web/index.html.heex:76
+#: lib/phoenix_kit_comments/web/index.html.heex:144
+#: lib/phoenix_kit_comments/web/index.html.heex:242
+#: lib/phoenix_kit_comments/web/index.html.heex:278
+#, elixir-autogen, elixir-format
+msgid "Status"
+msgstr "Статус"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:2986
+#, elixir-autogen, elixir-format
+msgid "Title"
+msgstr "Заголовок"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:3460
+#, elixir-autogen, elixir-format
+msgid "Too many files"
+msgstr "Забагато файлів"
+
+#: lib/phoenix_kit_comments.ex:187
+#: lib/phoenix_kit_comments/web/index.html.heex:9
+#, elixir-autogen, elixir-format
+msgid "Total"
+msgstr "Усього"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:4360
+#, elixir-autogen, elixir-format
+msgid "Type a search term to find GIFs."
+msgstr "Введіть запит, щоб знайти GIF."
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:4592
+#: lib/phoenix_kit_comments/web/comments_component.ex:4647
+#, elixir-autogen, elixir-format
+msgid "Unknown"
+msgstr "Невідомий автор"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:3464
+#, elixir-autogen, elixir-format
+msgid "Upload error: %{reason}"
+msgstr "Помилка завантаження: %{reason}"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:4435
+#, elixir-autogen, elixir-format
+msgid "Write a comment..."
+msgstr "Напишіть коментар..."
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:3154
+#, elixir-autogen, elixir-format
+msgid "Write a reply..."
+msgstr "Напишіть відповідь..."
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:4450
+#, elixir-autogen, elixir-format
+msgid "Write comment"
+msgstr "Написати коментар"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:1711
+#, elixir-autogen, elixir-format
+msgid "You don't have permission to delete this comment"
+msgstr "У вас немає прав на видалення цього коментаря"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:1138
+#: lib/phoenix_kit_comments/web/comments_component.ex:1762
+#, elixir-autogen, elixir-format
+msgid "You don't have permission to edit this comment"
+msgstr "У вас немає прав на редагування цього коментаря"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:3303
+#, elixir-autogen, elixir-format
+msgid "Your browser does not support audio playback."
+msgstr "Ваш браузер не підтримує відтворення аудіо."
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:3292
+#, elixir-autogen, elixir-format
+msgid "Your browser does not support video playback."
+msgstr "Ваш браузер не підтримує відтворення відео."
+
+#: lib/phoenix_kit_comments/web/index.ex:907
+#, elixir-autogen, elixir-format
+msgid "[no text]"
+msgstr "[немає тексту]"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:2738
+#, elixir-autogen, elixir-format
+msgid "[removed]"
+msgstr "[видалено]"
+
+#: lib/phoenix_kit_comments/web/index.ex:895
+#, elixir-autogen, elixir-format
+msgid "— Re: %{snippet}"
+msgstr "— Re: %{snippet}"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:701
+#: lib/phoenix_kit_comments/web/settings.html.heex:754
+#, elixir-autogen, elixir-format
+msgid "Add"
+msgstr "Додати"
+
+#: lib/phoenix_kit_comments/web/settings.ex:429
+#, elixir-autogen, elixir-format
+msgid "Added path for \"%{type}\""
+msgstr "Додано шлях для «%{type}»"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:248
+#, elixir-autogen, elixir-format
+msgid "Allow users to attach images, video, audio, or files to comments. Voice messages can also be recorded in-browser. Uses the global storage backend configured under Settings → Storage."
+msgstr "Дозволити користувачам прикріплювати до коментарів зображення, відео, аудіо або файли. Голосові повідомлення також можна записувати просто в браузері. Використовується глобальне сховище, налаштоване в розділі «Налаштування → Сховище»."
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:13
+#: lib/phoenix_kit_comments/web/settings.html.heex:229
+#, elixir-autogen, elixir-format
+msgid "Attachments"
+msgstr "Вкладення"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:423
+#: lib/phoenix_kit_comments/web/settings.html.heex:547
+#: lib/phoenix_kit_comments/web/settings.html.heex:687
+#, elixir-autogen, elixir-format
+msgid "Available fields:"
+msgstr "Доступні поля:"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:293
+#, elixir-autogen, elixir-format
+msgid "Clamped against the global storage cap. Default: 20"
+msgstr "Обмежується глобальним лімітом сховища. За замовчуванням: 20"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:338
+#, elixir-autogen, elixir-format
+msgid "Configure URL patterns for resource types so comments link to their source in the admin page."
+msgstr "Налаштуйте шаблони URL для типів ресурсів, щоб коментарі на сторінці адміністрування вели до свого джерела."
+
+#: lib/phoenix_kit_comments/web/settings.ex:59
+#, elixir-autogen, elixir-format
+msgid "Configure the standalone comments module"
+msgstr "Налаштуйте автономний модуль коментарів"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:207
+#, elixir-autogen, elixir-format
+msgid "Content Rating"
+msgstr "Рейтинг вмісту"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:369
+#, elixir-autogen, elixir-format
+msgid "Display Template"
+msgstr "Шаблон відображення"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:410
+#: lib/phoenix_kit_comments/web/settings.html.heex:534
+#: lib/phoenix_kit_comments/web/settings.html.heex:674
+#: lib/phoenix_kit_comments/web/settings.html.heex:742
+#, elixir-autogen, elixir-format
+msgid "Display title"
+msgstr "Назва для відображення"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:606
+#, elixir-autogen, elixir-format
+msgid "Display:"
+msgstr "Відображення:"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:243
+#, elixir-autogen, elixir-format
+msgid "Enable Comment Attachments"
+msgstr "Увімкнути вкладення в коментарях"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:50
+#, elixir-autogen, elixir-format
+msgid "Enable Comments"
+msgstr "Увімкнути коментарі"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:173
+#, elixir-autogen, elixir-format
+msgid "Enable Giphy Picker"
+msgstr "Увімкнути вибір Giphy"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:54
+#, elixir-autogen, elixir-format
+msgid "Enable the standalone comments system across all content types"
+msgstr "Увімкнути автономну систему коментарів для всіх типів вмісту"
+
+#: lib/phoenix_kit_comments/web/settings.ex:260
+#, elixir-autogen, elixir-format
+msgid "Failed to save some settings"
+msgstr "Не вдалося зберегти деякі налаштування"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:9
+#: lib/phoenix_kit_comments/web/settings.html.heex:35
+#, elixir-autogen, elixir-format
+msgid "General"
+msgstr "Загальні"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:185
+#, elixir-autogen, elixir-format
+msgid "Giphy API Key"
+msgstr "Ключ API Giphy"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:12
+#: lib/phoenix_kit_comments/web/settings.html.heex:160
+#, elixir-autogen, elixir-format
+msgid "Giphy Integration"
+msgstr "Інтеграція з Giphy"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:11
+#: lib/phoenix_kit_comments/web/settings.html.heex:109
+#, elixir-autogen, elixir-format
+msgid "Limits"
+msgstr "Ліміти"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:139
+#, elixir-autogen, elixir-format
+msgid "Max Comment Length"
+msgstr "Макс. довжина коментаря"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:116
+#, elixir-autogen, elixir-format
+msgid "Max Thread Depth"
+msgstr "Макс. глибина гілки"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:259
+#, elixir-autogen, elixir-format
+msgid "Max attachments per comment"
+msgstr "Макс. вкладень у коментарі"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:280
+#, elixir-autogen, elixir-format
+msgid "Max file size (MB)"
+msgstr "Макс. розмір файлу (МБ)"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:152
+#, elixir-autogen, elixir-format
+msgid "Maximum characters per comment (default: 10,000)"
+msgstr "Максимум символів у коментарі (за замовчуванням: 10 000)"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:129
+#, elixir-autogen, elixir-format
+msgid "How many levels a thread may have, the first comment included: 1 means no replies (default: 10)"
+msgstr "Скільки рівнів може мати гілка, рахуючи перший коментар: 1 означає, що відповідати не можна (за замовчуванням: 10)"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:221
+#, elixir-autogen, elixir-format
+msgid "Maximum rating returned by Giphy search (default: G)"
+msgstr "Максимальний рейтинг результатів пошуку Giphy (за замовчуванням: G)"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:10
+#: lib/phoenix_kit_comments/web/settings.html.heex:83
+#, elixir-autogen, elixir-format
+msgid "Moderation"
+msgstr "Модерація"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:100
+#, elixir-autogen, elixir-format
+msgid "New comments must be approved before appearing publicly"
+msgstr "Нові коментарі потрібно схвалити, перш ніж вони з'являться публічно"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:616
+#, elixir-autogen, elixir-format
+msgid "No resource link patterns configured yet."
+msgstr "Шаблони посилань на ресурси ще не налаштовано."
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:195
+#, elixir-autogen, elixir-format
+msgid "Paste your Giphy API key"
+msgstr "Вставте свій ключ API Giphy"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:397
+#: lib/phoenix_kit_comments/web/settings.html.heex:522
+#: lib/phoenix_kit_comments/web/settings.html.heex:660
+#: lib/phoenix_kit_comments/web/settings.html.heex:730
+#, elixir-autogen, elixir-format
+msgid "Path"
+msgstr "Шлях"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:368
+#, elixir-autogen, elixir-format
+msgid "Path Template"
+msgstr "Шаблон шляху"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:601
+#, elixir-autogen, elixir-format
+msgid "Path:"
+msgstr "Шлях:"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:272
+#, elixir-autogen, elixir-format
+msgid "Per-comment cap (1–10). Default: 4"
+msgstr "Ліміт для коментаря (1–10). За замовчуванням: 4"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:485
+#: lib/phoenix_kit_comments/web/settings.html.heex:593
+#, elixir-autogen, elixir-format
+msgid "Remove path pattern for \"%{type}\"?"
+msgstr "Видалити шаблон шляху для «%{type}»?"
+
+#: lib/phoenix_kit_comments/web/settings.ex:493
+#, elixir-autogen, elixir-format
+msgid "Removed path for \"%{type}\""
+msgstr "Видалено шлях для «%{type}»"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:96
+#, elixir-autogen, elixir-format
+msgid "Require Moderation"
+msgstr "Вимагати модерації"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:324
+#, elixir-autogen, elixir-format
+msgid "Reset"
+msgstr "Скинути"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:319
+#, elixir-autogen, elixir-format
+msgid "Reset ALL comments settings to their defaults? Moderation, limits, Giphy and attachment options will be replaced. This cannot be undone."
+msgstr "Скинути ВСІ налаштування коментарів до значень за замовчуванням? Параметри модерації, лімітів, Giphy та вкладень буде замінено. Цю дію не можна скасувати."
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:14
+#: lib/phoenix_kit_comments/web/settings.html.heex:335
+#, elixir-autogen, elixir-format
+msgid "Resource Link Patterns"
+msgstr "Шаблони посилань на ресурси"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:625
+#, elixir-autogen, elixir-format
+msgid "Resource types without link patterns"
+msgstr "Типи ресурсів без шаблонів посилань"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:70
+#, elixir-autogen, elixir-format
+msgid "Rich-Text Editor"
+msgstr "Редактор форматованого тексту"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:311
+#, elixir-autogen, elixir-format
+msgid "Save Settings"
+msgstr "Зберегти налаштування"
+
+#: lib/phoenix_kit_comments/web/settings.ex:333
+#, elixir-autogen, elixir-format
+msgid "Settings reset to defaults"
+msgstr "Налаштування скинуто до значень за замовчуванням"
+
+#: lib/phoenix_kit_comments/web/settings.ex:253
+#, elixir-autogen, elixir-format
+msgid "Settings saved successfully"
+msgstr "Налаштування збережено"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:177
+#, elixir-autogen, elixir-format
+msgid "Show a GIF picker in the comment form. Requires a valid API key below."
+msgstr "Показувати вибір GIF у формі коментаря. Потрібен дійсний ключ API нижче."
+
+#: lib/phoenix_kit_comments/web/settings.ex:272
+#: lib/phoenix_kit_comments/web/settings.ex:338
+#: lib/phoenix_kit_comments/web/settings.ex:343
+#: lib/phoenix_kit_comments/web/settings.ex:483
+#: lib/phoenix_kit_comments/web/settings.ex:499
+#, elixir-autogen, elixir-format
+msgid "Something went wrong. Please try again."
+msgstr "Щось пішло не так. Спробуйте ще раз."
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:200
+#, elixir-autogen, elixir-format
+msgid "Stored in the database. Leave blank to disable."
+msgstr "Зберігається в базі даних. Залиште порожнім, щоб вимкнути."
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:464
+#, elixir-autogen, elixir-format
+msgid "UUID (default)"
+msgstr "UUID (за замовчуванням)"
+
+#: lib/phoenix_kit_comments/web/settings.ex:460
+#, elixir-autogen, elixir-format
+msgid "Updated path for \"%{type}\""
+msgstr "Оновлено шлях для «%{type}»"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:74
+#, elixir-autogen, elixir-format
+msgid "Use the Leaf rich-text editor in the comment composer. Turn off to fall back to a plain textarea — do this if the host app hasn't registered Leaf's JS hook (otherwise the editor hangs on its loading text)."
+msgstr "Використовувати редактор форматованого тексту Leaf у формі коментаря. Вимкніть, щоб повернутися до звичайного текстового поля — зробіть це, якщо застосунок-хост не зареєстрував JS-хук Leaf (інакше редактор зависне на тексті завантаження)."
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:735
+#, elixir-autogen, elixir-format
+msgid "e.g. /order/shoes/:uuid"
+msgstr "напр. /order/shoes/:uuid"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:541
+#: lib/phoenix_kit_comments/web/settings.html.heex:681
+#, elixir-autogen, elixir-format
+msgid "e.g. :metadata.slug"
+msgstr "напр. :metadata.slug"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:417
+#: lib/phoenix_kit_comments/web/settings.html.heex:747
+#, elixir-autogen, elixir-format
+msgid "e.g. :metadata.slug - Ch. :metadata.chapter"
+msgstr "напр. :metadata.slug - розд. :metadata.chapter"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:723
+#, elixir-autogen, elixir-format
+msgid "e.g. shoes"
+msgstr "напр. shoes"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:710
+#, elixir-autogen, elixir-format
+msgid "or add manually"
+msgstr "або додайте вручну"
+
+#: lib/phoenix_kit_comments/web/index.ex:1012
+#, elixir-autogen, elixir-format
+msgid "Approving…"
+msgstr "Схвалення…"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:683
+#, elixir-autogen, elixir-format
+msgid "Comments are turned off here."
+msgstr "Коментарі тут вимкнено."
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:2867
+#: lib/phoenix_kit_comments/web/index.ex:1046
+#, elixir-autogen, elixir-format
+msgid "Deleting…"
+msgstr "Видалення…"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:1974
+#, elixir-autogen, elixir-format
+msgid "GIFs are turned off here."
+msgstr "GIF тут вимкнено."
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:1971
+#: lib/phoenix_kit_comments/web/comments_component.ex:1979
+#, elixir-autogen, elixir-format
+msgid "Giphy search failed. Please try again."
+msgstr "Не вдалося виконати пошук у Giphy. Спробуйте ще раз."
+
+#: lib/phoenix_kit_comments/web/index.ex:1021
+#, elixir-autogen, elixir-format
+msgid "Hiding…"
+msgstr "Приховування…"
+
+#: lib/phoenix_kit_comments/web/settings.ex:523
+#, elixir-autogen, elixir-format
+msgid "Path template is required"
+msgstr "Потрібен шаблон шляху"
+
+#: lib/phoenix_kit_comments/web/settings.ex:544
+#, elixir-autogen, elixir-format
+msgid "Path template must be a relative path"
+msgstr "Шаблон шляху має бути відносним"
+
+#: lib/phoenix_kit_comments/web/settings.ex:548
+#, elixir-autogen, elixir-format
+msgid "Path template must contain :uuid or :metadata.KEY placeholders"
+msgstr "Шаблон шляху має містити :uuid або :metadata.KEY"
+
+#: lib/phoenix_kit_comments/web/settings.ex:540
+#, elixir-autogen, elixir-format
+msgid "Path template must start with / or :prefix"
+msgstr "Шаблон шляху має починатися з / або :prefix"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:4117
+#, elixir-autogen, elixir-format
+msgid "Post as %{project}"
+msgstr "Опублікувати від імені %{project}"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:4395
+#, elixir-autogen, elixir-format
+msgid "Posting…"
+msgstr "Надсилання…"
+
+#: lib/phoenix_kit_comments/web/settings.ex:522
+#, elixir-autogen, elixir-format
+msgid "Resource type is required"
+msgstr "Потрібен тип ресурсу"
+
+#: lib/phoenix_kit_comments/web/index.ex:1035
+#, elixir-autogen, elixir-format
+msgid "Restoring…"
+msgstr "Відновлення…"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:2922
+#: lib/phoenix_kit_comments/web/comments_component.ex:3052
+#: lib/phoenix_kit_comments/web/settings.html.heex:308
+#: lib/phoenix_kit_comments/web/settings.html.heex:443
+#: lib/phoenix_kit_comments/web/settings.html.heex:567
+#: lib/phoenix_kit_comments/web/settings.html.heex:700
+#: lib/phoenix_kit_comments/web/settings.html.heex:753
+#, elixir-autogen, elixir-format
+msgid "Saving…"
+msgstr "Збереження…"
+
+#: lib/phoenix_kit_comments/web/index.html.heex:273
+#, elixir-autogen, elixir-format
+msgid "Select all comments"
+msgstr "Вибрати всі коментарі"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:2099
+#, elixir-autogen, elixir-format
+msgid "Type @ to mention someone, # to link a record."
+msgstr "Введіть @, щоб згадати людину, або #, щоб послатися на запис."
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:2197
+#, elixir-autogen, elixir-format
+msgid "Upload failed. Please try again."
+msgstr "Не вдалося завантажити файл. Спробуйте ще раз."
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:1601
+#, elixir-autogen, elixir-format
+msgid "Wait for uploads to finish."
+msgstr "Дочекайтеся завершення завантаження."
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:2011
+#, elixir-autogen, elixir-format
+msgid "You cannot edit this comment"
+msgstr "Ви не можете редагувати цей коментар"
+
+#: lib/phoenix_kit_comments/web/settings.ex:49
+#, elixir-autogen, elixir-format
+msgid "You do not have access to comments settings."
+msgstr "У вас немає доступу до налаштувань коментарів."
+
+#: lib/phoenix_kit_comments/web/index.ex:59
+#, elixir-autogen, elixir-format
+msgid "You do not have access to comments."
+msgstr "У вас немає доступу до коментарів."
+
+#: lib/phoenix_kit_comments/web/index.html.heex:196
+#, elixir-autogen, elixir-format
+msgid "Selected: %{count}"
+msgstr "Вибрано: %{count}"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:354
+#, elixir-autogen, elixir-format
+msgid "Example: %{simple} or %{prefixed}"
+msgstr "Приклад: %{simple} або %{prefixed}"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:346
+#, elixir-autogen, elixir-format
+msgid "Use %{uuid} for the resource ID, %{metadata} for values from comment metadata, and %{prefix} to include the site URL prefix."
+msgstr "Використовуйте %{uuid} для ідентифікатора ресурсу, %{metadata} для значень із метаданих коментаря та %{prefix}, щоб додати префікс URL сайту."
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:2861
+#, elixir-autogen, elixir-format
+msgid "Edit"
+msgstr "Редагувати"
+
+#: lib/phoenix_kit_comments/web/index.ex:270
+#, elixir-autogen, elixir-format
+msgid "Could not approve this comment"
+msgstr "Не вдалося схвалити цей коментар"
+
+#: lib/phoenix_kit_comments/web/index.ex:286
+#, elixir-autogen, elixir-format
+msgid "Could not delete this comment"
+msgstr "Не вдалося видалити цей коментар"
+
+#: lib/phoenix_kit_comments/web/index.ex:278
+#, elixir-autogen, elixir-format
+msgid "Could not hide this comment"
+msgstr "Не вдалося приховати цей коментар"
+
+#: lib/phoenix_kit_comments/web/index.ex:302
+#, elixir-autogen, elixir-format
+msgid "Could not restore this comment"
+msgstr "Не вдалося відновити цей коментар"
+
+#: lib/phoenix_kit_comments/web/index.ex:527
+#, elixir-autogen, elixir-format
+msgid "Moderate comments on records you manage"
+msgstr "Модерація коментарів до записів, якими ви керуєте"
+
+#: lib/phoenix_kit_comments/web/index.html.heex:316
+#, elixir-autogen, elixir-format
+msgid "This page shows comments on records you manage."
+msgstr "На цій сторінці показано коментарі до записів, якими ви керуєте."
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:1634
+#, elixir-autogen, elixir-format
+msgid "Files can't be added while editing a comment. Add them to a new comment."
+msgstr "Під час редагування коментаря не можна додавати файли. Додайте їх до нового коментаря."
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:1640
+#, elixir-autogen, elixir-format
+msgid "Files can't be attached to comments here."
+msgstr "Тут до коментарів не можна прикріплювати файли."
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:1652
+#, elixir-autogen, elixir-format
+msgid "Images can't be pasted into the text. Paste the image again to attach it."
+msgstr "Зображення не можна вставляти в текст. Вставте зображення ще раз, щоб прикріпити його."
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:1637
+#, elixir-autogen, elixir-format
+msgid "The pasted file could not be attached. Try the attach button."
+msgstr "Не вдалося прикріпити вставлений файл. Спробуйте кнопку «Прикріпити медіа»."
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:3935
+#, elixir-autogen, elixir-format
+msgid "Dismiss"
+msgstr "Закрити"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:4025
+#, elixir-autogen, elixir-format
+msgid "Drop files to attach"
+msgstr "Перетягніть файли сюди, щоб прикріпити"
+
+#: lib/phoenix_kit_comments/removal_guard.ex:90
+#, elixir-autogen, elixir-format
+msgid "Attached to a comment"
+msgstr "Прикріплено до коментаря"
+
+#: lib/phoenix_kit_comments/removal_guard.ex:91
+#, elixir-autogen, elixir-format
+msgid "On: %{type}"
+msgstr "Тип ресурсу: %{type}"
+
+#: lib/phoenix_kit_comments/web/index.ex:635
+#, elixir-autogen, elixir-format
+msgid "%{count} comment approved"
+msgid_plural "%{count} comments approved"
+msgstr[0] "Схвалено %{count} коментар"
+msgstr[1] "Схвалено %{count} коментарі"
+msgstr[2] "Схвалено %{count} коментарів"
+
+#: lib/phoenix_kit_comments/web/index.ex:639
+#, elixir-autogen, elixir-format
+msgid "%{count} comment could not be approved"
+msgid_plural "%{count} comments could not be approved"
+msgstr[0] "Не вдалося схвалити %{count} коментар"
+msgstr[1] "Не вдалося схвалити %{count} коментарі"
+msgstr[2] "Не вдалося схвалити %{count} коментарів"
+
+#: lib/phoenix_kit_comments/web/index.ex:669
+#, elixir-autogen, elixir-format
+msgid "%{count} comment could not be deleted"
+msgid_plural "%{count} comments could not be deleted"
+msgstr[0] "Не вдалося видалити %{count} коментар"
+msgstr[1] "Не вдалося видалити %{count} коментарі"
+msgstr[2] "Не вдалося видалити %{count} коментарів"
+
+#: lib/phoenix_kit_comments/web/index.ex:654
+#, elixir-autogen, elixir-format
+msgid "%{count} comment could not be hidden"
+msgid_plural "%{count} comments could not be hidden"
+msgstr[0] "Не вдалося приховати %{count} коментар"
+msgstr[1] "Не вдалося приховати %{count} коментарі"
+msgstr[2] "Не вдалося приховати %{count} коментарів"
+
+#: lib/phoenix_kit_comments/web/index.ex:665
+#, elixir-autogen, elixir-format
+msgid "%{count} comment deleted"
+msgid_plural "%{count} comments deleted"
+msgstr[0] "Видалено %{count} коментар"
+msgstr[1] "Видалено %{count} коментарі"
+msgstr[2] "Видалено %{count} коментарів"
+
+#: lib/phoenix_kit_comments/web/index.ex:650
+#, elixir-autogen, elixir-format
+msgid "%{count} comment hidden"
+msgid_plural "%{count} comments hidden"
+msgstr[0] "Приховано %{count} коментар"
+msgstr[1] "Приховано %{count} коментарі"
+msgstr[2] "Приховано %{count} коментарів"
+
+#: lib/phoenix_kit_comments/web/index.ex:647
+#, elixir-autogen, elixir-format
+msgid "%{ok} approved, %{failed} failed"
+msgstr "Схвалено: %{ok}, не вдалося: %{failed}"
+
+#: lib/phoenix_kit_comments/web/index.ex:677
+#, elixir-autogen, elixir-format
+msgid "%{ok} deleted, %{failed} failed"
+msgstr "Видалено: %{ok}, не вдалося: %{failed}"
+
+#: lib/phoenix_kit_comments/web/index.ex:662
+#, elixir-autogen, elixir-format
+msgid "%{ok} hidden, %{failed} failed"
+msgstr "Приховано: %{ok}, не вдалося: %{failed}"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:3324
+#, elixir-autogen, elixir-format
+msgid "%{size} KB"
+msgstr "%{size} КБ"
+
+#: lib/phoenix_kit_comments.ex:523
+#, elixir-autogen, elixir-format
+msgid "Change the comments settings"
+msgstr "Змінювати налаштування коментарів"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:1691
+#, elixir-autogen, elixir-format
+msgid "Comment exceeds maximum length of %{count} character"
+msgid_plural "Comment exceeds maximum length of %{count} characters"
+msgstr[0] "Коментар перевищує максимальну довжину в %{count} символ"
+msgstr[1] "Коментар перевищує максимальну довжину в %{count} символи"
+msgstr[2] "Коментар перевищує максимальну довжину в %{count} символів"
+
+#: lib/phoenix_kit_comments.ex:517
+#, elixir-autogen, elixir-format
+msgid "Moderate every comment on the site"
+msgstr "Модерувати всі коментарі на сайті"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:481
+#: lib/phoenix_kit_comments/web/settings.html.heex:589
+#, elixir-autogen, elixir-format
+msgid "Removing…"
+msgstr "Видалення…"
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:316
+#, elixir-autogen, elixir-format
+msgid "Resetting…"
+msgstr "Скидання…"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:1660
+#, elixir-autogen, elixir-format
+msgid "Up to %{count} attachment per comment"
+msgid_plural "Up to %{count} attachments per comment"
+msgstr[0] "Не більше %{count} вкладення в коментарі"
+msgstr[1] "Не більше %{count} вкладень у коментарі"
+msgstr[2] "Не більше %{count} вкладень у коментарі"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:4265
+#, elixir-autogen, elixir-format
+msgid "Up to %{count} file, max %{size} MB"
+msgid_plural "Up to %{count} files, max %{size} MB each"
+msgstr[0] "До %{count} файлу, не більше %{size} МБ"
+msgstr[1] "До %{count} файлів, не більше %{size} МБ кожен"
+msgstr[2] "До %{count} файлів, не більше %{size} МБ кожен"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:1508
+#, elixir-autogen, elixir-format
+msgid "Remove the files that can't be attached, then post again."
+msgstr "Приберіть файли, які не можна прикріпити, і надішліть ще раз."
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:1520
+#, elixir-autogen, elixir-format
+msgid "The comment you were replying to is no longer available."
+msgstr "Коментар, на який ви відповідали, більше недоступний."
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:1686
+#, elixir-autogen, elixir-format
+msgid "The text contains a character that can't be saved. Remove it and try again."
+msgstr "У тексті є символ, який не можна зберегти. Видаліть його та спробуйте ще раз."
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:1732
+#, elixir-autogen, elixir-format
+msgid "This comment had already been deleted."
+msgstr "Цей коментар уже було видалено."
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:2028
+#, elixir-autogen, elixir-format
+msgid "This comment is no longer available."
+msgstr "Цей коментар більше недоступний."
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:1429
+#, elixir-autogen, elixir-format
+msgid "Your comment is awaiting approval."
+msgstr "Ваш коментар очікує на схвалення."
+
+#: lib/phoenix_kit_comments/web/settings.html.heex:666
+#, elixir-autogen, elixir-format
+msgid "e.g. %{path}"
+msgstr "напр. %{path}"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:3764
+#, elixir-autogen, elixir-format
+msgctxt "mentions"
+msgid "People"
+msgstr "Люди"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:3777
+#, elixir-autogen, elixir-format
+msgctxt "mentions"
+msgid "Records"
+msgstr "Записи"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:4288
+#, elixir-autogen, elixir-format
+msgid "Record audio"
+msgstr "Записати аудіо"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:4274
+#, elixir-autogen, elixir-format
+msgid "Upload a file"
+msgstr "Завантажити файл"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:4656
+#, elixir-autogen, elixir-format
+msgid "%{organization} · via %{person}"
+msgstr "%{organization} · через %{person}"
+
+#: lib/phoenix_kit_comments/web/settings.ex:403
+#, elixir-autogen, elixir-format
+msgid "\"%{type}\" already has a link pattern. Use Edit to change it."
+msgstr "Для «%{type}» уже є шаблон посилання. Щоб змінити його, натисніть значок олівця."
+
+#: lib/phoenix_kit_comments/web/settings.ex:418
+#: lib/phoenix_kit_comments/web/settings.ex:449
+#, elixir-autogen, elixir-format
+msgid "\"%{type}\" is linked by its module already. A pattern here would never be used."
+msgstr "Посилання для «%{type}» уже задає його модуль. Шаблон, доданий тут, ніколи не використовуватиметься."
+
+#: lib/phoenix_kit_comments/web/index.ex:194
+#, elixir-autogen, elixir-format
+msgid "Attachment removed from the comment"
+msgstr "Вкладення прибрано з коментаря"
+
+#: lib/phoenix_kit_comments/web/index.ex:219
+#: lib/phoenix_kit_comments/web/index.ex:423
+#, elixir-autogen, elixir-format
+msgid "Could not remove this attachment"
+msgstr "Не вдалося прибрати це вкладення"
+
+#: lib/phoenix_kit_comments/web/index.html.heex:435
+#, elixir-autogen, elixir-format
+msgid "Remove attachment"
+msgstr "Прибрати вкладення"
+
+#: lib/phoenix_kit_comments/web/index.html.heex:428
+#, elixir-autogen, elixir-format
+msgid "Remove this attachment from the comment? The comment stays; the file can then be deleted from the media library."
+msgstr "Прибрати це вкладення з коментаря? Коментар залишиться; після цього файл можна буде видалити з медіатеки."
+
+#: lib/phoenix_kit_comments/web/index.ex:210
+#, elixir-autogen, elixir-format
+msgid "This attachment is all the comment shows. Delete the comment first, then remove the attachment."
+msgstr "Це вкладення — усе, що показує коментар. Спершу видаліть коментар, а потім приберіть вкладення."
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:3660
+#, elixir-autogen, elixir-format
+msgid "Too long once references are expanded: the saved text would be %{length} characters, the limit is %{max}. Shorten the comment or use fewer references."
+msgstr "Після розкриття посилань текст задовгий: збережений текст мав би %{length} символів, а ліміт — %{max}. Скоротіть коментар або використайте менше посилань."
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:1883
+#, elixir-autogen, elixir-format
+msgid "Your edit is waiting for approval. Until a moderator approves it, the comment is not shown to others."
+msgstr "Ваша правка очікує на схвалення. Доки модератор її не схвалить, інші не бачитимуть коментаря."
+
+#: lib/phoenix_kit_comments/web/index.html.heex:206
+#, elixir-autogen, elixir-format
+msgid "Hide selected comments? The people they mention keep their notifications and links, but the comments' words are removed from them for good. Approving them later will not bring the words back or notify anyone again."
+msgstr "Приховати вибрані коментарі? У людей, яких у них згадано, залишаться сповіщення та посилання, але текст коментарів буде назавжди видалено з цих сповіщень. Подальше схвалення не поверне тексту і нікого не сповістить повторно."
+
+#: lib/phoenix_kit_comments/web/index.ex:1024
+#, elixir-autogen, elixir-format
+msgid "Hide this comment? The people it mentions keep their notification and its link, but the comment's words are removed from it for good. Approving it later will not bring them back or notify them again."
+msgstr "Приховати цей коментар? У людей, яких у ньому згадано, залишиться сповіщення з посиланням, але текст коментаря буде назавжди видалено з нього. Подальше схвалення не поверне тексту і не сповістить їх повторно."
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:2770
+#, elixir-autogen, elixir-format
+msgid "Awaiting approval"
+msgstr "Очікує на схвалення"
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:2765
+#, elixir-autogen, elixir-format
+msgid "Waiting for a moderator. Until it is approved, only you can see this comment."
+msgstr "Очікує на модератора. Доки коментар не схвалено, його бачите лише ви."
+
+#: lib/phoenix_kit_comments/web/comments_component.ex:2098
+#, elixir-autogen, elixir-format
+msgid "Type @ to mention someone."
+msgstr "Введіть @, щоб згадати людину."
+
+#: lib/phoenix_kit_comments/web/index.ex:244
+#, elixir-autogen, elixir-format
+msgid "Comment deleted and attachment removed"
+msgstr "Коментар видалено, вкладення прибрано"
+
+#: lib/phoenix_kit_comments/web/index.html.heex:419
+#, elixir-autogen, elixir-format
+msgid "Delete comment and remove attachment"
+msgstr "Видалити коментар і прибрати вкладення"
+
+#: lib/phoenix_kit_comments/web/index.ex:419
+#, elixir-autogen, elixir-format
+msgid "The comment has changed and shows more than this attachment now. Nothing was deleted."
+msgstr "Коментар змінився й тепер показує не лише це вкладення. Нічого не видалено."
+
+#: lib/phoenix_kit_comments/web/index.html.heex:412
+#, elixir-autogen, elixir-format
+msgid "This attachment is all the comment shows, so the comment is deleted too. Delete the comment and remove the attachment? The file can then be deleted from the media library."
+msgstr "Це вкладення — усе, що показує коментар, тому коментар теж буде видалено. Видалити коментар і прибрати вкладення? Після цього файл можна буде видалити з медіатеки."
