@@ -2,7 +2,7 @@
 
 All notable changes to PhoenixKitComments will be documented in this file.
 
-## Unreleased
+## 0.12.0 - 2027-01-01
 
 No migration. **Requires PhoenixKit 3.15.0** (`>= 3.15.0 and < 4.0.0`; it was `>= 3.14.1`): update core and this module together (`mix deps.update phoenix_kit leaf phoenix_kit_comments`) and reload the site's `phoenix_kit.js`.
 
@@ -30,6 +30,9 @@ No migration. **Requires PhoenixKit 3.15.0** (`>= 3.15.0 and < 4.0.0`; it was `>
 
 ### Fixed
 
+- **Removing the attachment that is all a comment shows no longer risks the comment.** The comment was
+  deleted before the attachment was checked, so a refused removal, or text added since the window was
+  opened, lost it. `delete_comment_with_attachment/3` does both or neither.
 - **An approved comment's mentions are checked with every role its author holds.** With the role
   switcher on, `mentionable/1` was asked for the author's default role only, and a mention written
   under another role notified nobody.
