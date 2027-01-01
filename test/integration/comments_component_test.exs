@@ -1183,6 +1183,16 @@ defmodule PhoenixKitComments.Web.CommentsComponentTest do
       refute render(view) =~ "audio_recorder_audio-recorder"
     end
 
+    # The clip is staged like a picked file and posted with the comment; a
+    # button saying "Send" beside Post read as if the voice note went out.
+    test "the recorder's finish button says it attaches, not sends", %{view: view} do
+      for thread <- ["#first-thread", "#second-thread"] do
+        assert has_element?(view, "#{thread} [data-recorder-send]", "Attach recording")
+        refute has_element?(view, "#{thread} [data-recorder-send]", "Send")
+        assert has_element?(view, "#{thread} [data-recorder-state='preparing']", "Attaching…")
+      end
+    end
+
     test "each recorder hands its clip to the file input of its own form", %{view: view} do
       for thread <- ["#first-thread", "#second-thread"] do
         input =

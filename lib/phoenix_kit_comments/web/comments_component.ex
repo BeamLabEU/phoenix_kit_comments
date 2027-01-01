@@ -4123,25 +4123,21 @@ defmodule PhoenixKitComments.Web.CommentsComponent do
       <%!-- Persistent: recorder + live file input. Both must stay in the
            DOM across menu open/close so the upload state and the
            recording survive. The recorder shows nothing until the Record
-           item starts it, then its timer, Send and Cancel; the clip it
-           sends lands in the staged list below. --%>
+           item starts it, then its timer, Attach and Cancel; the clip
+           lands in the staged list below and is posted with the comment,
+           so the button never says "Send". --%>
       <%= if @ctx.attachments_enabled? do %>
-        <.live_component
-          module={AudioRecorder}
+        <.audio_recorder
           id={recorder_id(@ctx, @suffix)}
           format={:native}
           max_seconds={voice_note_max_seconds()}
-          label={nil}
-          busy={false}
           errors={:notify}
           target={@ctx.myself}
-          portal={false}
           start_button={false}
           upload={@ctx.uploads.attachment}
-          class={nil}
-          send_label={nil}
-          send_icon="hero-paper-airplane"
-          sending_label={nil}
+          send_label={gettext("Attach recording")}
+          send_icon="hero-paper-clip"
+          sending_label={gettext("Attaching…")}
         />
         <.live_file_input upload={@ctx.uploads.attachment} class="sr-only" />
       <% end %>
