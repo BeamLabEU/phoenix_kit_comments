@@ -2,12 +2,13 @@
 
 All notable changes to PhoenixKitComments will be documented in this file.
 
-## 0.12.0 - 2027-01-01
+## 0.12.0 - 2027-01-02
 
 No migration. **Requires PhoenixKit 3.15.0** (`>= 3.15.0 and < 4.0.0`; it was `>= 3.14.1`): update core and this module together (`mix deps.update phoenix_kit leaf phoenix_kit_comments`) and reload the site's `phoenix_kit.js`.
 
 ### Added
 
+- **Ukrainian translation** (#65).
 - **A resource handler can decide who can be mentioned in a thread**: the optional `mentionable/1`
   callback of `PhoenixKitComments.ResourceHandler`, asked with
   `%{resource_type: type, resource_uuid: uuid, scope: scope}`, answers `:all` or the user uuids. Nobody
@@ -30,6 +31,8 @@ No migration. **Requires PhoenixKit 3.15.0** (`>= 3.15.0 and < 4.0.0`; it was `>
 
 ### Fixed
 
+- **The button that ends a voice recording says "Attach recording".** It said "Send", but the clip is only
+  attached, and is posted with the comment.
 - **Removing the attachment that is all a comment shows no longer risks the comment.** The comment was
   deleted before the attachment was checked, so a refused removal, or text added since the window was
   opened, lost it. `delete_comment_with_attachment/3` does both or neither.
